@@ -11,3 +11,5 @@ export * from './wealth';
 export * from './family';
 export * from './privacy';
 export * from './auth';
+export * from './restore';
+export * from './resetDelivery';

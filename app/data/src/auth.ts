@@ -7,6 +7,7 @@
 import type { AppConfig } from '@pfm/config';
 import { DomainError } from '@pfm/domain';
 import type { SqlDriver } from './driver';
+import type { ResetCodeSender } from './resetDelivery';
 
 export interface PasswordHasher {
   hash(password: string): Promise<string>;
@@ -77,6 +78,8 @@ export class AuthService {
     /** Nguồn ngẫu nhiên an toàn (expo-crypto trên thiết bị); mặc định WebCrypto. */
     private readonly randomBytes: (n: number) => Uint8Array = (n) =>
       crypto.getRandomValues(new Uint8Array(n)),
+    /** Kênh gửi mã đặt lại mật khẩu; không có thì chỉ trả mã cho người gọi (test). */
+    private readonly sender?: ResetCodeSender,
   ) {}
 
   /** Mã số ngẫu nhiên đủ `len` chữ số (loại bỏ thiên lệch bằng cách lấy từng chữ số từ byte < 250). */
@@ -113,8 +116,9 @@ export class AuthService {
 
   /**
    * Bước 1 đặt lại mật khẩu (AUTH-05): luôn trả kết quả giống nhau dù email có tồn tại hay không (không lộ tài khoản).
-   * Có tài khoản thì lưu mã (băm) kèm hạn dùng; gửi lại quá sớm bị từ chối. Mã thật được trả về để tầng gửi (email/giả lập cục bộ) xử lý.
-   * @returns mã, thời điểm hết hạn; với email lạ trả mã giả không xác minh được
+   * Có tài khoản thì lưu mã (băm) kèm hạn dùng rồi gửi qua `sender`; gửi lại quá sớm bị từ chối.
+   * Lỗi gửi KHÔNG ném ra (tránh lộ email có tồn tại); người dùng gửi lại sau thời gian chờ.
+   * @returns thời điểm hết hạn; `code` chỉ có giá trị khi không có bộ gửi hoặc bộ gửi ở chế độ `local` (phát triển), còn lại là ''
    */
   async requestPasswordReset(email: string): Promise<{ code: string; expiresAt: string }> {
     const e = email.trim().toLowerCase();
@@ -127,9 +131,10 @@ export class AuthService {
       'SELECT id FROM users WHERE email=? AND deleted_at IS NULL',
       [e],
     )[0];
+    const shown = !this.sender || this.sender.revealsCode ? code : '';
     if (!u) {
       await this.hasher.hash(code); // cân bằng thời gian xử lý để không lộ email có tồn tại
-      return { code, expiresAt };
+      return { code: shown, expiresAt };
     }
     const last = this.db.all<{ created_at: string }>(
       'SELECT created_at FROM password_resets WHERE user_id=? ORDER BY created_at DESC LIMIT 1',
@@ -141,7 +146,12 @@ export class AuthService {
       'INSERT INTO password_resets (id,user_id,code_hash,expires_at,attempts,created_at) VALUES (?,?,?,?,0,?)',
       [this.newId(), u.id, await this.hasher.hash(code), expiresAt, now],
     );
-    return { code, expiresAt };
+    try {
+      await this.sender?.send({ email: e, code, expiresAt, ttlMinutes: pr.ttlMinutes });
+    } catch {
+      /* im lặng có chủ đích: xem ghi chú ở trên */
+    }
+    return { code: shown, expiresAt };
   }
 
   /** Tìm mã đang có hiệu lực của email và kiểm tra hạn, số lần; mã đúng thì trả bản ghi, sai thì tăng số lần nhập sai. */

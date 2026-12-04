@@ -2,7 +2,7 @@
  * Mục đích: quên và đặt lại mật khẩu theo ba bước trong một màn — email (AUTH-05) → mã xác minh (AUTH-04) → mật khẩu mới (AUTH-06).
  * Quy tắc liên quan: AUTH-BR-004 (quy tắc mật khẩu, khác mật khẩu gần đây), AUTH-BR-009 (không lộ email có tồn tại);
  * mã có hạn dùng, chờ gửi lại và giới hạn số lần nhập sai (cấu hình `passwordReset`); lỗi hiện đúng trường gây lỗi.
- * Ghi chú: chưa có backend gửi email, cờ `localResetCode` hiện mã ngay trong màn để thử; tắt cờ khi nối dịch vụ thật (D-48).
+ * Ghi chú: kênh gửi mã chọn theo cấu hình `passwordReset.delivery` (phát triển hiện mã ngay trên máy, production gửi qua dịch vụ email/OTP, xem D-59).
  * Phụ thuộc: AppRuntime (AuthService), ui, i18n, logic/resetFlow, runtime/useCountdown.
  */
 import { t, tf, type MessageKey } from '@pfm/i18n';
@@ -62,7 +62,7 @@ export default function Forgot() {
         const r = await auth.requestPasswordReset(email);
         setExpires(r.expiresAt);
         setResendAt(new Date(Date.now() + pr.resendSeconds * 1000).toISOString());
-        setDevCode(cfg.featureFlags.localResetCode ? r.code : undefined);
+        setDevCode(r.code || undefined); // chỉ có giá trị ở chế độ `local` (phát triển)
         setCode('');
         setPhase('code');
       } catch (e) {

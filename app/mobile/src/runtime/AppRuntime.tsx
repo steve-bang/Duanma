@@ -4,7 +4,7 @@
  * Phụ thuộc: expo-secure-store, expo-local-authentication, expo-crypto, @pfm/data, @pfm/config.
  * UI chỉ dùng hook trong file này; không gọi trực tiếp kho dữ liệu hay SQL.
  */
-import { resolveConfig, type AppConfig } from '@pfm/config';
+import { defaultConfig, resolveConfig, type AppConfig } from '@pfm/config';
 import {
   AuthService,
   FamilyService,
@@ -14,6 +14,10 @@ import {
   RecurringService,
   WealthService,
   type Clock,
+  createResetSender,
+  parseBackup,
+  restoreUserData,
+  type RestoreSummary,
 } from '@pfm/data';
 import {
   uuidv7,
@@ -21,6 +25,7 @@ import {
   type Asset,
   type AssetValuation,
   type Budget,
+  DomainError,
   type Category,
   type Contribution,
   type FxRate,
@@ -44,6 +49,7 @@ import { stateFromError, type ScreenState } from '@/logic/screenState';
 import { loadInter } from '@/theme/fontState';
 import { loadThemePref } from '@/theme/preference';
 import { loadHideBalances } from './privacyPref';
+import { resolveResetDelivery } from '@/logic/resetDelivery';
 import { getDriver } from './db';
 import { noblePasswordHasher } from './hasher';
 
@@ -92,6 +98,8 @@ interface Runtime {
   /** Tăng sau mỗi thay đổi dữ liệu để các màn nạp lại. */
   version: number;
   bump(): void;
+  /** Khôi phục từ văn bản sao lưu JSON; `dryRun` chỉ kiểm tra và đếm. Ném DomainError khi tệp không dùng được. */
+  restoreBackup(text: string, dryRun: boolean): RestoreSummary;
 }
 
 const Ctx = createContext<Runtime | null>(null);
@@ -101,7 +109,25 @@ const newId = () => uuidv7(Date.now(), (n) => Crypto.getRandomBytes(n));
 
 export function AppRuntimeProvider({ children }: { children: React.ReactNode }) {
   // Cấu hình: mặc định + ghi đè (sau này lấy từ remote config). Số vòng băm hạ xuống để vừa với thiết bị.
-  const cfg = useMemo(() => resolveConfig({ passwordHashIterations: 100_000 }), []);
+  const cfg = useMemo(
+    () =>
+      resolveConfig({
+        passwordHashIterations: 100_000,
+        passwordReset: {
+          ...defaultConfig.passwordReset,
+          // Chọn kênh gửi mã theo môi trường build (biến EXPO_PUBLIC_* được nhúng lúc build).
+          delivery: resolveResetDelivery(
+            {
+              isDev: __DEV__,
+              url: process.env.EXPO_PUBLIC_RESET_DELIVERY_URL,
+              allowLocal: process.env.EXPO_PUBLIC_ALLOW_LOCAL_RESET_CODE,
+            },
+            defaultConfig.passwordReset.delivery,
+          ),
+        },
+      }),
+    [],
+  );
   const db = useMemo(() => getDriver(), []);
   const auth = useMemo(
     () =>
@@ -112,6 +138,7 @@ export function AppRuntimeProvider({ children }: { children: React.ReactNode }) 
         newId,
         () => new Date().toISOString(),
         (n) => Crypto.getRandomBytes(n),
+        createResetSender(cfg),
       ),
     [db, cfg],
   );
@@ -199,6 +226,12 @@ export function AppRuntimeProvider({ children }: { children: React.ReactNode }) 
     biometricEnabled,
     version,
     bump: () => setVersion((v) => v + 1),
+    restoreBackup(text, dryRun) {
+      if (!repos || !userId) throw new DomainError('permission_denied');
+      const r = restoreUserData(db, repos, userId, parseBackup(text), new Date().toISOString(), dryRun);
+      if (!dryRun) setVersion((v) => v + 1);
+      return r;
+    },
     async signIn(uid) {
       await SecureStore.setItemAsync(KEY_USER, uid);
       setUserId(uid);

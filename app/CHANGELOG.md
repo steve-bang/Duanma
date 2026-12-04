@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Added (đợt M)
+- Khôi phục dữ liệu từ bản sao lưu JSON (gộp theo mã, xem trước, nguyên tử); màn `restore`.
+- Kênh gửi mã đặt lại mật khẩu cấu hình được (`passwordReset.delivery`: local/http/off), chọn theo biến môi trường build.
+
+### Changed (đợt M)
+- Bỏ cờ `localResetCode`; production thiếu cấu hình thì không lộ mã.
+
 ### Added (đợt I–L, xử lý rà soát design)
 - Onboarding theo design (Bỏ qua, ngân sách tự do, Chi/Thu + tài khoản); danh mục mặc định theo design.
 - Khóa tạm đăng nhập, lịch sử mật khẩu (migration v8), quên mật khẩu có đếm ngược và quy tắc.

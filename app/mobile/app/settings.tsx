@@ -70,6 +70,7 @@ export default function Settings() {
         onPress={() => router.push('/password')}
       />
       <Button kind="secondary" label={t('settings.export')} onPress={() => void doExport()} />
+      <Button kind="secondary" label={t('settings.restore')} onPress={() => router.push('/restore')} />
       {exportErr && (
         <T v="secondary" color="error" accessibilityLiveRegion="polite">
           {t('state.error.title')}

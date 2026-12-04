@@ -76,6 +76,11 @@ export interface AppConfig {
     maxAttempts: number;
     codeLength: number;
     resendSeconds: number;
+    /**
+     * Kênh gửi mã: `local` = hiện mã trên máy (CHỈ phát triển), `http` = POST tới `url` (dịch vụ email/OTP), `off` = không gửi.
+     * Production đổi bằng cấu hình/biến môi trường lúc build, không sửa mã nguồn.
+     */
+    delivery: { mode: 'local' | 'http' | 'off'; url: string | null; timeoutMs: number };
   };
   /** Đăng nhập (AUTH-BR-006): số lần sai liên tiếp tối đa trước khi tạm khóa, và số phút khóa. */
   login: { maxFailedAttempts: number; lockMinutes: number };
@@ -125,7 +130,13 @@ export const defaultConfig: AppConfig = {
   inviteTtlDays: 7,
   passwordMinLength: 8,
   passwordHashIterations: 210_000,
-  passwordReset: { ttlMinutes: 10, maxAttempts: 5, codeLength: 6, resendSeconds: 60 },
+  passwordReset: {
+    ttlMinutes: 10,
+    maxAttempts: 5,
+    codeLength: 6,
+    resendSeconds: 60,
+    delivery: { mode: 'local', url: null, timeoutMs: 8000 },
+  },
   login: { maxFailedAttempts: 5, lockMinutes: 15 },
   passwordHistoryCount: 3,
   ui: { fontWaitMs: 2500 },
@@ -174,7 +185,6 @@ export const defaultConfig: AppConfig = {
     premiumMock: true,
     biometricLogin: true,
     privacyMask: true,
-    localResetCode: true,
     reportExport: true,
   },
 };
@@ -187,6 +197,11 @@ export function resolveConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     plans: { ...defaultConfig.plans, ...overrides.plans },
     rolePermissions: { ...defaultConfig.rolePermissions, ...overrides.rolePermissions },
     featureFlags: { ...defaultConfig.featureFlags, ...overrides.featureFlags },
+    passwordReset: {
+      ...defaultConfig.passwordReset,
+      ...overrides.passwordReset,
+      delivery: { ...defaultConfig.passwordReset.delivery, ...overrides.passwordReset?.delivery },
+    },
   };
 }
 

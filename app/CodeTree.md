@@ -98,3 +98,6 @@ Mỗi file một dòng: mục đích, hàm/thành phần chính, phụ thuộc.
 - mobile/app/onboarding.tsx — Onboarding 6 bước; logic/onboardingVm.ts (bước, tiến độ), runtime/onboardingPref.ts (lưu tiến độ)
 - mobile/src/theme/fonts.ts, fontState.ts — nạp và ánh xạ font Inter
 - mobile/src/logic/periodReport.ts — báo cáo theo kỳ Tháng/Quý/Năm và theo tài khoản
+
+- data/src/restore.ts — khôi phục sao lưu (parseBackup, restoreUserData); data/src/resetDelivery.ts — kênh gửi mã (createResetSender)
+- mobile/app/restore.tsx — màn Khôi phục; logic/restoreVm.ts; logic/resetDelivery.ts (chọn kênh theo môi trường)
