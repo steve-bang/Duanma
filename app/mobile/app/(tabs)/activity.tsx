@@ -3,7 +3,8 @@
  * Quy tắc: TXN-BR-0xx (xóa mềm, khôi phục), GBR (không xóa vĩnh viễn dữ liệu người dùng).
  * Phụ thuộc: useData, LedgerService, ui.
  */
-import { t } from '@pfm/i18n';
+import { hasKey, t, type MessageKey } from '@pfm/i18n';
+import { domainErrorKey } from '@/logic/authErrors';
 import { Trash2 } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
@@ -22,7 +23,13 @@ export default function Activity() {
   const th = useTheme();
   const router = useRouter();
   const [undo, setUndo] = useState<string | null>(null);
-  const [filter, setFilter] = useState<ActivityFilter>(EMPTY_FILTER);
+  const [filter, setFilterRaw] = useState<ActivityFilter>(EMPTY_FILTER);
+  const [shownCount, setShownCount] = useState(cfg.activityPageSize);
+  /** Đổi bộ lọc thì quay về trang đầu. */
+  const setFilter = (f: ActivityFilter) => {
+    setFilterRaw(f);
+    setShownCount(cfg.activityPageSize);
+  };
   const shown =
     state.kind === 'ready'
       ? readyOrEmpty(
@@ -33,16 +40,23 @@ export default function Activity() {
         )
       : state;
   const noResults = state.kind === 'ready' && state.data.txns.length > 0;
-  const del = (id: string, version: number) =>
-    Alert.alert(t('activity.delete_confirm'), undefined, [
+  const [undoErr, setUndoErr] = useState<MessageKey>();
+  const del = (id: string, version: number, isDebt: boolean) =>
+    Alert.alert(t('activity.delete_confirm'), isDebt ? t('activity.delete_debt_note') : undefined, [
       { text: t('common.cancel'), style: 'cancel' },
       {
         text: t('common.delete'),
         style: 'destructive',
         onPress: () => {
-          ledger?.deleteTxn(id, version);
-          setUndo(id);
-          bump();
+          try {
+            ledger?.deleteTxn(id, version);
+            setUndo(id);
+            setUndoErr(undefined);
+            bump();
+          } catch (e) {
+            setUndo(null);
+            setUndoErr(domainErrorKey(e, hasKey));
+          }
         },
       },
     ]);
@@ -55,14 +69,19 @@ export default function Activity() {
         <Card
           style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
         >
-          <T v="secondary">{t('txn.deleted')}</T>
+          <T v="secondary">{undoErr ? t(undoErr) : t('txn.deleted')}</T>
           <Button
             kind="secondary"
             label={t('common.undo')}
             onPress={() => {
-              ledger?.restoreTxn(undo);
-              setUndo(null);
-              bump();
+              try {
+                ledger?.restoreTxn(undo);
+                setUndo(null);
+                setUndoErr(undefined);
+                bump();
+              } catch (e) {
+                setUndoErr(domainErrorKey(e, hasKey));
+              }
             }}
           />
         </Card>
@@ -111,9 +130,10 @@ export default function Activity() {
         }
       >
         {(d) => {
+          const all = filterTxns(d.txns, d.accounts, d.categories, filter);
           return (
             <>
-              {filterTxns(d.txns, d.accounts, d.categories, filter).map((x) => {
+              {all.slice(0, shownCount).map((x) => {
                   const row = describeTxn(x, d.accounts, d.categories, cfg);
                   return (
                     <Card
@@ -136,13 +156,20 @@ export default function Activity() {
                       </Pressable>
                       <IconButton
                         label={`${t('common.delete')} ${formatDate(x.date)}`}
-                        onPress={() => del(x.id, x.version)}
+                        onPress={() => del(x.id, x.version, x.type === 'debt_repayment')}
                       >
                         <Trash2 color={th.c.inkSecondary} size={20} />
                       </IconButton>
                     </Card>
                   );
                 })}
+              {all.length > shownCount && (
+                <Button
+                  kind="secondary"
+                  label={t('activity.load_more')}
+                  onPress={() => setShownCount(shownCount + cfg.activityPageSize)}
+                />
+              )}
             </>
           );
         }}

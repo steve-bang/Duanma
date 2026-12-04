@@ -7,12 +7,14 @@ import { formatMoney } from '@/logic/format';
 import { allBalances } from '@pfm/domain';
 import { readyOrEmpty } from '@/logic/screenState';
 import { Button, Card, Screen, StateView, T } from '@/components/ui';
+import { ErrorNote, useActionError } from '@/components/actionError';
 import { useData, useRuntime } from '@/runtime/AppRuntime';
 
 export default function Accounts() {
   const router = useRouter();
   const { cfg, ledger, bump } = useRuntime();
   const { state, reload } = useData();
+  const guard = useActionError();
   const shown =
     state.kind === 'ready' ? readyOrEmpty(state.data, state.data.accounts.length === 0) : state;
   return (
@@ -21,6 +23,7 @@ export default function Accounts() {
         {t('account.list')}
       </T>
       <Button label={t('account.new')} onPress={() => router.push('/accounts/new')} />
+      <ErrorNote error={guard.error} />
       <StateView
         state={shown}
         onRetry={reload}
@@ -50,8 +53,7 @@ export default function Accounts() {
                     kind="secondary"
                     label={a.archived ? t('common.restore') : t('common.archive')}
                     onPress={() => {
-                      ledger?.setAccountArchived(a.id, !a.archived);
-                      bump();
+                      if (guard.run(() => ledger?.setAccountArchived(a.id, !a.archived))) bump();
                     }}
                   />
                 </Card>

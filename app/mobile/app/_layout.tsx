@@ -4,9 +4,11 @@
  */
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import React, { useEffect } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { T } from '@/components/ui';
+import { ActivityIndicator, AppState, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { t } from '@pfm/i18n';
 import { AppRuntimeProvider, useRuntime } from '@/runtime/AppRuntime';
 import { useTheme } from '@/theme';
 
@@ -37,12 +39,47 @@ function ThemedStatusBar() {
   return <StatusBar style={th.dark ? 'light' : 'dark'} />;
 }
 
+/**
+ * Che nội dung khi ứng dụng không ở tiền cảnh (trình chuyển ứng dụng) để không lộ số dư (canvas 15.1).
+ * Bật/tắt bằng cờ cấu hình `privacyMask`; chỉ che khi đã đăng nhập.
+ */
+function PrivacyMask() {
+  const { cfg, status } = useRuntime();
+  const th = useTheme();
+  const [active, setActive] = useState(AppState.currentState === 'active');
+  useEffect(() => {
+    const s = AppState.addEventListener('change', (st) => setActive(st === 'active'));
+    return () => s.remove();
+  }, []);
+  if (!cfg.featureFlags.privacyMask || active || status === 'signedOut' || status === 'booting')
+    return null;
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        backgroundColor: th.c.canvas,
+        justifyContent: 'center',
+        alignItems: 'center',
+      }}
+    >
+      <T v="sectionTitle">{t('privacy.masked')}</T>
+    </View>
+  );
+}
+
 export default function Root() {
   return (
     <SafeAreaProvider>
       <AppRuntimeProvider>
         <ThemedStatusBar />
         <Gate />
+        <PrivacyMask />
       </AppRuntimeProvider>
     </SafeAreaProvider>
   );

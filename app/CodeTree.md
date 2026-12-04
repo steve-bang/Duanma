@@ -87,3 +87,8 @@ Mỗi file một dòng: mục đích, hàm/thành phần chính, phụ thuộc.
 - mobile/src/theme/preference.ts — lưu/phát tùy chọn giao diện (SecureStore).
 - mobile/app/categories/index.tsx, accounts/[id].tsx, forecast.tsx, premium.tsx, family/index.tsx, settings.tsx, password.tsx — các màn mới. mobile/app/(tabs)/activity.tsx có tìm/lọc; add.tsx có Hoàn tiền; wealth/index.tsx có lịch sử.
 - mobile/test/ activity, forecast, premium, family, settings (.test.ts) — test logic thuần; flow.test.ts thêm đổi mật khẩu và hoàn tiền đầu-cuối.
+- data/src/privacy.ts — exportUserData. data/src/auth.ts: deleteAccount (vô hiệu hóa, ẩn danh hóa). data/src/family.ts: sharedAccountViews. data/src/planning.ts: voidContribution. data/src/migrations.ts: v5. data/test/privacy.test.ts.
+- mobile/src/runtime/privacyPref.ts — tùy chọn ẩn số dư. mobile/src/logic/exportFile.ts — exportFileName, exportText. mobile/app/delete-account.tsx; mobile/app/_layout.tsx có PrivacyMask; mobile/app/settings.tsx có Quyền riêng tư/Xuất dữ liệu/Xóa tài khoản. mobile/test/export.test.ts.
+- data/src/wealth.ts: voidValuation, undoLiabilityAdjustment. data/src/repos.ts: voidAssetValuation, voidLiabilityChange, listAssetValuations/listLiabilityChanges(includeVoided). data/src/migrations.ts: v6.
+- mobile/src/logic/chart.ts — barLayout (hình học cột, hỗ trợ âm). mobile/src/components/ui.tsx: BarChart. mobile/test/chart.test.ts.
+- mobile/src/components/actionError.tsx — hook useActionError + ErrorNote (bắt lỗi thao tác, hiện thông báo)

@@ -570,6 +570,47 @@ const vi = {
     pending: true,
   },
   'wealth.history.as_of': { text: 'tính đến', pending: true },
+  'privacy.masked': { text: 'Nội dung được ẩn', pending: true },
+  'settings.privacy': { text: 'Quyền riêng tư', pending: true },
+  'settings.hide_balances': { text: 'Ẩn số dư khi mở ứng dụng', pending: true },
+  'settings.export': { text: 'Xuất dữ liệu của tôi', pending: true },
+  'delete.title': { text: 'Xóa tài khoản', pending: true },
+  'delete.body': {
+    text: 'Tài khoản sẽ không đăng nhập được nữa và bạn sẽ rời nhóm gia đình. Dữ liệu không bị xóa cứng trên thiết bị. Chủ nhóm còn thành viên khác cần chuyển quyền trước.',
+    pending: true,
+  },
+  'delete.action': { text: 'Xóa tài khoản', pending: true },
+  'delete.confirm': { text: 'Xóa tài khoản của bạn?', pending: true },
+  'delete.error.owner': {
+    text: 'Bạn là Chủ nhóm gia đình. Hãy chuyển quyền hoặc giải tán nhóm trước.',
+    pending: true,
+  },
+  'family.shared.owner': { text: 'Chủ tài khoản', pending: true },
+  'family.shared.recent': { text: 'Hoạt động gần đây', pending: true },
+  'goal.contrib.history': { text: 'Đóng góp gần đây', pending: true },
+  'goal.contrib.void': { text: 'Hủy đóng góp', pending: true },
+  'goal.contrib.void_confirm': {
+    text: 'Hủy đóng góp này? Tiến độ mục tiêu sẽ giảm tương ứng, lịch sử vẫn được giữ.',
+    pending: true,
+  },
+  'history.void': { text: 'Hủy lần định giá', pending: true },
+  'history.void_confirm': {
+    text: 'Hủy lần định giá này? Giá trị hiện tại sẽ tính lại từ các lần còn lại, lịch sử vẫn được giữ.',
+    pending: true,
+  },
+  'history.undo_adjust': { text: 'Hoàn tác lần cập nhật gần nhất', pending: true },
+  'history.undo_adjust_confirm': {
+    text: 'Hoàn tác lần cập nhật dư nợ gần nhất? Dư nợ quay về giá trị trước đó, lịch sử vẫn được giữ.',
+    pending: true,
+  },
+  'forecast.chart': { text: 'Số dư dự báo cuối mỗi tuần', pending: true },
+  'history.reversal': { text: 'Hoàn lại do xóa trả nợ', pending: true },
+  'history.reason.txn_deleted': { text: 'Giao dịch trả nợ đã bị xóa', pending: true },
+  'history.reason.txn_restored': { text: 'Giao dịch trả nợ được khôi phục', pending: true },
+  'activity.delete_debt_note': {
+    text: 'Giao dịch này là khoản trả nợ: dư nợ của khoản vay sẽ được cộng lại.',
+    pending: true,
+  },
 } as const satisfies Record<string, Entry>;
 
 export type MessageKey = keyof typeof vi;

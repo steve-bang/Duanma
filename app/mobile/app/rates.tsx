@@ -11,12 +11,14 @@ import { Alert } from 'react-native';
 import { formatDate, localToday } from '@/logic/format';
 import { formatRate, parseRateInput } from '@/logic/rateInput';
 import { Button, Card, Field, Screen, StateView, T } from '@/components/ui';
+import { ErrorNote, useActionError } from '@/components/actionError';
 import { useData, useRuntime } from '@/runtime/AppRuntime';
 
 export default function Rates() {
   const router = useRouter();
   const { cfg, ledger, bump } = useRuntime();
   const { state, reload } = useData();
+  const guard = useActionError();
   const [text, setText] = useState<Record<string, string>>({});
   const [err, setErr] = useState<Record<string, string | undefined>>({});
   const foreign = cfg.currencies.filter((c) => c.code !== cfg.baseCurrency);
@@ -24,7 +26,7 @@ export default function Rates() {
     const r = parseRateInput(text[code] ?? '');
     setErr({ ...err, [code]: r ? undefined : 'error.rate_invalid' });
     if (!r) return;
-    ledger?.setManualRate(code, r);
+    if (!guard.run(() => ledger?.setManualRate(code, r))) return;
     setText({ ...text, [code]: '' });
     bump();
     Alert.alert(t('rates.saved'));
@@ -33,6 +35,7 @@ export default function Rates() {
     <Screen>
       <T v="pageTitle" accessibilityRole="header">{t('rates.title')}</T>
       <T v="secondary" color="inkSecondary">{t('rates.help')}</T>
+      <ErrorNote error={guard.error} />
       <StateView state={state} onRetry={reload}>
         {(d) =>
           foreign.length === 0 ? (

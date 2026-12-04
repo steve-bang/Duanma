@@ -8,6 +8,7 @@
  */
 import { currentPlan, type AppConfig, type FamilyRole } from '@pfm/config';
 import {
+  accountBalance,
   acceptInvite as acceptInviteRule,
   assertCan,
   assertSingleOwner,
@@ -15,12 +16,14 @@ import {
   declineInvite as declineInviteRule,
   DomainError,
   effectiveStatus,
+  effectOn,
   visibleAccountIds,
   type ID,
   type Invite,
   type Member,
 } from '@pfm/domain';
 import type { SqlDriver } from './driver';
+import { Repos } from './repos';
 import type { Clock } from './services';
 
 export interface FamilyGroup {
@@ -41,6 +44,24 @@ interface MemberRow {
   user_id: string;
   role: FamilyRole;
   email: string;
+}
+
+/** Tài khoản do người khác chia sẻ, chỉ đọc: số dư và vài hoạt động gần đây (không lộ tài khoản khác của họ). */
+export interface SharedAccountView {
+  accountId: ID;
+  name: string;
+  currency: string;
+  ownerEmail: string;
+  balanceMinor: number;
+  recent: {
+    id: ID;
+    type: string;
+    date: string;
+    /** Biến động lên CHÍNH tài khoản này (có dấu). */
+    effectMinor: number;
+    categoryName?: string;
+    description?: string;
+  }[];
 }
 
 export class FamilyService {
@@ -384,5 +405,45 @@ export class FamilyService {
           .map((r) => r.account_id)
       : [];
     return visibleAccountIds(own, shared);
+  }
+
+  /**
+   * Số dư và hoạt động gần đây của các tài khoản người khác chia sẻ cho nhóm của tôi (chỉ đọc, FAM-BR-004/006).
+   * Cần quyền xem tài khoản chung; không trả tên tài khoản đối ứng của giao dịch chuyển khoản.
+   * @param recentLimit số giao dịch gần nhất mỗi tài khoản
+   */
+  sharedAccountViews(recentLimit = 5): SharedAccountView[] {
+    const m = this.membership();
+    if (!m) return [];
+    assertCan(m.role, 'view_shared_account', this.cfg);
+    const rows = this.db.all<{ account_id: string; owner_id: string; email: string }>(
+      `SELECT s.account_id,s.owner_id,u.email FROM family_shared_accounts s JOIN users u ON u.id=s.owner_id
+       WHERE s.group_id=? AND s.unshared_at IS NULL AND s.owner_id<>? ORDER BY s.shared_at, s.id`,
+      [m.group.id, this.userId],
+    );
+    const out: SharedAccountView[] = [];
+    for (const r of rows) {
+      const repos = new Repos(this.db, r.owner_id);
+      const acc = repos.listAccounts().find((a) => a.id === r.account_id);
+      if (!acc) continue;
+      const all = repos.listTxns({ accountId: acc.id });
+      const cats = new Map(repos.listCategories().map((c) => [c.id, c.name]));
+      out.push({
+        accountId: acc.id,
+        name: acc.name,
+        currency: acc.currency,
+        ownerEmail: r.email,
+        balanceMinor: accountBalance(acc, all),
+        recent: all.slice(0, recentLimit).map((t) => ({
+          id: t.id,
+          type: t.type,
+          date: t.date,
+          effectMinor: effectOn(t, acc.id),
+          categoryName: 'categoryId' in t && t.categoryId ? cats.get(t.categoryId) : undefined,
+          description: t.description,
+        })),
+      });
+    }
+    return out;
   }
 }

@@ -13,6 +13,7 @@ import { formatMoney, localToday } from '@/logic/format';
 import { buildBudgetRows } from '@/logic/planVm';
 import { monthLabel, shiftMonth } from '@/logic/reportVm';
 import { Button, Card, IconButton, ProgressBar, Screen, StateView, T } from '@/components/ui';
+import { ErrorNote, useActionError } from '@/components/actionError';
 import { useData, useRuntime } from '@/runtime/AppRuntime';
 import { useTheme } from '@/theme';
 
@@ -21,6 +22,7 @@ export default function Budgets() {
   const th = useTheme();
   const { cfg, plan, bump } = useRuntime();
   const { state, reload } = useData();
+  const guard = useActionError();
   const today = localToday(new Date());
   const [month, setMonth] = useState(today.slice(0, 7));
   const m = (v: number) => formatMoney(v, cfg.baseCurrency, cfg);
@@ -35,13 +37,13 @@ export default function Budgets() {
         text: t('common.delete'),
         style: 'destructive',
         onPress: () => {
-          plan?.deleteBudget(id);
-          bump();
+          if (guard.run(() => plan?.deleteBudget(id))) bump();
         },
       },
     ]);
   return (
     <Screen>
+      <ErrorNote error={guard.error} />
       <T v="pageTitle" accessibilityRole="header">
         {t('budget.title')}
       </T>

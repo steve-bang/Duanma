@@ -108,6 +108,53 @@ export class AuthService {
   }
 
   /**
+   * Xóa (vô hiệu hóa) tài khoản sau khi xác minh mật khẩu: không xóa cứng dữ liệu, chỉ đánh dấu và gỡ khỏi nhóm gia đình.
+   * Chủ nhóm còn thành viên khác phải chuyển quyền hoặc giải tán trước (FAM-BR-012); chủ nhóm một mình thì giải tán nhóm.
+   */
+  async deleteAccount(userId: string, password: string): Promise<void> {
+    const r = this.db.all<{ password_hash: string }>(
+      'SELECT password_hash FROM users WHERE id=? AND deleted_at IS NULL',
+      [userId],
+    )[0];
+    if (!r || !(await this.hasher.verify(password, r.password_hash)))
+      throw new DomainError('permission_denied');
+    const now = this.nowIso();
+    this.db.transaction(() => {
+      const mem = this.db.all<{ group_id: string; role: string }>(
+        `SELECT m.group_id,m.role FROM family_members m JOIN family_groups g ON g.id=m.group_id
+         WHERE m.user_id=? AND m.removed_at IS NULL AND g.deleted_at IS NULL`,
+        [userId],
+      )[0];
+      if (mem) {
+        const others = this.db.all(
+          'SELECT 1 FROM family_members WHERE group_id=? AND user_id<>? AND removed_at IS NULL',
+          [mem.group_id, userId],
+        ).length;
+        if (mem.role === 'owner' && others > 0)
+          throw new DomainError('permission_denied', 'owner_transfer');
+        if (mem.role === 'owner')
+          this.db.run(
+            'UPDATE family_groups SET deleted_at=?,updated_at=?,version=version+1 WHERE id=?',
+            [now, now, mem.group_id],
+          );
+        this.db.run(
+          'UPDATE family_members SET removed_at=? WHERE group_id=? AND user_id=? AND removed_at IS NULL',
+          [now, mem.group_id, userId],
+        );
+      }
+      this.db.run(
+        'UPDATE family_shared_accounts SET unshared_at=? WHERE owner_id=? AND unshared_at IS NULL',
+        [now, userId],
+      );
+      // Ẩn danh hóa thông tin đăng nhập (giảm dữ liệu cá nhân, giải phóng email); dữ liệu tài chính giữ nguyên.
+      this.db.run(
+        "UPDATE users SET email=?,password_hash='!',deleted_at=?,updated_at=?,version=version+1 WHERE id=?",
+        [`deleted+${userId}@deleted.invalid`, now, now, userId],
+      );
+    });
+  }
+
+  /**
    * Mở khóa bằng Face ID/vân tay: thiết bị đã xác thực sinh trắc; chỉ cho phép khi cờ tính năng bật.
    * @param authenticate hàm của thiết bị trả true nếu xác thực thành công
    */

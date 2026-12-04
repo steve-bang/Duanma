@@ -50,6 +50,8 @@ export interface AppConfig {
   forecastHistoryWindowDays: number;
   /** Số tháng hiển thị trong lịch sử Tài sản ròng (NW-BR). */
   netWorthHistoryMonths: number;
+  /** Số giao dịch hiển thị mỗi lần ở Hoạt động trước khi bấm "Tải thêm" (TXN-BR-020). */
+  activityPageSize: number;
   /** Số tháng gần nhất dùng ước tính tốc độ đóng góp mục tiêu (GOAL-BR-016). */
   goalRateMonths: number;
   /** Mốc phần trăm mặc định khi tạo mục tiêu (GOAL-BR-014); chỉ là điểm đánh dấu. */
@@ -87,6 +89,7 @@ export const defaultConfig: AppConfig = {
   forecastHorizonDays: [30, 60, 90],
   forecastHistoryWindowDays: 90,
   netWorthHistoryMonths: 6,
+  activityPageSize: 50,
   goalRateMonths: 3,
   goalMilestonesPct: [25, 50, 75, 100],
   assetTypes: ['real_estate', 'vehicle', 'gold', 'securities', 'other'],
@@ -114,7 +117,7 @@ export const defaultConfig: AppConfig = {
     member: ['view_shared_account', 'create_txn', 'edit_own_txn', 'contribute_shared_goal'],
     viewer: ['view_shared_account'],
   },
-  featureFlags: { premiumMock: true, biometricLogin: true },
+  featureFlags: { premiumMock: true, biometricLogin: true, privacyMask: true },
 };
 
 /** Gộp cấu hình ghi đè (một phần) lên mặc định; không sửa đối tượng đầu vào. */

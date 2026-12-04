@@ -11,7 +11,7 @@ import { netWorthHistory } from '@pfm/domain';
 import { formatDate, formatMoney, localToday } from '@/logic/format';
 import { codeLabel } from '@/logic/labels';
 import { buildWealth } from '@/logic/wealthVm';
-import { Button, Card, MoneyText, Screen, StateView, T } from '@/components/ui';
+import { BarChart, Button, Card, MoneyText, Screen, StateView, T } from '@/components/ui';
 import { useData, useRuntime } from '@/runtime/AppRuntime';
 import { useTheme } from '@/theme';
 
@@ -40,17 +40,31 @@ export default function Wealth() {
               </Card>
 
               <T v="sectionTitle" accessibilityRole="header">{t('wealth.history')}</T>
-              {netWorthHistory(
-                { accounts: d.accounts, txns: d.txns, assets: d.assets, liabilities: d.liabilities, valuations: d.assetValuations, changes: d.liabilityChanges, rates: d.rates },
-                cfg.netWorthHistoryMonths,
-                localToday(new Date()),
-                cfg,
-              ).map((p) => (
-                <Card key={p.month} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  <T v="secondary" color="inkSecondary">{`${p.month} · ${t('wealth.history.as_of')} ${formatDate(p.asOf)}`}</T>
-                  <MoneyText text={m(p.netWorth.netWorthMinor)} kind={p.netWorth.netWorthMinor < 0 ? 'expense' : 'neutral'} />
-                </Card>
-              ))}
+              {(() => {
+                const hist = netWorthHistory(
+                  { accounts: d.accounts, txns: d.txns, assets: d.assets, liabilities: d.liabilities, valuations: d.assetValuations, changes: d.liabilityChanges, rates: d.rates },
+                  cfg.netWorthHistoryMonths,
+                  localToday(new Date()),
+                  cfg,
+                );
+                return (
+                  <>
+                    <Card>
+                      <BarChart
+                        title={t('wealth.history')}
+                        format={(v) => m(v)}
+                        data={hist.map((p) => ({ label: p.month.slice(5), value: p.netWorth.netWorthMinor }))}
+                      />
+                    </Card>
+                    {hist.map((p) => (
+                      <Card key={p.month} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                        <T v="secondary" color="inkSecondary">{`${p.month} · ${t('wealth.history.as_of')} ${formatDate(p.asOf)}`}</T>
+                        <MoneyText text={m(p.netWorth.netWorthMinor)} kind={p.netWorth.netWorthMinor < 0 ? 'expense' : 'neutral'} />
+                      </Card>
+                    ))}
+                  </>
+                );
+              })()}
               <T v="caption" color="inkTertiary">{t('wealth.history.note')}</T>
 
               <T v="sectionTitle">{t('asset.title')}</T>

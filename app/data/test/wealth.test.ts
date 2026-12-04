@@ -217,3 +217,108 @@ describe('giao dịch định kỳ: dịch vụ', () => {
     expect(code(() => e.recurring.createRule(rule(e)))).toBe('account_archived');
   });
 });
+
+describe('hủy bản ghi lịch sử', () => {
+  it('hủy định giá lại: giá trị hiện tại tính lại; không hủy bản đầu; không hủy hai lần; giữ bản ghi', () => {
+    const e = env();
+    const a = e.w.createAsset({ name: 'Xe', type: 'vehicle', valueMinor: 500, currency: 'VND' });
+    e.w.revalue(a.id, 450, '2026-12-04');
+    e.w.revalue(a.id, 400, '2026-12-04');
+    const [init, v1, v2] = e.repos.listAssetValuations(a.id);
+    expect(code(() => e.w.voidValuation(init!.id!))).toBe('invalid_input');
+    // hủy bản KHÔNG mới nhất: giá trị hiện tại giữ nguyên
+    expect(e.w.voidValuation(v1!.id!).valueMinor).toBe(400);
+    // hủy bản mới nhất: quay về bản còn hiệu lực trước đó (ban đầu)
+    expect(e.w.voidValuation(v2!.id!).valueMinor).toBe(500);
+    expect(nw(e).otherAssetsMinor).toBe(500);
+    expect(code(() => e.w.voidValuation(v2!.id!))).toBe('invalid_input');
+    expect(e.repos.listAssetValuations(a.id)).toHaveLength(1);
+    expect(e.repos.listAssetValuations(a.id, true)).toHaveLength(3);
+  });
+  it('hoàn tác cập nhật dư nợ: chỉ bản mới nhất loại cập nhật; quay lại dư nợ và trạng thái trước', () => {
+    const e = env();
+    const l = e.w.createLiability({
+      name: 'Vay',
+      type: 'consumer_loan',
+      outstandingMinor: 1000,
+      currency: 'VND',
+    });
+    e.w.adjustOutstanding(l.id, 800, 'Sao kê T11');
+    e.w.adjustOutstanding(l.id, 0, 'Tất toán sớm');
+    expect(e.repos.listLiabilities()[0]!.status).toBe('settled');
+    const [, c1, c2] = e.repos.listLiabilityChanges(l.id);
+    expect(code(() => e.w.undoLiabilityAdjustment(c1!.id!))).toBe('invalid_input'); // không phải mới nhất
+    const back = e.w.undoLiabilityAdjustment(c2!.id!);
+    expect(back).toMatchObject({ outstandingMinor: 800, status: 'active' });
+    expect(nw(e).liabilitiesMinor).toBe(800);
+    expect(e.w.undoLiabilityAdjustment(c1!.id!).outstandingMinor).toBe(1000);
+    const init = e.repos.listLiabilityChanges(l.id)[0]!;
+    expect(code(() => e.w.undoLiabilityAdjustment(init.id!))).toBe('invalid_input'); // bản đầu không hoàn tác
+  });
+});
+
+describe('xóa/khôi phục giao dịch trả nợ đồng bộ dư nợ', () => {
+  const mk = () => {
+    const s = setup();
+    const w = new WealthService(s.repos, cfg, s.clk, newId);
+    const acc = s.ledger.createAccount({
+      name: 'TK',
+      kind: 'bank',
+      currency: 'VND',
+      openingMinor: 10_000,
+    });
+    const l = w.createLiability({
+      name: 'Vay',
+      type: 'consumer_loan',
+      outstandingMinor: 1000,
+      currency: 'VND',
+    });
+    return { ...s, w, acc, l };
+  };
+  const repayTxn = (s: ReturnType<typeof mk>) =>
+    s.repos.listTxns().find((t) => t.type === 'debt_repayment')!;
+  it('xóa → cộng lại dư nợ, mở lại khoản đã tất toán; khôi phục → trừ lại; lịch sử không hoàn tác riêng được', () => {
+    const s = mk();
+    s.ledger.repayDebt(s.l.id, s.acc.id, 1000); // tất toán
+    expect(s.repos.listLiabilities()[0]).toMatchObject({ outstandingMinor: 0, status: 'settled' });
+    const t = repayTxn(s);
+    s.ledger.deleteTxn(t.id, t.version);
+    expect(s.repos.listLiabilities()[0]).toMatchObject({
+      outstandingMinor: 1000,
+      status: 'active',
+    });
+    expect(s.ledger.balances().get(s.acc.id)).toBe(10_000);
+    const last = s.repos.listLiabilityChanges(s.l.id).at(-1)!;
+    expect(last).toMatchObject({ kind: 'reversal', reason: 'txn_deleted' });
+    expect(code(() => s.w.undoLiabilityAdjustment(last.id!))).toBe('invalid_input');
+    s.ledger.restoreTxn(t.id);
+    expect(s.repos.listLiabilities()[0]).toMatchObject({ outstandingMinor: 0, status: 'settled' });
+    expect(s.repos.listLiabilityChanges(s.l.id).at(-1)).toMatchObject({
+      kind: 'repayment',
+      reason: 'txn_restored',
+    });
+  });
+  it('khôi phục bị chặn nếu dư nợ hiện tại nhỏ hơn khoản trả; không đổi gì khi lỗi', () => {
+    const s = mk();
+    s.ledger.repayDebt(s.l.id, s.acc.id, 600);
+    const t = repayTxn(s);
+    s.ledger.deleteTxn(t.id, t.version); // dư nợ 1000
+    s.w.adjustOutstanding(s.l.id, 300, 'Sao kê'); // giảm còn 300 < 600
+    expect(code(() => s.ledger.restoreTxn(t.id))).toBe('invalid_input');
+    expect(s.repos.listLiabilities()[0]!.outstandingMinor).toBe(300);
+    expect(s.repos.getTxn(t.id)!.deletedAt).not.toBeNull(); // giao dịch vẫn ở trạng thái đã xóa (giao dịch DB hoàn tác)
+  });
+  it('xóa giao dịch chi thường không đụng tới khoản nợ', () => {
+    const s = mk();
+    const cat = s.ledger.createCategory({ name: 'Chi', type: 'expense' });
+    const e = s.ledger.createTxn({
+      type: 'expense',
+      accountId: s.acc.id,
+      categoryId: cat.id,
+      amountMinor: 5,
+      date: '2026-12-04',
+    });
+    s.ledger.deleteTxn(e.id, e.version);
+    expect(s.repos.listLiabilityChanges(s.l.id)).toHaveLength(1);
+  });
+});

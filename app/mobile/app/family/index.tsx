@@ -8,9 +8,9 @@ import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { domainErrorKey } from '@/logic/authErrors';
-import { formatDate } from '@/logic/format';
+import { formatDate, formatMoney } from '@/logic/format';
 import { familyActions, slotsLeft, type ActionState } from '@/logic/familyVm';
-import { Button, Card, Choice, Field, Screen, T } from '@/components/ui';
+import { Button, Card, Choice, Field, MoneyText, Screen, T } from '@/components/ui';
 import { useData, useRuntime } from '@/runtime/AppRuntime';
 
 /** Nút có thể bị vô hiệu kèm lý do hiển thị ngay bên dưới (không chỉ dựa vào màu). */
@@ -64,6 +64,14 @@ export default function Family() {
     ]);
 
   const v = family?.view() ?? null;
+  /** Vai trò bị thu hồi quyền xem (qua cấu hình) thì không hiện phần này thay vì làm hỏng màn hình. */
+  const sharedViews = (() => {
+    try {
+      return v ? (family?.sharedAccountViews() ?? []) : [];
+    } catch {
+      return [];
+    }
+  })();
   const myAccounts = state.kind === 'ready' ? state.data.accounts.filter((a) => !a.archived) : [];
   return (
     <Screen>
@@ -236,21 +244,40 @@ export default function Family() {
                   </Card>
                 );
               })}
-              {v.sharedAccounts.some((s) => s.ownerId !== userId) && (
+              {sharedViews.length > 0 && (
                 <>
                   <T v="label">{t('family.shared.others')}</T>
-                  {v.sharedAccounts
-                    .filter((s) => s.ownerId !== userId)
-                    .map((s) => (
-                      <Card key={s.accountId} style={{ gap: 6 }}>
-                        <T>{s.name}</T>
-                        <GuardedButton
-                          label={t('family.unshare')}
-                          state={act.stopSharingOthers}
-                          onPress={() => run(() => family?.setAccountShared(s.accountId, false))}
-                        />
-                      </Card>
-                    ))}
+                  {sharedViews.map((s) => (
+                    <Card key={s.accountId} style={{ gap: 6 }}>
+                      <T>{s.name}</T>
+                      <T v="caption" color="inkTertiary">
+                        {t('family.shared.owner')}: {s.ownerEmail}
+                      </T>
+                      <MoneyText v="sectionTitle" text={formatMoney(s.balanceMinor, s.currency, cfg)} />
+                      {s.recent.length > 0 && (
+                        <T v="label" color="inkSecondary">
+                          {t('family.shared.recent')}
+                        </T>
+                      )}
+                      {s.recent.map((r) => (
+                        <View key={r.id} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                          <T v="secondary" color="inkSecondary">
+                            {`${formatDate(r.date)} · ${t(`txn.type.${r.type}` as MessageKey)}${r.categoryName ? ` · ${r.categoryName}` : ''}`}
+                          </T>
+                          <MoneyText
+                            v="secondary"
+                            kind={r.effectMinor < 0 ? 'expense' : 'income'}
+                            text={`${r.effectMinor < 0 ? '−' : '+'}${formatMoney(Math.abs(r.effectMinor), s.currency, cfg)}`}
+                          />
+                        </View>
+                      ))}
+                      <GuardedButton
+                        label={t('family.unshare')}
+                        state={act.stopSharingOthers}
+                        onPress={() => run(() => family?.setAccountShared(s.accountId, false))}
+                      />
+                    </Card>
+                  ))}
                 </>
               )}
 

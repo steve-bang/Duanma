@@ -203,3 +203,61 @@ describe('nhóm gia đình', () => {
     expect(svc('u2').invite('u3@x.vn', 'viewer').email).toBe('u3@x.vn');
   });
 });
+
+describe('xem tài khoản chia sẻ (chỉ đọc)', () => {
+  it('thành viên thấy số dư và hoạt động gần đây của tài khoản được chia sẻ, không thấy tài khoản khác', () => {
+    const { as, ledger, db } = mk();
+    const shared = ledger.createAccount({
+      name: 'Chung',
+      kind: 'bank',
+      currency: 'VND',
+      openingMinor: 1000,
+    });
+    const priv = ledger.createAccount({
+      name: 'Riêng',
+      kind: 'cash',
+      currency: 'VND',
+      openingMinor: 50,
+    });
+    const cat = ledger.createCategory({ name: 'Ăn', type: 'expense' });
+    ledger.createTxn({
+      type: 'expense',
+      accountId: shared.id,
+      categoryId: cat.id,
+      amountMinor: 200,
+      date: '2026-12-02',
+      description: 'Chợ',
+    });
+    ledger.createTxn({
+      type: 'transfer',
+      fromAccountId: shared.id,
+      toAccountId: priv.id,
+      amountMinor: 100,
+      date: '2026-12-03',
+    });
+    as('u1').createGroup('Nhà');
+    as('u2').acceptInvite(as('u1').invite('u2@x.vn', 'viewer').id);
+    as('u1').setAccountShared(shared.id, true);
+    expect(as('u1').sharedAccountViews()).toEqual([]); // của chính mình không nằm trong danh sách "người khác"
+    const v = as('u2').sharedAccountViews();
+    expect(v).toHaveLength(1);
+    expect(v[0]).toMatchObject({ name: 'Chung', balanceMinor: 700, ownerEmail: 'u1@x.vn' });
+    expect(v[0]!.recent.map((r) => r.effectMinor)).toEqual([-100, -200]);
+    expect(JSON.stringify(v)).not.toContain('Riêng');
+    expect(as('u3').sharedAccountViews()).toEqual([]); // người ngoài nhóm
+    as('u1').setAccountShared(shared.id, false);
+    expect(as('u2').sharedAccountViews()).toEqual([]);
+    void db;
+  });
+  it('cấu hình có thể thu hồi quyền xem của vai trò', () => {
+    const s = setup();
+    const c = {
+      ...cfg,
+      rolePermissions: { ...defaultConfig.rolePermissions, viewer: [] as never[] },
+    };
+    const svc = (u: string) => new FamilyService(s.db, u, c, s.clk, newId);
+    svc('u1').createGroup('Nhà');
+    svc('u2').acceptInvite(svc('u1').invite('u2@x.vn', 'viewer').id);
+    expect(code(() => svc('u2').sharedAccountViews())).toBe('permission_denied');
+  });
+});

@@ -129,6 +129,8 @@ export interface Liability extends Audit {
 
 /** Một lần định giá tài sản (AST-BR-005/006): giá trị hiện tại là lần mới nhất theo `asOf`. */
 export interface AssetValuation {
+  /** Mã bản ghi (có khi đọc từ kho dữ liệu) để hủy bản ghi. */
+  id?: ID;
   assetId: ID;
   asOf: ISODate;
   valueMinor: number;
@@ -138,9 +140,12 @@ export interface AssetValuation {
 
 /** Một lần thay đổi dư nợ: cập nhật tay có lý do, hoặc trả gốc. */
 export interface LiabilityChange {
+  /** Mã bản ghi (có khi đọc từ kho dữ liệu) để hoàn tác. */
+  id?: ID;
   liabilityId: ID;
   asOf: ISODate;
   outstandingMinor: number;
-  kind: 'initial' | 'update' | 'repayment';
+  /** `reversal`: hoàn lại dư nợ do xóa giao dịch trả nợ (không hoàn tác riêng được). */
+  kind: 'initial' | 'update' | 'repayment' | 'reversal';
   reason?: string;
 }

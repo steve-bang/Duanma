@@ -128,3 +128,30 @@ describe('mục tiêu', () => {
     expect(code(() => p2.contribute(g.id, 1))).toBe('invalid_input');
   });
 });
+
+describe('hủy đóng góp mục tiêu', () => {
+  it('giảm tiến độ, giữ lịch sử, Completed quay lại Active, không hủy hai lần, không động vào mục tiêu lưu trữ', () => {
+    const { plan, repos, db } = env();
+    const g = plan.createGoal({ name: 'Mua xe', targetMinor: 1000 });
+    plan.contribute(g.id, 600, '2026-12-01');
+    plan.contribute(g.id, 500, '2026-12-02'); // 1100 → Completed
+    const [c1, c2] = repos.listContributions();
+    expect(repos.listGoals()[0]!.status).toBe('completed');
+    const after = plan.voidContribution(c2!.id!);
+    expect(after).toMatchObject({ currentMinor: 600, status: 'active' });
+    expect(repos.listContributions().map((c) => c.amountMinor)).toEqual([600]);
+    expect(db.all('SELECT 1 FROM goal_contributions')).toHaveLength(2); // không xóa cứng
+    expect(code(() => plan.voidContribution(c2!.id!))).toBe('invalid_input');
+    expect(code(() => plan.voidContribution('khong-co'))).toBe('invalid_input');
+    plan.setGoalStatus(g.id, 'archive');
+    expect(code(() => plan.voidContribution(c1!.id!))).toBe('invalid_input');
+  });
+  it('người dùng khác không hủy được đóng góp của mình', () => {
+    const { plan, repos, db } = env();
+    const g = plan.createGoal({ name: 'Du lịch', targetMinor: 1000 });
+    plan.contribute(g.id, 100);
+    const id = repos.listContributions()[0]!.id!;
+    const other = new PlanService(new Repos(db, 'u2'), cfg, env().clk, newId);
+    expect(code(() => other.voidContribution(id))).toBe('invalid_input');
+  });
+});

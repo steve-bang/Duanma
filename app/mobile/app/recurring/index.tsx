@@ -12,6 +12,7 @@ import { formatDate, formatMoney, localToday, parseAmountInput } from '@/logic/f
 import { codeLabel } from '@/logic/labels';
 import { buildPending, buildRuleRows } from '@/logic/recurringVm';
 import { Button, Card, Field, Screen, StateView, T } from '@/components/ui';
+import { ErrorNote, useActionError } from '@/components/actionError';
 import { useData, useRuntime } from '@/runtime/AppRuntime';
 import { useTheme } from '@/theme';
 
@@ -20,6 +21,7 @@ export default function Recurring() {
   const th = useTheme();
   const { cfg, recurring, bump } = useRuntime();
   const { state, reload } = useData();
+  const guard = useActionError();
   const [amount, setAmount] = useState<Record<string, string>>({});
   const [err, setErr] = useState<Record<string, MessageKey | undefined>>({});
   const shown = state.kind === 'ready' && state.data.rules.length === 0 ? ({ kind: 'empty' } as const) : state;
@@ -27,6 +29,7 @@ export default function Recurring() {
     <Screen>
       <T v="pageTitle" accessibilityRole="header">{t('recurring.title')}</T>
       <Button label={t('recurring.new')} onPress={() => router.push('/recurring/edit')} />
+      <ErrorNote error={guard.error} />
       <StateView state={shown} onRetry={reload} empty={{ title: t('recurring.empty.title'), body: t('recurring.empty.body') }}>
         {(d) => {
           const today = localToday(new Date());
@@ -52,8 +55,7 @@ export default function Recurring() {
           };
           const act = (id: string, a: 'pause' | 'resume' | 'end') => {
             const run = () => {
-              recurring?.setRuleStatus(id, a);
-              bump();
+              if (guard.run(() => recurring?.setRuleStatus(id, a))) bump();
             };
             if (a !== 'end') return run();
             Alert.alert(t('recurring.end.confirm'), undefined, [

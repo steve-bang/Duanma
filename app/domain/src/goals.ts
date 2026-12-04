@@ -20,6 +20,8 @@ export interface Goal {
   milestonesPct: number[];
 }
 export interface Contribution {
+  /** Mã bản ghi (có khi đọc từ kho dữ liệu) để hủy đóng góp. */
+  id?: ID;
   goalId: ID;
   date: ISODate;
   amountMinor: number;

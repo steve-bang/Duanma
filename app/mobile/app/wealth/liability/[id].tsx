@@ -87,8 +87,13 @@ export default function LiabilityDetail() {
           };
           const archive = () => {
             const run = () => {
-              wealth?.setLiabilityArchived(l.id, !l.archived);
-              bump();
+              try {
+                wealth?.setLiabilityArchived(l.id, !l.archived);
+                setFail(undefined);
+                bump();
+              } catch (e) {
+                setFail(domainErrorKey(e, hasKey));
+              }
             };
             if (l.archived || l.status === 'settled') return run();
             Alert.alert(t('liability.archive.confirm'), undefined, [
@@ -162,9 +167,33 @@ export default function LiabilityDetail() {
 
               <T v="sectionTitle">{t('liability.history')}</T>
               {history.map((h, i) => (
-                <Card key={i}>
+                <Card key={i} style={{ gap: 6 }}>
                   <T>{m(h.outstandingMinor)}</T>
-                  <T v="caption" color="inkTertiary">{`${formatDate(h.asOf)} · ${t(`history.${h.kind}`)}${h.reason ? ` · ${h.reason}` : ''}`}</T>
+                  <T v="caption" color="inkTertiary">{`${formatDate(h.asOf)} · ${t(`history.${h.kind}`)}${h.reason ? ` · ${codeLabel('history.reason', h.reason)}` : ''}`}</T>
+                  {i === 0 && h.kind === 'update' && history.length > 1 && h.id && (
+                    <Button
+                      kind="secondary"
+                      label={t('history.undo_adjust')}
+                      onPress={() =>
+                        Alert.alert(t('history.undo_adjust_confirm'), undefined, [
+                          { text: t('common.cancel'), style: 'cancel' },
+                          {
+                            text: t('history.undo_adjust'),
+                            style: 'destructive',
+                            onPress: () => {
+                              try {
+                                wealth?.undoLiabilityAdjustment(h.id!);
+                                setFail(undefined);
+                                bump();
+                              } catch (e) {
+                                setFail(domainErrorKey(e, hasKey));
+                              }
+                            },
+                          },
+                        ])
+                      }
+                    />
+                  )}
                 </Card>
               ))}
               <Button kind="secondary" label={l.archived ? t('liability.restore') : t('liability.archive')} onPress={archive} />

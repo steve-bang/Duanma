@@ -18,6 +18,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { barLayout } from '@/logic/chart';
 import type { ScreenState } from '@/logic/screenState';
 import { MIN_TOUCH, useTheme, type Palette, type TypeName } from '@/theme';
 
@@ -411,6 +412,59 @@ export function ProgressBar({ pct, color = 'primary' }: { pct: number; color?: k
           backgroundColor: th.c[color],
         }}
       />
+    </View>
+  );
+}
+
+/**
+ * Biểu đồ cột đơn giản (không phụ thuộc thư viện đồ họa); hỗ trợ giá trị âm.
+ * Truy cập: cả biểu đồ là một phần tử có nhãn tóm tắt "nhãn: giá trị" cho từng cột.
+ */
+export function BarChart({
+  data,
+  format,
+  title,
+  height = 120,
+}: {
+  data: { label: string; value: number }[];
+  format: (v: number) => string;
+  title: string;
+  height?: number;
+}) {
+  const th = useTheme();
+  const lay = barLayout(
+    data.map((d) => d.value),
+    height,
+  );
+  const summary = `${title}. ${data.map((d) => `${d.label}: ${format(d.value)}`).join('; ')}`;
+  return (
+    <View
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={summary}
+      style={{ flexDirection: 'row', gap: th.s.ssm, alignItems: 'stretch' }}
+    >
+      {data.map((d, i) => {
+        const b = lay.bars[i] ?? { up: 0, down: 0 };
+        return (
+          <View key={`${d.label}-${i}`} style={{ flex: 1, alignItems: 'center' }}>
+            <View style={{ height: lay.upArea, justifyContent: 'flex-end', width: '100%' }}>
+              <View
+                style={{ height: b.up, backgroundColor: th.c.primary, borderTopLeftRadius: 4, borderTopRightRadius: 4 }}
+              />
+            </View>
+            <View style={{ height: 1, width: '100%', backgroundColor: th.c.hairline }} />
+            <View style={{ height: lay.downArea, width: '100%' }}>
+              <View
+                style={{ height: b.down, backgroundColor: th.c.error, borderBottomLeftRadius: 4, borderBottomRightRadius: 4 }}
+              />
+            </View>
+            <T v="caption" color="inkTertiary">
+              {d.label}
+            </T>
+          </View>
+        );
+      })}
     </View>
   );
 }

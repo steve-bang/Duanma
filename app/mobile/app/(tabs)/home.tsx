@@ -6,7 +6,7 @@
 import { t } from '@pfm/i18n';
 import { useRouter } from 'expo-router';
 import { Eye, EyeOff } from 'lucide-react-native';
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 import { buildHome } from '@/logic/homeVm';
 import { buildPending } from '@/logic/recurringVm';
@@ -14,6 +14,7 @@ import { formatMoney, localToday } from '@/logic/format';
 import { readyOrEmpty } from '@/logic/screenState';
 import { Card, IconButton, MoneyText, Screen, StateView, T } from '@/components/ui';
 import { useData, useRuntime } from '@/runtime/AppRuntime';
+import { setHideBalances, useHideBalances } from '@/runtime/privacyPref';
 import { useTheme } from '@/theme';
 
 export default function HomeScreen() {
@@ -21,7 +22,7 @@ export default function HomeScreen() {
   const { state, reload } = useData();
   const th = useTheme();
   const router = useRouter();
-  const [hide, setHide] = useState(false);
+  const hide = useHideBalances();
   const shown = useMemo(
     () =>
       state.kind === 'ready'
@@ -67,7 +68,7 @@ export default function HomeScreen() {
                   </T>
                   <IconButton
                     label={hide ? t('home.show_balance') : t('home.hide_balance')}
-                    onPress={() => setHide(!hide)}
+                    onPress={() => void setHideBalances(!hide)}
                   >
                     {hide ? (
                       <EyeOff color={th.c.inkSecondary} size={20} />

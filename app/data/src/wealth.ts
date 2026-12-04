@@ -118,6 +118,32 @@ export class WealthService {
     });
   }
 
+  /**
+   * Hủy một lần định giá lại (đánh dấu, lịch sử giữ nguyên); không hủy được định giá ban đầu.
+   * Giá trị hiện tại được tính lại từ bản định giá còn hiệu lực mới nhất (NW-BR).
+   */
+  voidValuation(valuationId: ID): Asset {
+    return this.repos.atomic(() => {
+      const v = this.repos.listAssetValuations().find((x) => x.id === valuationId);
+      if (!v || v.kind !== 'update') throw new DomainError('invalid_input', 'valuation');
+      const a = this.asset(v.assetId);
+      if (!a.owned) throw new DomainError('invalid_input', 'not owned');
+      if (!this.repos.voidAssetValuation(valuationId, this.nowIso()))
+        throw new DomainError('invalid_input', 'valuation');
+      const remaining = this.repos.listAssetValuations(a.id);
+      const cur = remaining[remaining.length - 1];
+      if (!cur || cur.valueMinor === a.valueMinor) return a;
+      const next = {
+        ...a,
+        valueMinor: cur.valueMinor,
+        version: a.version + 1,
+        updatedAt: this.nowIso(),
+      };
+      this.repos.updateAsset(next, a.version);
+      return next;
+    });
+  }
+
   /** Đổi tên, loại, ngày sở hữu của tài sản (không đổi giá trị: dùng `revalue` để có lịch sử). */
   editAsset(assetId: ID, patch: { name?: string; type?: string; acquiredOn?: string }): Asset {
     const a = this.asset(assetId);
@@ -211,6 +237,33 @@ export class WealthService {
       throw new DomainError('invalid_input', 'rate');
     this.repos.updateLiabilityFull(next, l.version);
     return next;
+  }
+
+  /**
+   * Hoàn tác lần cập nhật dư nợ GẦN NHẤT (chỉ loại cập nhật tay): dư nợ và trạng thái quay về bản ghi trước.
+   * Không hoàn tác bản trả nợ (đã gắn với giao dịch) hay bản không phải mới nhất để tránh lệch với các lần trả sau.
+   */
+  undoLiabilityAdjustment(changeId: ID): Liability {
+    return this.repos.atomic(() => {
+      const c = this.repos.listLiabilityChanges().find((x) => x.id === changeId);
+      if (!c || c.kind !== 'update') throw new DomainError('invalid_input', 'change');
+      const all = this.repos.listLiabilityChanges(c.liabilityId);
+      if (all[all.length - 1]?.id !== changeId)
+        throw new DomainError('invalid_input', 'not latest');
+      const prev = all[all.length - 2];
+      if (!prev) throw new DomainError('invalid_input', 'no previous');
+      const l = this.liability(c.liabilityId);
+      this.repos.voidLiabilityChange(changeId, this.nowIso());
+      const next: Liability = {
+        ...l,
+        outstandingMinor: prev.outstandingMinor,
+        status: prev.outstandingMinor === 0 ? 'settled' : 'active',
+        version: l.version + 1,
+        updatedAt: this.nowIso(),
+      };
+      this.repos.updateLiabilityFull(next, l.version);
+      return next;
+    });
   }
 
   /**

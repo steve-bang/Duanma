@@ -39,6 +39,7 @@ import { t } from '@pfm/i18n';
 import { localToday } from '@/logic/format';
 import { stateFromError, type ScreenState } from '@/logic/screenState';
 import { loadThemePref } from '@/theme/preference';
+import { loadHideBalances } from './privacyPref';
 import { getDriver } from './db';
 import { noblePasswordHasher } from './hasher';
 
@@ -113,6 +114,7 @@ export function AppRuntimeProvider({ children }: { children: React.ReactNode }) 
 
   useEffect(() => {
     void loadThemePref();
+    void loadHideBalances();
     (async () => {
       const uid = await SecureStore.getItemAsync(KEY_USER);
       const bio = (await SecureStore.getItemAsync(KEY_BIO)) === '1';

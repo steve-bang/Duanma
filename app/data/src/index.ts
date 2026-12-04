@@ -9,4 +9,5 @@ export * from './services';
 export * from './planning';
 export * from './wealth';
 export * from './family';
+export * from './privacy';
 export * from './auth';

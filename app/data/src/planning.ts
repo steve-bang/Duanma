@@ -127,6 +127,28 @@ export class PlanService {
     });
   }
 
+  /**
+   * Hủy một đóng góp đã ghi (đánh dấu hủy, lịch sử giữ nguyên): Current giảm tương ứng nhưng không âm;
+   * mục tiêu đã Completed mà tụt dưới Target thì quay lại Active. Mục tiêu lưu trữ không sửa được.
+   * Sửa số tiền = hủy rồi ghi lại.
+   */
+  voidContribution(contributionId: ID): Goal {
+    return this.repos.atomic(() => {
+      const c = this.repos.listContributions().find((x) => x.id === contributionId);
+      if (!c) throw new DomainError('invalid_input', 'contribution');
+      const g = this.repos.listGoals().find((x) => x.id === c.goalId);
+      if (!g || g.status === 'archived') throw new DomainError('invalid_input', 'goal');
+      const cur = Math.max(0, g.currentMinor - c.amountMinor);
+      const next: Goal = {
+        ...g,
+        currentMinor: cur,
+        status: g.status === 'completed' && cur < g.targetMinor ? 'active' : g.status,
+      };
+      this.repos.voidContribution(contributionId, next, this.nowIso());
+      return next;
+    });
+  }
+
   /** Tạm dừng / tiếp tục / lưu trữ / khôi phục. Mục tiêu đã đạt vẫn là Completed khi tiếp tục. */
   setGoalStatus(goalId: ID, action: 'pause' | 'resume' | 'archive' | 'restore'): Goal {
     const g = this.repos.listGoals().find((x) => x.id === goalId);

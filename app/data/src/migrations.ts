@@ -83,6 +83,19 @@ CREATE TABLE family_shared_accounts (id TEXT PRIMARY KEY, group_id TEXT NOT NULL
 CREATE UNIQUE INDEX ux_family_shared_active ON family_shared_accounts(group_id, account_id) WHERE unshared_at IS NULL;
 `,
   },
+  {
+    version: 5,
+    sql: `
+ALTER TABLE goal_contributions ADD COLUMN voided_at TEXT;
+`,
+  },
+  {
+    version: 6,
+    sql: `
+ALTER TABLE asset_valuations ADD COLUMN voided_at TEXT;
+ALTER TABLE liability_changes ADD COLUMN voided_at TEXT;
+`,
+  },
 ];
 
 /** Áp dụng các migration còn thiếu theo thứ tự; an toàn khi chạy lại. */

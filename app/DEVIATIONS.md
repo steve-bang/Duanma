@@ -50,3 +50,21 @@ Ghi lại mọi chỗ lệch tài liệu BA/thiết kế hoặc phải chọn kh
 - D-35: Lịch sử Tài sản ròng dựng lại theo cuối tháng: tài sản đã ngừng sở hữu bị loại khỏi mọi mốc (chưa lưu ngày bán); tài khoản tính từ ngày tạo; tài sản/nợ tính từ bản ghi định giá/dư nợ đầu tiên. Số tháng từ cấu hình `netWorthHistoryMonths` (6).
 - D-36: Danh mục: tên không trùng (không phân biệt hoa/thường) trong cùng loại, chỉ xét danh mục chưa lưu trữ; khôi phục danh mục bị chặn nếu trùng tên. Sửa tài khoản: không tắt "cho phép số dư âm" khi số dư đang âm. Hoàn tiền trên UI: chọn giao dịch chi gốc (còn hoàn được > 0, tối đa 10 gần nhất) hoặc không liên kết (bắt buộc danh mục).
 - D-37: Premium chỉ hiển thị so sánh gói, mức dùng và thông báo thử nghiệm; không có nút mua/khôi phục/hủy (cần cửa hàng ứng dụng). Cài đặt: giao diện theo hệ thống/sáng/tối lưu ở SecureStore; Đổi mật khẩu dùng `AuthService.changePassword`. Chưa làm: quản lý thiết bị, xuất dữ liệu, xóa tài khoản, thông báo, onboarding nhiều bước (Trang chủ trống đã dẫn tới tạo tài khoản đầu tiên), Smart Finance.
+
+## Đợt A–B (quyền riêng tư, dữ liệu, gia đình chỉ đọc)
+- D-38: Ẩn số dư: tùy chọn lưu bền (SecureStore), bật ở Cài đặt hoặc nút mắt ở Trang chủ (bấm là lưu). Che nội dung khi ứng dụng rời tiền cảnh bằng cờ cấu hình `privacyMask` (mặc định bật); trên iOS lớp che cũng hiện thoáng qua khi hộp thoại Face ID mở (cần thử trên máy thật).
+- D-39: Xuất dữ liệu: JSON qua bảng chia sẻ hệ thống (không kèm mật khẩu/băm; có cả bản ghi đã xóa mềm). Dữ liệu rất lớn có thể vượt giới hạn chia sẻ của hệ điều hành; xuất ra file thật cần thư viện file (chưa thêm).
+- D-40: Xóa tài khoản = vô hiệu hóa: ẩn danh hóa email (`deleted+<id>@deleted.invalid`), xóa băm mật khẩu, rời nhóm/dừng chia sẻ; dữ liệu tài chính không xóa cứng. Chủ nhóm còn thành viên khác phải chuyển quyền trước; chủ nhóm một mình thì nhóm tự giải tán. Chính sách xóa vĩnh viễn theo thời hạn cần quyết khi có backend.
+- D-41: Gia đình chỉ đọc: thành viên thấy số dư và 5 giao dịch gần nhất của tài khoản được chia sẻ (không lộ tên tài khoản đối ứng); số dư chung KHÔNG cộng vào Trang chủ/Tài sản ròng của người xem (giữ riêng tư tài chính cá nhân). Chưa cho thành viên ghi giao dịch vào tài khoản chung, chưa có ngân sách/mục tiêu chung (canvas 20.3–20.4).
+
+## Đợt C (đóng góp mục tiêu)
+- D-42: Hủy đóng góp = đánh dấu `voided_at` (migration v5, không xóa cứng); Current giảm tương ứng nhưng không âm; Completed tụt dưới Target quay lại Active; mục tiêu lưu trữ không sửa được. "Sửa số tiền" = hủy rồi ghi lại (không có thao tác sửa riêng). Bản xuất dữ liệu vẫn kèm đóng góp đã hủy (có `voidedAt`). Màn Mục tiêu chỉ liệt kê 3 đóng góp gần nhất; chưa có trang lịch sử đầy đủ. Sửa/xóa lịch sử định giá tài sản và dư nợ vẫn chưa làm.
+
+## Đợt D–E (hủy lịch sử, biểu đồ, phân trang)
+- D-43: Hủy lần định giá lại (chỉ loại `update`, không hủy bản ban đầu; giá trị hiện tại tính lại từ bản còn hiệu lực mới nhất) và hoàn tác lần cập nhật dư nợ GẦN NHẤT (chỉ loại cập nhật tay, cần có bản ghi trước đó). Bản trả nợ không hoàn tác được vì gắn với giao dịch; muốn sửa sai thì xóa mềm giao dịch trả nợ theo luật giao dịch (khi đó dư nợ không tự quay lại: đã ghi nhận, cần anh quyết hướng xử lý). Migration v6; lịch sử bị hủy vẫn có trong bản xuất.
+- D-44: Biểu đồ cột tự dựng bằng View (không thêm thư viện đồ họa) cho lịch sử Tài sản ròng và dự báo theo tuần; hỗ trợ giá trị âm; có nhãn truy cập tóm tắt từng cột. Chưa có biểu đồ đường/tương tác (chạm xem giá trị). Nhãn cột dự báo dạng DD/MM theo định dạng ngày hiện tại.
+- D-45: Hoạt động hiển thị theo trang `activityPageSize` (mặc định 50) kèm nút "Tải thêm"; dữ liệu vẫn nạp toàn bộ vào bộ nhớ rồi cắt khi hiển thị (đủ cho quy mô cá nhân; truy vấn phân trang ở tầng dữ liệu để dành khi cần).
+
+## Đợt F–G (đồng bộ trả nợ, độ bền thao tác)
+- D-46: Xóa mềm giao dịch trả nợ cộng lại phần gốc vào dư nợ (mở lại nếu đã tất toán) và ghi lịch sử loại `reversal` (không hoàn tác riêng được); khôi phục giao dịch trừ lại, bị chặn nếu vượt dư nợ hiện tại. Khoản chi lãi là giao dịch riêng, xóa riêng. Hộp xác nhận xóa có ghi chú cho giao dịch trả nợ.
+- D-47: Thêm `useActionError`/`ErrorNote`: mọi thao tác ghi từ giao diện (tỷ giá, mục tiêu, ngân sách, tài khoản, định kỳ, tài sản, khoản nợ, xóa/khôi phục giao dịch) bắt lỗi nghiệp vụ và hiện thông báo thay vì làm sập màn hình. Chuỗi mới đều `pending` (chờ duyệt).

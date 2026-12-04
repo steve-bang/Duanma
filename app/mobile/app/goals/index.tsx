@@ -13,6 +13,7 @@ import { validateContribution } from '@/logic/planForm';
 import { buildGoalRows } from '@/logic/planVm';
 import { localToday } from '@/logic/format';
 import { Button, Card, Field, ProgressBar, Screen, StateView, T } from '@/components/ui';
+import { ErrorNote, useActionError } from '@/components/actionError';
 import { useData, useRuntime } from '@/runtime/AppRuntime';
 import { useTheme } from '@/theme';
 
@@ -21,6 +22,7 @@ export default function Goals() {
   const th = useTheme();
   const { cfg, plan, bump } = useRuntime();
   const { state, reload } = useData();
+  const guard = useActionError();
   const [text, setText] = useState<Record<string, string>>({});
   const [err, setErr] = useState<Record<string, MessageKey | undefined>>({});
   const m = (v: number) => formatMoney(v, cfg.baseCurrency, cfg);
@@ -40,8 +42,7 @@ export default function Goals() {
     }
   };
   const act = (id: string, a: 'pause' | 'resume' | 'archive' | 'restore') => {
-    plan?.setGoalStatus(id, a);
-    bump();
+    if (guard.run(() => plan?.setGoalStatus(id, a))) bump();
   };
   return (
     <Screen>
@@ -49,6 +50,7 @@ export default function Goals() {
         {t('goal.title')}
       </T>
       <Button label={t('goal.new')} onPress={() => router.push('/goals/new')} />
+      <ErrorNote error={guard.error} />
       <StateView
         state={shown}
         onRetry={reload}
@@ -103,6 +105,37 @@ export default function Goals() {
                         <Button label={t('goal.contribute')} onPress={() => add(g.id)} />
                       </>
                     )}
+                    {d.contributions.filter((c) => c.goalId === g.id).length > 0 && (
+                      <T v="label" color="inkSecondary">{t('goal.contrib.history')}</T>
+                    )}
+                    {d.contributions
+                      .filter((c) => c.goalId === g.id)
+                      .slice(-3)
+                      .reverse()
+                      .map((c) => (
+                        <View key={c.id} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                          <T v="secondary">{`${formatDate(c.date)} · +${m(c.amountMinor)}`}</T>
+                          {g.status !== 'archived' && (
+                            <Button
+                              kind="secondary"
+                              label={t('goal.contrib.void')}
+                              onPress={() =>
+                                Alert.alert(t('goal.contrib.void_confirm'), undefined, [
+                                  { text: t('common.cancel'), style: 'cancel' },
+                                  {
+                                    text: t('goal.contrib.void'),
+                                    style: 'destructive',
+                                    onPress: () => {
+                                      if (!c.id) return;
+                                      if (guard.run(() => plan?.voidContribution(c.id!))) bump();
+                                    },
+                                  },
+                                ])
+                              }
+                            />
+                          )}
+                        </View>
+                      ))}
                     <View style={{ flexDirection: 'row', gap: th.s.ssm }}>
                       {g.status === 'active' && (
                         <View style={{ flex: 1 }}>

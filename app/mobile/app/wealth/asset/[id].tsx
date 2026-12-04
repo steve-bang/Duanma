@@ -35,6 +35,24 @@ export default function AssetDetail() {
           const a = d.assets.find((x) => x.id === id)!;
           const m = (v: number) => formatMoney(v, a.currency, cfg);
           const history = valuationHistory(d.assetValuations.filter((v) => v.assetId === a.id));
+          /** Xác nhận rồi hủy một bản ghi lịch sử; lỗi nghiệp vụ hiện thành thông báo. */
+          const confirmVoid = (f: () => void) =>
+            Alert.alert(t('history.void_confirm'), undefined, [
+              { text: t('common.cancel'), style: 'cancel' },
+              {
+                text: t('history.void'),
+                style: 'destructive',
+                onPress: () => {
+                  try {
+                    f();
+                    setFail(undefined);
+                    bump();
+                  } catch (e) {
+                    setFail(domainErrorKey(e, hasKey));
+                  }
+                },
+              },
+            ]);
           const revalue = () => {
             const r = validateRevalueForm({ valueText: value, dateText: date, note, currency: a.currency }, cfg);
             setErrors(r.ok ? {} : r.errors);
@@ -51,8 +69,13 @@ export default function AssetDetail() {
           };
           const toggle = () => {
             const run = () => {
-              wealth?.setAssetOwned(a.id, !a.owned);
-              bump();
+              try {
+                wealth?.setAssetOwned(a.id, !a.owned);
+                setFail(undefined);
+                bump();
+              } catch (e) {
+                setFail(domainErrorKey(e, hasKey));
+              }
             };
             if (!a.owned) return run();
             Alert.alert(t('asset.archive.confirm'), `−${m(a.valueMinor)}`, [
@@ -85,6 +108,13 @@ export default function AssetDetail() {
                     <T>{m(h.valueMinor)}</T>
                     <T v="caption" color="inkTertiary">{`${formatDate(h.asOf)} · ${t(`history.${h.kind}`)}${h.note ? ` · ${h.note}` : ''}`}</T>
                   </View>
+                  {a.owned && h.kind === 'update' && h.id && (
+                    <Button
+                      kind="secondary"
+                      label={t('history.void')}
+                      onPress={() => confirmVoid(() => wealth?.voidValuation(h.id!))}
+                    />
+                  )}
                 </Card>
               ))}
               <Button kind="secondary" label={a.owned ? t('asset.archive') : t('asset.restore')} onPress={toggle} />

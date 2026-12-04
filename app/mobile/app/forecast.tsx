@@ -8,7 +8,7 @@ import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { buildForecast, defaultOptions, type ForecastOptions } from '@/logic/forecastVm';
 import { formatDate, formatMoney, localToday } from '@/logic/format';
-import { Button, Card, Choice, MoneyText, MultiChoice, Screen, StateView, T } from '@/components/ui';
+import { BarChart, Button, Card, Choice, MoneyText, MultiChoice, Screen, StateView, T } from '@/components/ui';
 import { useData, useRuntime } from '@/runtime/AppRuntime';
 
 export default function Forecast() {
@@ -120,6 +120,13 @@ export default function Forecast() {
                   <T v="sectionTitle" accessibilityRole="header">
                     {t('forecast.weeks')}
                   </T>
+                  <Card>
+                    <BarChart
+                      title={t('forecast.chart')}
+                      format={money}
+                      data={f.weeks.map((w) => ({ label: formatDate(w.endDate).slice(0, 5), value: w.endBalanceMinor }))}
+                    />
+                  </Card>
                   {f.weeks.map((w) => (
                     <Card key={w.startDate} style={{ gap: 2 }}>
                       <T v="secondary" color="inkSecondary">

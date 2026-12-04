@@ -554,14 +554,20 @@ export class Repos {
       [id, this.userId, v.assetId, v.asOf, v.valueMinor, v.note ?? null, v.kind, nowIso],
     );
   }
-  /** Lịch sử định giá, cũ → mới theo ngày hiệu lực rồi thời điểm ghi. */
-  listAssetValuations(assetId?: string): AssetValuation[] {
+  /** Lịch sử định giá, cũ → mới theo ngày hiệu lực rồi thời điểm ghi; mặc định bỏ bản đã hủy. */
+  listAssetValuations(
+    assetId?: string,
+    includeVoided = false,
+  ): (AssetValuation & { voidedAt?: string | null })[] {
     return this.db
-      .all<Row>('SELECT * FROM asset_valuations WHERE user_id=? ORDER BY as_of, created_at', [
-        this.userId,
-      ])
+      .all<Row>(
+        `SELECT * FROM asset_valuations WHERE user_id=?${includeVoided ? '' : ' AND voided_at IS NULL'} ORDER BY as_of, created_at, rowid`,
+        [this.userId],
+      )
       .filter((r) => !assetId || s(r.asset_id) === assetId)
       .map((r) => ({
+        id: s(r.id),
+        ...(includeVoided ? { voidedAt: r.voided_at === null ? null : so(r.voided_at) } : {}),
         assetId: s(r.asset_id),
         asOf: s(r.as_of),
         valueMinor: n(r.value_minor),
@@ -584,13 +590,37 @@ export class Repos {
       ],
     );
   }
-  listLiabilityChanges(liabilityId?: string): LiabilityChange[] {
+  /** Hủy một bản ghi định giá (đánh dấu, không xóa); trả false nếu không có hoặc đã hủy. */
+  voidAssetValuation(id: string, nowIso: string): boolean {
+    return (
+      this.db.run(
+        'UPDATE asset_valuations SET voided_at=? WHERE id=? AND user_id=? AND voided_at IS NULL',
+        [nowIso, id, this.userId],
+      ).changes > 0
+    );
+  }
+  /** Hủy một bản ghi thay đổi dư nợ (đánh dấu, không xóa); trả false nếu không có hoặc đã hủy. */
+  voidLiabilityChange(id: string, nowIso: string): boolean {
+    return (
+      this.db.run(
+        'UPDATE liability_changes SET voided_at=? WHERE id=? AND user_id=? AND voided_at IS NULL',
+        [nowIso, id, this.userId],
+      ).changes > 0
+    );
+  }
+  listLiabilityChanges(
+    liabilityId?: string,
+    includeVoided = false,
+  ): (LiabilityChange & { voidedAt?: string | null })[] {
     return this.db
-      .all<Row>('SELECT * FROM liability_changes WHERE user_id=? ORDER BY as_of, created_at', [
-        this.userId,
-      ])
+      .all<Row>(
+        `SELECT * FROM liability_changes WHERE user_id=?${includeVoided ? '' : ' AND voided_at IS NULL'} ORDER BY as_of, created_at, rowid`,
+        [this.userId],
+      )
       .filter((r) => !liabilityId || s(r.liability_id) === liabilityId)
       .map((r) => ({
+        id: s(r.id),
+        ...(includeVoided ? { voidedAt: r.voided_at === null ? null : so(r.voided_at) } : {}),
         liabilityId: s(r.liability_id),
         asOf: s(r.as_of),
         outstandingMinor: n(r.outstanding_minor),
@@ -648,10 +678,30 @@ export class Repos {
       );
     });
   }
-  listContributions(): Contribution[] {
+  /** Hủy một đóng góp (đánh dấu, không xóa) và ghi mục tiêu sau điều chỉnh trong cùng giao dịch DB. */
+  voidContribution(contributionId: string, g: Goal, nowIso: string): void {
+    this.atomic(() => {
+      const r = this.db.run(
+        'UPDATE goal_contributions SET voided_at=? WHERE id=? AND user_id=? AND goal_id=? AND voided_at IS NULL',
+        [nowIso, contributionId, this.userId, g.id],
+      );
+      if (r.changes === 0) throw new DomainError('invalid_input', 'contribution');
+      this.db.run(
+        'UPDATE goals SET current_minor=?,status=?,version=version+1,updated_at=? WHERE id=? AND user_id=?',
+        [g.currentMinor, g.status, nowIso, g.id, this.userId],
+      );
+    });
+  }
+  /** Đóng góp theo thứ tự thời gian; mặc định bỏ qua bản đã hủy, `includeVoided` dùng cho xuất dữ liệu. */
+  listContributions(includeVoided = false): (Contribution & { voidedAt?: string | null })[] {
     return this.db
-      .all<Row>('SELECT * FROM goal_contributions WHERE user_id=?', [this.userId])
+      .all<Row>(
+        `SELECT * FROM goal_contributions WHERE user_id=?${includeVoided ? '' : ' AND voided_at IS NULL'} ORDER BY contrib_date, created_at, id`,
+        [this.userId],
+      )
       .map((r) => ({
+        id: s(r.id),
+        ...(includeVoided ? { voidedAt: r.voided_at === null ? null : s(r.voided_at) } : {}),
         goalId: s(r.goal_id),
         date: s(r.contrib_date),
         amountMinor: n(r.amount_minor),

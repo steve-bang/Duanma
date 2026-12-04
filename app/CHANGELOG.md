@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+### Changed
+- Xóa/khôi phục giao dịch trả nợ đồng bộ dư nợ khoản vay (lịch sử `reversal`).
+- Thao tác ghi trên giao diện bắt lỗi nghiệp vụ và hiển thị thông báo (`ErrorNote`).
+
+
+### Added (đợt D–E)
+- Hủy lần định giá lại tài sản, hoàn tác lần cập nhật dư nợ gần nhất (migration v6, lịch sử giữ nguyên).
+- Biểu đồ cột cho lịch sử Tài sản ròng và Dự báo; Hoạt động có phân trang "Tải thêm" (cấu hình `activityPageSize`).
+
+### Added (đợt A–C)
+- Quyền riêng tư: ẩn số dư lưu bền, che nội dung khi rời ứng dụng (cờ `privacyMask`), xuất dữ liệu JSON, xóa (vô hiệu hóa) tài khoản có xác nhận mật khẩu.
+- Gia đình: xem số dư và hoạt động gần đây của tài khoản được chia sẻ (chỉ đọc).
+- Mục tiêu: hủy đóng góp (migration v5), lịch sử giữ nguyên.
+
 ### Added (giai đoạn 5–7)
 - Danh mục: tạo/đổi tên/lưu trữ/khôi phục, chống trùng tên; sửa tài khoản và điều chỉnh số dư có lý do; tìm kiếm và lọc giao dịch (từ khóa không dấu, loại, tài khoản); hoàn tiền liên kết giao dịch chi gốc.
 - Dự báo dòng tiền: tầm nhìn/nguồn chọn được, giả định nêu rõ, cảnh báo số dư âm, chi tiết theo tuần.

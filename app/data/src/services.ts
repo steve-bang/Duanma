@@ -245,7 +245,48 @@ export class LedgerService {
       const cur = this.repos.getTxn(id);
       if (!cur || cur.deletedAt) throw new DomainError('invalid_input', 'txn');
       this.repos.updateTxn(softDelete(cur, this.nowIso()), expectedVersion);
+      if (cur.type === 'debt_repayment') this.syncDebtAfterRepaymentChange(cur, 'deleted');
     });
+  }
+
+  /**
+   * Giữ dư nợ khớp với giao dịch trả nợ (LIA-BR-010): xóa mềm → cộng lại phần gốc (ghi lịch sử loại `reversal`,
+   * mở lại nếu đã tất toán); khôi phục → trừ lại (không được vượt dư nợ hiện tại). Lý do lưu dạng mã để UI dịch.
+   */
+  private syncDebtAfterRepaymentChange(
+    t: Extract<Txn, { type: 'debt_repayment' }>,
+    change: 'deleted' | 'restored',
+  ): void {
+    const l = this.repos.getLiability(t.liabilityId);
+    if (!l) return;
+    const out =
+      change === 'deleted'
+        ? l.outstandingMinor + t.amountMinor
+        : l.outstandingMinor - t.amountMinor;
+    if (out < 0) throw new DomainError('invalid_input', 'exceeds debt');
+    if (out > this.cfg.maxAmountMinor) throw new DomainError('amount_too_large');
+    const now = this.nowIso();
+    this.repos.updateLiability(
+      {
+        ...l,
+        outstandingMinor: out,
+        status: out === 0 ? 'settled' : 'active',
+        version: l.version + 1,
+        updatedAt: now,
+      },
+      l.version,
+    );
+    this.repos.insertLiabilityChange(
+      {
+        liabilityId: l.id,
+        asOf: this.today(),
+        outstandingMinor: out,
+        kind: change === 'deleted' ? 'reversal' : 'repayment',
+        reason: change === 'deleted' ? 'txn_deleted' : 'txn_restored',
+      },
+      this.newId(),
+      now,
+    );
   }
 
   /** Khôi phục giao dịch đã xóa mềm sau khi kiểm tra lại luật (tài khoản còn dùng được, số dư…). */
@@ -261,6 +302,8 @@ export class LedgerService {
       } as Txn;
       validateNewTxn(restored, this.ctx(id));
       this.repos.updateTxn(restored, cur.version);
+      if (restored.type === 'debt_repayment')
+        this.syncDebtAfterRepaymentChange(restored, 'restored');
       return restored;
     });
   }
