@@ -34,6 +34,7 @@ import {
 import * as Crypto from 'expo-crypto';
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as SecureStore from 'expo-secure-store';
+import { codeLabel } from '@/logic/labels';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { t } from '@pfm/i18n';
 import { localToday } from '@/logic/format';
@@ -130,6 +131,15 @@ export function AppRuntimeProvider({ children }: { children: React.ReactNode }) 
     () => (repos ? new LedgerService(repos, cfg, clock, newId) : null),
     [repos, cfg],
   );
+  // D-10: nạp danh mục mặc định một lần cho người dùng mới (tên theo i18n, mã theo cấu hình).
+  useEffect(() => {
+    if (!ledger) return;
+    const items = [
+      ...cfg.defaultCategories.expense.map((c) => ({ name: codeLabel('category.default', c), type: 'expense' as const })),
+      ...cfg.defaultCategories.income.map((c) => ({ name: codeLabel('category.default', c), type: 'income' as const })),
+    ];
+    if (ledger.seedDefaultCategories(items) > 0) setVersion((v) => v + 1);
+  }, [ledger, cfg]);
   const recurring = useMemo(
     () => (repos && ledger ? new RecurringService(repos, ledger, cfg, clock, newId) : null),
     [repos, ledger, cfg],

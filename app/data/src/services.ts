@@ -172,6 +172,36 @@ export class LedgerService {
     return next;
   }
 
+  /**
+   * Nạp danh mục mặc định (D-10) đúng một lần: chỉ khi người dùng chưa có danh mục nào (kể cả đã lưu trữ).
+   * @param items tên đã dịch theo ngôn ngữ hiện tại, lấy từ cấu hình + i18n ở tầng giao diện
+   * @returns số danh mục đã tạo
+   */
+  seedDefaultCategories(items: Array<Pick<Category, 'name' | 'type'>>): number {
+    return this.repos.atomic(() => {
+      if (this.repos.listCategories().length > 0) return 0;
+      const now = this.nowIso();
+      let n = 0;
+      for (const it of items) {
+        const name = it.name.trim();
+        if (!name) continue;
+        this.repos.insertCategory({
+          id: this.newId(),
+          userId: this.repos.userId,
+          name,
+          type: it.type,
+          isDefault: true,
+          archived: false,
+          version: 1,
+          createdAt: now,
+          updatedAt: now,
+        });
+        n++;
+      }
+      return n;
+    });
+  }
+
   createCategory(input: Pick<Category, 'name' | 'type'>): Category {
     if (!input.name.trim()) throw new DomainError('invalid_input', 'name');
     this.assertUniqueCategoryName(input.name, input.type);
@@ -237,6 +267,25 @@ export class LedgerService {
       this.repos.updateTxn(next, expectedVersion);
       return next;
     });
+  }
+
+  /**
+   * Xem trước xóa (D-09): tài khoản không cho âm sẽ xuống dưới 0 nếu xóa giao dịch này.
+   * Không chặn — giao diện cảnh báo, người dùng đồng ý thì gọi `deleteTxn`.
+   * @returns id các tài khoản bị ảnh hưởng (rỗng nếu an toàn)
+   */
+  negativeAfterDelete(id: ID): ID[] {
+    const accounts = this.repos.listAccounts();
+    const txns = this.repos.listTxns();
+    const before = allBalances(accounts, txns);
+    const after = allBalances(
+      accounts,
+      txns.filter((t) => t.id !== id),
+    );
+    return accounts
+      .filter((a) => !a.allowNegative)
+      .filter((a) => (after.get(a.id) ?? 0) < 0 && (after.get(a.id) ?? 0) < (before.get(a.id) ?? 0))
+      .map((a) => a.id);
   }
 
   /** Xóa mềm: hoàn nguyên ảnh hưởng lên số dư và báo cáo; nhật ký vẫn lưu (TXN-EC-020). */

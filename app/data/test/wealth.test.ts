@@ -322,3 +322,63 @@ describe('xóa/khôi phục giao dịch trả nợ đồng bộ dư nợ', () =>
     expect(s.repos.listLiabilityChanges(s.l.id)).toHaveLength(1);
   });
 });
+
+describe('D-09 cảnh báo khi xóa làm số dư âm; D-10 danh mục mặc định', () => {
+  it('negativeAfterDelete báo tài khoản không cho âm; xóa vẫn được khi người dùng đồng ý', () => {
+    const s = setup();
+    const acc = s.ledger.createAccount({
+      name: 'TK',
+      kind: 'bank',
+      currency: 'VND',
+      openingMinor: 0,
+    });
+    const inc = s.ledger.createCategory({ name: 'Thu', type: 'income' });
+    const exp = s.ledger.createCategory({ name: 'Chi', type: 'expense' });
+    const i = s.ledger.createTxn({
+      type: 'income',
+      accountId: acc.id,
+      categoryId: inc.id,
+      amountMinor: 100,
+      date: '2026-12-04',
+    });
+    s.ledger.createTxn({
+      type: 'expense',
+      accountId: acc.id,
+      categoryId: exp.id,
+      amountMinor: 80,
+      date: '2026-12-04',
+    });
+    expect(s.ledger.negativeAfterDelete(i.id)).toEqual([acc.id]);
+    s.ledger.deleteTxn(i.id, i.version);
+    expect(s.ledger.balances().get(acc.id)).toBe(-80);
+  });
+  it('không cảnh báo khi tài khoản cho phép âm hoặc vẫn không âm', () => {
+    const s = setup();
+    const acc = s.ledger.createAccount({
+      name: 'TK',
+      kind: 'bank',
+      currency: 'VND',
+      openingMinor: 500,
+    });
+    const inc = s.ledger.createCategory({ name: 'Thu', type: 'income' });
+    const i = s.ledger.createTxn({
+      type: 'income',
+      accountId: acc.id,
+      categoryId: inc.id,
+      amountMinor: 100,
+      date: '2026-12-04',
+    });
+    expect(s.ledger.negativeAfterDelete(i.id)).toEqual([]);
+  });
+  it('seedDefaultCategories chỉ nạp một lần, bỏ tên rỗng, đánh dấu mặc định', () => {
+    const s = setup();
+    const items = [
+      { name: 'Ăn uống', type: 'expense' as const },
+      { name: 'Lương', type: 'income' as const },
+      { name: ' ', type: 'income' as const },
+    ];
+    expect(s.ledger.seedDefaultCategories(items)).toBe(2);
+    expect(s.ledger.seedDefaultCategories(items)).toBe(0);
+    expect(s.repos.listCategories().every((c) => c.isDefault)).toBe(true);
+  });
+});

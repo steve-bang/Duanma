@@ -611,6 +611,26 @@ const vi = {
     text: 'Giao dịch này là khoản trả nợ: dư nợ của khoản vay sẽ được cộng lại.',
     pending: true,
   },
+  'category.default.food': { text: 'Ăn uống', pending: true },
+  'category.default.transport': { text: 'Đi lại', pending: true },
+  'category.default.housing': { text: 'Nhà ở', pending: true },
+  'category.default.utilities': { text: 'Điện nước, internet', pending: true },
+  'category.default.health': { text: 'Sức khỏe', pending: true },
+  'category.default.education': { text: 'Giáo dục', pending: true },
+  'category.default.shopping': { text: 'Mua sắm', pending: true },
+  'category.default.entertainment': { text: 'Giải trí', pending: true },
+  'category.default.family': { text: 'Gia đình', pending: true },
+  'category.default.other_expense': { text: 'Chi khác', pending: true },
+  'category.default.salary': { text: 'Lương', pending: true },
+  'category.default.bonus': { text: 'Thưởng', pending: true },
+  'category.default.side_income': { text: 'Thu nhập phụ', pending: true },
+  'category.default.gift': { text: 'Quà tặng', pending: true },
+  'category.default.interest': { text: 'Lãi', pending: true },
+  'category.default.other_income': { text: 'Thu khác', pending: true },
+  'activity.delete_negative_note': {
+    text: 'Xóa giao dịch này sẽ làm số dư một tài khoản xuống dưới 0. Bạn vẫn muốn xóa?',
+    pending: true,
+  },
 } as const satisfies Record<string, Entry>;
 
 export type MessageKey = keyof typeof vi;

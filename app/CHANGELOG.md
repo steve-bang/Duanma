@@ -3,6 +3,8 @@
 ## [Unreleased]
 
 ### Changed
+- Cảnh báo khi xóa giao dịch làm số dư tài khoản (không cho âm) xuống dưới 0 (D-09).
+- Danh mục mặc định nạp một lần theo cấu hình `defaultCategories` (D-10).
 - Xóa/khôi phục giao dịch trả nợ đồng bộ dư nợ khoản vay (lịch sử `reversal`).
 - Thao tác ghi trên giao diện bắt lỗi nghiệp vụ và hiển thị thông báo (`ErrorNote`).
 

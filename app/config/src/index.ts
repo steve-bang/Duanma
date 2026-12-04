@@ -71,6 +71,8 @@ export interface AppConfig {
   plans: Record<PlanId, PlanLimits>;
   /** Bảng quyền theo vai trò (FAM-BR-003). */
   rolePermissions: Record<FamilyRole, FamilyAction[]>;
+  /** Mã danh mục mặc định theo loại (D-10); tên hiển thị lấy từ i18n `category.default.<mã>`. */
+  defaultCategories: { expense: string[]; income: string[] };
   /** Tên cờ tính năng bật/tắt. */
   featureFlags: Record<string, boolean>;
 }
@@ -116,6 +118,21 @@ export const defaultConfig: AppConfig = {
     ],
     member: ['view_shared_account', 'create_txn', 'edit_own_txn', 'contribute_shared_goal'],
     viewer: ['view_shared_account'],
+  },
+  defaultCategories: {
+    expense: [
+      'food',
+      'transport',
+      'housing',
+      'utilities',
+      'health',
+      'education',
+      'shopping',
+      'entertainment',
+      'family',
+      'other_expense',
+    ],
+    income: ['salary', 'bonus', 'side_income', 'gift', 'interest', 'other_income'],
   },
   featureFlags: { premiumMock: true, biometricLogin: true, privacyMask: true },
 };

@@ -41,8 +41,15 @@ export default function Activity() {
       : state;
   const noResults = state.kind === 'ready' && state.data.txns.length > 0;
   const [undoErr, setUndoErr] = useState<MessageKey>();
+  const deleteNote = (id: string, isDebt: boolean) => {
+    const notes: string[] = [];
+    if (isDebt) notes.push(t('activity.delete_debt_note'));
+    // D-09: cảnh báo (không chặn) nếu xóa làm tài khoản không cho âm xuống dưới 0.
+    if (ledger?.negativeAfterDelete(id).length) notes.push(t('activity.delete_negative_note'));
+    return notes.length ? notes.join('\n\n') : undefined;
+  };
   const del = (id: string, version: number, isDebt: boolean) =>
-    Alert.alert(t('activity.delete_confirm'), isDebt ? t('activity.delete_debt_note') : undefined, [
+    Alert.alert(t('activity.delete_confirm'), deleteNote(id, isDebt), [
       { text: t('common.cancel'), style: 'cancel' },
       {
         text: t('common.delete'),
