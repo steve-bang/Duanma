@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>08.0 Tổng quan và luồng</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+
+body{margin:0}
+.pfm{font-family:Inter,system-ui,sans-serif;background:var(--canvas);color:var(--ink);box-sizing:border-box;padding:48px;display:flex;flex-direction:column;gap:32px;font-variant-numeric:tabular-nums}
+.pfm *{box-sizing:border-box}
+.eyebrow{font:600 13px/20px Inter;color:var(--primary)}
+.h1{margin:0;font:600 32px/40px Inter;letter-spacing:-0.015em}
+.h2{margin:0;font:600 18px/26px Inter}
+.lead{margin:0;font:400 15px/24px Inter;color:var(--ink-secondary);max-width:900px}
+.sec{font:400 13px/20px Inter;color:var(--ink-secondary)}
+.cap{font:400 12px/18px Inter;color:var(--ink-tertiary)}
+.ct{font:600 15px/22px Inter}
+.bd{font:400 14px/22px Inter}
+.card{background:var(--surface);border:1px solid var(--hairline);border-radius:8px;padding:16px}
+.col{display:flex;flex-direction:column;gap:12px}.row{display:flex;gap:12px;align-items:center}
+.ph{width:390px;height:844px;background:var(--canvas);border:1px solid var(--border-control);border-radius:28px;overflow:hidden;display:flex;flex-direction:column;position:relative;flex:none}
+.sb{height:44px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 24px;font:600 14px/20px Inter;color:var(--ink)}
+.scr{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+.hdr{height:56px;flex:none;display:flex;align-items:center;padding:0 16px 0 8px;gap:4px}
+.hdr .t{font:600 18px/26px Inter;flex:1}
+.ib{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:0;background:transparent;color:var(--ink);border-radius:6px;padding:0}
+.pad{padding:0 16px}
+.btn{height:48px;padding:0 20px;border-radius:6px;font:600 14px/20px Inter;border:1px solid transparent;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;cursor:pointer}
+.bp{background:var(--primary);color:var(--on-primary)}.bs{background:var(--surface);color:var(--ink);border-color:var(--border-control)}
+.bt{background:transparent;color:var(--primary);height:44px;width:auto}.bdn{background:var(--surface);color:var(--error);border-color:var(--error)}
+.bx{background:var(--muted);color:var(--ink-disabled);cursor:default}
+.fld{display:flex;flex-direction:column;gap:4px}
+.fld label{font:500 13px/20px Inter;color:var(--ink)}
+.fld .in{height:48px;border:1px solid var(--border-control);border-radius:6px;background:var(--surface);padding:0 12px;display:flex;align-items:center;gap:8px;font:400 14px/22px Inter;color:var(--ink)}
+.fld .in input{flex:1;min-width:0;border:0;background:transparent;font:400 14px/22px Inter;color:var(--ink);outline:0;padding:0}
+.fld .in.err{border-color:var(--error);border-width:2px;padding:0 11px}
+.fld .in.foc{border-color:var(--primary);border-width:2px;padding:0 11px}
+.fld .hp{font:400 12px/18px Inter;color:var(--ink-tertiary)}.fld .he{font:400 12px/18px Inter;color:var(--error)}
+.badge{display:inline-flex;height:22px;padding:0 8px;border-radius:4px;font:500 12px/18px Inter;align-items:center}
+.nav{height:64px;flex:none;background:var(--surface);border-top:1px solid var(--hairline);display:flex;padding-bottom:0}
+.nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:500 12px/16px Inter;color:var(--ink-secondary);background:transparent;border:0;padding:0;min-height:44px}
+.nav button.on{color:var(--primary)}
+.fab{border:0;padding:0;position:absolute;right:16px;bottom:80px;width:56px;height:56px;border-radius:12px;background:var(--primary);color:var(--on-primary);display:flex;align-items:center;justify-content:center;box-shadow:0 -4px 16px rgba(13,40,69,0.10)}
+.dim{position:absolute;inset:0;background:rgba(13,40,69,0.45);display:flex;align-items:center;justify-content:center;padding:24px}
+.dlg{background:var(--surface);border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:12px;width:100%;box-shadow:0 -4px 16px rgba(13,40,69,0.10)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:12px 12px 0 0;box-shadow:0 -4px 16px rgba(13,40,69,0.10);padding:8px 16px 24px;display:flex;flex-direction:column;gap:12px}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--hairline);margin:0 auto 4px}
+.prog{height:8px;border-radius:4px;background:var(--muted);overflow:hidden}.prog>i{display:block;height:100%}
+.tx{display:flex;gap:12px;align-items:center;padding:10px 16px;min-height:60px;border-top:1px solid var(--hairline)}
+.dot{width:40px;height:40px;border-radius:8px;display:flex;align-items:center;justify-content:center;font:600 13px/20px Inter;flex:none}
+.amt{font:600 28px/36px Inter;letter-spacing:-0.01em}.amtl{font:600 32px/40px Inter;letter-spacing:-0.015em}
+.pill{display:inline-flex;height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--border-control);align-items:center;gap:6px;font:500 13px/20px Inter;background:var(--surface)}
+.rule{border-left:3px solid var(--primary);padding:4px 0 4px 12px;font:400 14px/22px Inter}
+.tbl{width:100%;border-collapse:collapse}.tbl th{background:var(--muted);text-align:left;font:500 12px/18px Inter;color:var(--ink-secondary);padding:8px 12px}.tbl td{padding:10px 12px;border-top:1px solid var(--hairline);font:400 13px/20px Inter;vertical-align:top}
+.chk{display:flex;gap:8px;align-items:flex-start;font:400 14px/22px Inter}
+.cb{width:20px;height:20px;border-radius:4px;border:1px solid var(--border-control);background:var(--surface);flex:none;display:flex;align-items:center;justify-content:center;color:var(--on-primary)}
+.cb.on{background:var(--primary);border-color:var(--primary)}
+.otp{display:flex;gap:8px}.otp div{flex:1;height:56px;border:1px solid var(--border-control);border-radius:6px;background:var(--surface);display:flex;align-items:center;justify-content:center;font:600 24px/32px Inter}
+.key{height:64px;display:flex;align-items:center;justify-content:center;font:500 24px/32px Inter;border-radius:8px;background:var(--surface);border:1px solid var(--hairline)}
+.pd{width:14px;height:14px;border-radius:50%;border:2px solid var(--primary)}.pd.f{background:var(--primary)}
+.fl{display:flex;align-items:center;gap:8px}
+.step{display:flex;gap:6px;padding:0 16px}.step i{flex:1;height:4px;border-radius:2px;background:var(--muted)}.step i.on{background:var(--primary)}
+.sel{border:1px solid var(--primary);background:var(--primary-tint)}
+.chip{display:inline-flex;height:36px;padding:0 12px;align-items:center;border-radius:999px;border:1px solid var(--border-control);background:var(--surface);font:500 13px/20px Inter}
+.chip.on{background:var(--primary-tint);border-color:var(--primary);color:var(--primary)}
+
+</style>
+</helmet>
+<div class="pfm" style="width:1200px;--canvas:#F6F9FC;--surface:#FFFFFF;--surface-raised:#FFFFFF;--hairline:#E6EBF1;--muted:#E5EDF5;--border-control:#7A8A9E;--ink:#0D2845;--ink-secondary:#44566B;--ink-tertiary:#5B6B7F;--ink-disabled:#98A5B6;--primary:#5B52F0;--primary-hover:#4A41DB;--primary-tint:#EEEDFF;--on-primary:#FFFFFF;--accent:#A9A6FF;--income:#0A7A56;--income-fill:#14966A;--income-tint:#E4F5EE;--expense:#BE2F55;--expense-tint:#FDEDF1;--transfer:#3A6BAA;--transfer-tint:#E8F0FA;--warning:#8F5600;--warning-fill:#B27614;--warning-tint:#FBF1DD;--error:#B42318;--error-tint:#FDECEA">
+<div class="col" style="gap:8px"><div class="eyebrow">Canvas 08 · Đợt 3 · Giai đoạn 1</div><h1 class="h1">Assets</h1><p class="lead">10 màn thuộc Đợt 3: tài sản không phải tiền (nhà, xe, vàng, đầu tư), định giá và thanh lý.</p></div><div class="col"><div class="h2">Luồng chính</div><div class="row" style="flex-wrap:wrap;gap:8px"><div class="card" style="padding:8px 12px;font:500 13px/20px Inter">AST-08 Trống</div><span style="color:var(--ink-tertiary)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="m9 18 6-6-6-6"/></svg></span><div class="card" style="padding:8px 12px;font:500 13px/20px Inter">AST-03 Thêm</div><span style="color:var(--ink-tertiary)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="m9 18 6-6-6-6"/></svg></span><div class="card" style="padding:8px 12px;font:500 13px/20px Inter">AST-02</div></div><div class="row" style="flex-wrap:wrap;gap:8px"><div class="card" style="padding:8px 12px;font:500 13px/20px Inter">AST-02</div><span style="color:var(--ink-tertiary)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="m9 18 6-6-6-6"/></svg></span><div class="card" style="padding:8px 12px;font:500 13px/20px Inter">AST-05 Cập nhật</div><span style="color:var(--ink-tertiary)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="m9 18 6-6-6-6"/></svg></span><div class="card" style="padding:8px 12px;font:500 13px/20px Inter">AST-06 Lịch sử</div><span style="color:var(--ink-tertiary)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="m9 18 6-6-6-6"/></svg></span><div class="card" style="padding:8px 12px;font:500 13px/20px Inter">NW-01</div></div><div class="row" style="flex-wrap:wrap;gap:8px"><div class="card" style="padding:8px 12px;font:500 13px/20px Inter">AST-03 chọn loại tiền</div><span style="color:var(--ink-tertiary)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="m9 18 6-6-6-6"/></svg></span><div class="card" style="padding:8px 12px;font:500 13px/20px Inter">AST-09 Nhắc</div><span style="color:var(--ink-tertiary)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="m9 18 6-6-6-6"/></svg></span><div class="card" style="padding:8px 12px;font:500 13px/20px Inter">ACC-01</div></div><div class="row" style="flex-wrap:wrap;gap:8px"><div class="card" style="padding:8px 12px;font:500 13px/20px Inter">AST-02</div><span style="color:var(--ink-tertiary)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="m9 18 6-6-6-6"/></svg></span><div class="card" style="padding:8px 12px;font:500 13px/20px Inter">AST-10 Thanh lý</div><span style="color:var(--ink-tertiary)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="m9 18 6-6-6-6"/></svg></span><div class="card" style="padding:8px 12px;font:500 13px/20px Inter">AST-01</div></div></div><div class="col"><div class="h2">Danh sách màn hình</div><div class="card" style="padding:0;overflow:hidden"><table class="tbl"><tr><th>ID</th><th>Màn hình</th><th>Loại</th><th>Đi tới</th><th>Trạng thái</th></tr><tr><td>AST-01</td><td>Danh sách tài sản</td><td>Chính</td><td>AST-02, 03</td><td><span class="badge" style="background:var(--income-tint);color:var(--income)">Đã thiết kế</span></td></tr><tr><td>AST-02</td><td>Chi tiết tài sản</td><td>Chi tiết</td><td>AST-04, 05, 06, 07, 10</td><td><span class="badge" style="background:var(--income-tint);color:var(--income)">Đã thiết kế</span></td></tr><tr><td>AST-03</td><td>Thêm tài sản</td><td>Tạo/Sửa</td><td>AST-02, 09</td><td><span class="badge" style="background:var(--income-tint);color:var(--income)">Đã thiết kế</span></td></tr><tr><td>AST-04</td><td>Sửa tài sản</td><td>Tạo/Sửa</td><td>AST-02</td><td><span class="badge" style="background:var(--income-tint);color:var(--income)">Đã thiết kế</span></td></tr><tr><td>AST-05</td><td>Cập nhật giá trị</td><td>Tạo/Sửa</td><td>AST-06, NW-01</td><td><span class="badge" style="background:var(--income-tint);color:var(--income)">Đã thiết kế</span></td></tr><tr><td>AST-06</td><td>Lịch sử định giá</td><td>Con</td><td>quay lại</td><td><span class="badge" style="background:var(--income-tint);color:var(--income)">Đã thiết kế</span></td></tr><tr><td>AST-07</td><td>Xác nhận lưu trữ</td><td>Dialog</td><td>AST-01</td><td><span class="badge" style="background:var(--income-tint);color:var(--income)">Đã thiết kế</span></td></tr><tr><td>AST-08</td><td>Chưa có tài sản</td><td>State</td><td>AST-03</td><td><span class="badge" style="background:var(--income-tint);color:var(--income)">Đã thiết kế</span></td></tr><tr><td>AST-09</td><td>Nhắc: tiền tài khoản đã được tính</td><td>Dialog</td><td>ACC-01, 03</td><td><span class="badge" style="background:var(--income-tint);color:var(--income)">Đã thiết kế</span></td></tr><tr><td>AST-10</td><td>Thanh lý tài sản (GAP-01)</td><td>Sheet</td><td>AST-01</td><td><span class="badge" style="background:var(--income-tint);color:var(--income)">Đã thiết kế</span></td></tr></table></div></div><div class="col"><div class="h2">Tiêu chí riêng của canvas</div><div class="card" style="padding:0;overflow:hidden"><table class="tbl"><tr><th>Tiêu chí</th><th>Cách đáp ứng trong thiết kế</th><th>Màn</th></tr><tr><td>Không thêm tài khoản tiền như tài sản</td><td>Dialog chặn và dẫn tới Accounts khi chọn loại tiền</td><td>AST-03, 09</td></tr><tr><td>Giá trị hiện tại là lần định giá mới nhất</td><td>Thẻ chi tiết ghi "Định giá ngày …"</td><td>AST-02</td></tr><tr><td>Mỗi lần đổi giá tạo bản ghi lịch sử</td><td>Cập nhật giá trị có ghi chú và ngày; lịch sử có biểu đồ và danh sách</td><td>AST-05, 06</td></tr><tr><td>Loại tài sản theo 5.11</td><td>5 loại: Bất động sản, Phương tiện, Vàng, Chứng khoán, Khác (danh sách đọc từ cấu hình)</td><td>AST-03</td></tr><tr><td>Lưu trữ nêu tác động Net Worth</td><td>Dialog nêu số tiền Tài sản ròng giảm</td><td>AST-07</td></tr></table></div></div><div class="col"><div class="h2">Quyết định và ghi chú thiết kế</div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px"><div class="rule">Danh sách loại tài sản lấy từ cấu hình, không ghi cứng.</div><div class="rule">Biểu đồ lịch sử có bảng thay thế ngay bên dưới.</div><div class="rule">Thanh lý (AST-10): tiền nhận không tính là thu nhập; cần BA xác nhận khi chốt GAP-01.</div><div class="rule">Đổi giá trị chỉ qua Cập nhật giá trị để luôn có dấu vết.</div></div></div><div class="col"><div class="h2">Trạng thái DoD</div><div class="card" style="padding:0;overflow:hidden"><table class="tbl"><tr><th>Cấp</th><th>Trạng thái</th></tr><tr><td>Màn hình</td><td>10/10 đã vẽ ở 390×844 theo Screen ID, có trạng thái mặc định và các trạng thái cần thiết</td></tr><tr><td>Canvas</td><td>Đủ luồng và tiêu chí riêng; chờ bạn duyệt</td></tr><tr><td>Token</td><td>Chỉ dùng token Canvas 00; chữ 4.5:1, viền control 3:1, vùng chạm tối thiểu 44px</td></tr><tr><td>Chưa làm</td><td>Bản Dark của từng màn, gắn mã BR chi tiết (làm ở bước bàn giao)</td></tr></table></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

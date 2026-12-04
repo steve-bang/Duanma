@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>11.2 Tạo, Giới hạn Free, Sửa, Đóng góp · Dark</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+
+body{margin:0}
+.pfm{font-family:Inter,system-ui,sans-serif;background:var(--canvas);color:var(--ink);box-sizing:border-box;padding:48px;display:flex;flex-direction:column;gap:32px;font-variant-numeric:tabular-nums}
+.pfm *{box-sizing:border-box}
+.eyebrow{font:600 13px/20px Inter;color:var(--primary)}
+.h1{margin:0;font:600 32px/40px Inter;letter-spacing:-0.015em}
+.h2{margin:0;font:600 18px/26px Inter}
+.lead{margin:0;font:400 15px/24px Inter;color:var(--ink-secondary);max-width:900px}
+.sec{font:400 13px/20px Inter;color:var(--ink-secondary)}
+.cap{font:400 12px/18px Inter;color:var(--ink-tertiary)}
+.ct{font:600 15px/22px Inter}
+.bd{font:400 14px/22px Inter}
+.card{background:var(--surface);border:1px solid var(--hairline);border-radius:8px;padding:16px}
+.col{display:flex;flex-direction:column;gap:12px}.row{display:flex;gap:12px;align-items:center}
+.ph{width:390px;height:844px;background:var(--canvas);border:1px solid var(--border-control);border-radius:28px;overflow:hidden;display:flex;flex-direction:column;position:relative;flex:none}
+.sb{height:44px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 24px;font:600 14px/20px Inter;color:var(--ink)}
+.scr{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+.hdr{height:56px;flex:none;display:flex;align-items:center;padding:0 16px 0 8px;gap:4px}
+.hdr .t{font:600 18px/26px Inter;flex:1}
+.ib{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:0;background:transparent;color:var(--ink);border-radius:6px;padding:0}
+.pad{padding:0 16px}
+.btn{height:48px;padding:0 20px;border-radius:6px;font:600 14px/20px Inter;border:1px solid transparent;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;cursor:pointer}
+.bp{background:var(--primary);color:var(--on-primary)}.bs{background:var(--surface);color:var(--ink);border-color:var(--border-control)}
+.bt{background:transparent;color:var(--primary);height:44px;width:auto}.bdn{background:var(--surface);color:var(--error);border-color:var(--error)}
+.bx{background:var(--muted);color:var(--ink-disabled);cursor:default}
+.fld{display:flex;flex-direction:column;gap:4px}
+.fld label{font:500 13px/20px Inter;color:var(--ink)}
+.fld .in{height:48px;border:1px solid var(--border-control);border-radius:6px;background:var(--surface);padding:0 12px;display:flex;align-items:center;gap:8px;font:400 14px/22px Inter;color:var(--ink)}
+.fld .in input{flex:1;min-width:0;border:0;background:transparent;font:400 14px/22px Inter;color:var(--ink);outline:0;padding:0}
+.fld .in.err{border-color:var(--error);border-width:2px;padding:0 11px}
+.fld .in.foc{border-color:var(--primary);border-width:2px;padding:0 11px}
+.fld .hp{font:400 12px/18px Inter;color:var(--ink-tertiary)}.fld .he{font:400 12px/18px Inter;color:var(--error)}
+.badge{display:inline-flex;height:22px;padding:0 8px;border-radius:4px;font:500 12px/18px Inter;align-items:center}
+.nav{height:64px;flex:none;background:var(--surface);border-top:1px solid var(--hairline);display:flex;padding-bottom:0}
+.nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:500 12px/16px Inter;color:var(--ink-secondary);background:transparent;border:0;padding:0;min-height:44px}
+.nav button.on{color:var(--primary)}
+.fab{border:0;padding:0;position:absolute;right:16px;bottom:80px;width:56px;height:56px;border-radius:12px;background:var(--primary);color:var(--on-primary);display:flex;align-items:center;justify-content:center;box-shadow:0 -4px 16px rgba(0,0,0,0.45)}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;padding:24px}
+.dlg{background:var(--surface);border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:12px;width:100%;box-shadow:0 -4px 16px rgba(0,0,0,0.45)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:12px 12px 0 0;box-shadow:0 -4px 16px rgba(0,0,0,0.45);padding:8px 16px 24px;display:flex;flex-direction:column;gap:12px}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--hairline);margin:0 auto 4px}
+.prog{height:8px;border-radius:4px;background:var(--muted);overflow:hidden}.prog>i{display:block;height:100%}
+.tx{display:flex;gap:12px;align-items:center;padding:10px 16px;min-height:60px;border-top:1px solid var(--hairline)}
+.dot{width:40px;height:40px;border-radius:8px;display:flex;align-items:center;justify-content:center;font:600 13px/20px Inter;flex:none}
+.amt{font:600 28px/36px Inter;letter-spacing:-0.01em}.amtl{font:600 32px/40px Inter;letter-spacing:-0.015em}
+.pill{display:inline-flex;height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--border-control);align-items:center;gap:6px;font:500 13px/20px Inter;background:var(--surface)}
+.rule{border-left:3px solid var(--primary);padding:4px 0 4px 12px;font:400 14px/22px Inter}
+.tbl{width:100%;border-collapse:collapse}.tbl th{background:var(--muted);text-align:left;font:500 12px/18px Inter;color:var(--ink-secondary);padding:8px 12px}.tbl td{padding:10px 12px;border-top:1px solid var(--hairline);font:400 13px/20px Inter;vertical-align:top}
+.chk{display:flex;gap:8px;align-items:flex-start;font:400 14px/22px Inter}
+.cb{width:20px;height:20px;border-radius:4px;border:1px solid var(--border-control);background:var(--surface);flex:none;display:flex;align-items:center;justify-content:center;color:var(--on-primary)}
+.cb.on{background:var(--primary);border-color:var(--primary)}
+.otp{display:flex;gap:8px}.otp div{flex:1;height:56px;border:1px solid var(--border-control);border-radius:6px;background:var(--surface);display:flex;align-items:center;justify-content:center;font:600 24px/32px Inter}
+.key{height:64px;display:flex;align-items:center;justify-content:center;font:500 24px/32px Inter;border-radius:8px;background:var(--surface);border:1px solid var(--hairline)}
+.pd{width:14px;height:14px;border-radius:50%;border:2px solid var(--primary)}.pd.f{background:var(--primary)}
+.fl{display:flex;align-items:center;gap:8px}
+.step{display:flex;gap:6px;padding:0 16px}.step i{flex:1;height:4px;border-radius:2px;background:var(--muted)}.step i.on{background:var(--primary)}
+.sel{border:1px solid var(--primary);background:var(--primary-tint)}
+.chip{display:inline-flex;height:36px;padding:0 12px;align-items:center;border-radius:999px;border:1px solid var(--border-control);background:var(--surface);font:500 13px/20px Inter}
+.chip.on{background:var(--primary-tint);border-color:var(--primary);color:var(--primary)}
+
+</style>
+</helmet>
+<div class="pfm" style="width:1800px;--canvas:#0A1424;--surface:#101F34;--surface-raised:#172B46;--hairline:#243B58;--muted:#1B3050;--border-control:#6E839C;--ink:#EAF0F7;--ink-secondary:#A3B3C7;--ink-tertiary:#8DA1B9;--ink-disabled:#5E7189;--primary:#A29CFF;--primary-hover:#BAB6FF;--primary-tint:#221F55;--on-primary:#0A1424;--accent:#6C67E0;--income:#3CC999;--income-fill:#2FB586;--income-tint:#10372E;--expense:#F2829B;--expense-tint:#3F1F2A;--transfer:#6AAEF0;--transfer-tint:#15304A;--warning:#E0A23E;--warning-fill:#D79A32;--warning-tint:#3A2E14;--error:#F58074;--error-tint:#3B2025">
+<div class="col" style="gap:8px"><div class="eyebrow">Canvas 11 · Goals</div><h1 class="h1">Tạo, Giới hạn Free, Sửa, Đóng góp</h1><p class="lead">Biểu mẫu tạo, sửa và thêm đóng góp.</p></div><div style="display:flex;gap:48px;align-items:flex-start"><div class="col" style="gap:8px;width:390px;flex:none"><div class="row" style="gap:8px"><span class="badge" style="background:var(--primary-tint);color:var(--primary)">GOAL-03</span><span class="ct">Tạo mục tiêu</span></div><div class="ph"><div class="sb"><span>9:41</span></div><div class="scr"><div class="col" style="gap:16px;flex:1;overflow:hidden"><div class="hdr"><button class="ib" aria-label="Quay lại"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="m15 18-6-6 6-6"/></svg></button><span class="t">Tạo mục tiêu</span></div><div class="pad"><div class="fld"><label for="f1">Tên mục tiêu</label><div class="in"><input id="f1" type="text" value="Quỹ khẩn cấp" placeholder="Ví dụ: Quỹ khẩn cấp" readonly></div></div></div><div class="pad"><div class="fld"><label for="f2">Số tiền mục tiêu</label><div class="in"><input id="f2" type="text" value="90.000.000" placeholder="0" readonly><span class="sec">₫</span></div></div></div><div class="pad"><div class="fld"><label for="f3">Hạn dự kiến (tùy chọn)</label><div class="in"><input id="f3" type="text" value="31/12/2027" placeholder="" readonly><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg></div></div></div><div style="flex:1"></div><div class="pad col" style="padding-bottom:16px;gap:8px"><button class="btn bp" >Tạo mục tiêu</button></div></div></div></div><div class="cap">Đi tới: GOAL-02</div><div class="cap brline" style="color:var(--ink-secondary)"><b style="font-weight:600">BR:</b> GOAL-BR-001–005</div></div><div class="col" style="gap:8px;width:390px;flex:none"><div class="row" style="gap:8px"><span class="badge" style="background:var(--primary-tint);color:var(--primary)">GOAL-03b</span><span class="ct">Chạm giới hạn gói Free</span></div><div class="ph"><div class="sb"><span>9:41</span></div><div class="scr"><div class="col" style="gap:16px;flex:1;overflow:hidden"><div class="hdr"><button class="ib" aria-label="Quay lại"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="m15 18-6-6 6-6"/></svg></button><span class="t">Tạo mục tiêu</span></div><div class="pad"><div class="fld"><label for="f4">Tên mục tiêu</label><div class="in"><input id="f4" type="text" value="Mua xe máy" placeholder="Ví dụ: Quỹ khẩn cấp" readonly></div></div></div><div class="pad"><div class="fld"><label for="f5">Số tiền mục tiêu</label><div class="in"><input id="f5" type="text" value="30.000.000" placeholder="0" readonly><span class="sec">₫</span></div></div></div><div class="pad"><div class="fld"><label for="f6">Hạn dự kiến (tùy chọn)</label><div class="in"><input id="f6" type="text"  placeholder="" readonly><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg></div></div></div><div style="margin:0 16px;display:flex;gap:8px;align-items:flex-start;background:var(--primary-tint);border:1px solid var(--primary);color:var(--primary);border-radius:8px;padding:12px;font:500 13px/20px Inter"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span style="flex:1">Gói Free cho tối đa 2 mục tiêu. Bạn đang dùng 2/2, hãy nâng cấp để tạo thêm.</span></div><div style="flex:1"></div><div class="pad col" style="padding-bottom:16px;gap:8px"><button class="btn bx" >Tạo mục tiêu</button></div></div></div></div><div class="cap">Đi tới: SUB-05</div><div class="cap brline" style="color:var(--ink-secondary)"><b style="font-weight:600">BR:</b> GOAL-BR-001–005</div></div><div class="col" style="gap:8px;width:390px;flex:none"><div class="row" style="gap:8px"><span class="badge" style="background:var(--primary-tint);color:var(--primary)">GOAL-04</span><span class="ct">Sửa mục tiêu</span></div><div class="ph"><div class="sb"><span>9:41</span></div><div class="scr"><div class="col" style="gap:16px;flex:1;overflow:hidden"><div class="hdr"><button class="ib" aria-label="Quay lại"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="m15 18-6-6 6-6"/></svg></button><span class="t">Sửa mục tiêu</span></div><div class="pad"><div class="fld"><label for="f7">Tên mục tiêu</label><div class="in"><input id="f7" type="text" value="Quỹ khẩn cấp" placeholder="Ví dụ: Quỹ khẩn cấp" readonly></div></div></div><div class="pad"><div class="fld"><label for="f8">Số tiền mục tiêu</label><div class="in"><input id="f8" type="text" value="100.000.000" placeholder="0" readonly><span class="sec">₫</span></div></div></div><div class="pad"><div class="fld"><label for="f9">Hạn dự kiến (tùy chọn)</label><div class="in"><input id="f9" type="text" value="31/12/2027" placeholder="" readonly><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg></div></div></div><div class="pad cap">Đổi số tiền mục tiêu không làm mất các khoản đóng góp đã ghi.</div><div style="flex:1"></div><div class="pad col" style="padding-bottom:16px;gap:8px"><button class="btn bp" >Lưu thay đổi</button></div></div></div></div><div class="cap">Đi tới: GOAL-02</div><div class="cap brline" style="color:var(--ink-secondary)"><b style="font-weight:600">BR:</b> GOAL-BR-002–005</div></div><div class="col" style="gap:8px;width:390px;flex:none"><div class="row" style="gap:8px"><span class="badge" style="background:var(--primary-tint);color:var(--primary)">GOAL-05</span><span class="ct">Thêm đóng góp</span></div><div class="ph"><div class="sb"><span>9:41</span></div><div class="scr"><div class="col" style="gap:16px;flex:1;overflow:hidden"><div class="hdr"><button class="ib" aria-label="Quay lại"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="m15 18-6-6 6-6"/></svg></button><span class="t">Thêm đóng góp</span></div><div class="pad col" style="gap:2px"><span class="cap">Quỹ khẩn cấp · Đã tích lũy</span><span class="amt">45.000.000 ₫</span></div><div class="pad"><div class="fld"><label for="f10">Số tiền đóng góp</label><div class="in"><input id="f10" type="text" value="5.000.000" placeholder="0" readonly><span class="sec">₫</span></div></div></div><div class="pad"><div class="fld"><label for="f11">Ngày</label><div class="in"><input id="f11" type="text" value="04/12/2026" placeholder="" readonly><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg></div></div></div><div class="pad"><div class="fld"><label for="f12">Ghi chú (tùy chọn)</label><div class="in"><input id="f12" type="text" value="Thưởng cuối tháng" placeholder="" readonly></div></div></div><div style="margin:0 16px;display:flex;gap:8px;align-items:flex-start;background:var(--primary-tint);border:1px solid var(--primary);color:var(--primary);border-radius:8px;padding:12px;font:500 13px/20px Inter"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span style="flex:1">Không trừ tiền khỏi tài khoản nào và không đổi Tài sản ròng. Sau đóng góp: 50.000.000 ₫ (56%).</span></div><div style="flex:1"></div><div class="pad col" style="padding-bottom:16px;gap:8px"><button class="btn bp" >Lưu đóng góp</button></div></div></div></div><div class="cap">Đi tới: GOAL-02, 06</div><div class="cap brline" style="color:var(--ink-secondary)"><b style="font-weight:600">BR:</b> GOAL-BR-007–009; GBR-012</div></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1800,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
