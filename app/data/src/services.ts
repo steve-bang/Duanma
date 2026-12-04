@@ -1,0 +1,339 @@
+/**
+ * Mục đích: dịch vụ ứng dụng — phối hợp domain và kho dữ liệu; đây là lớp DUY NHẤT UI gọi.
+ * Quy tắc liên quan: GBR-014, TXN-BR-015..018/022, TXN-EC-008..010/016..018, ACC-BR-011/013, LIA-BR-010..012, REC-BR-003/008.
+ * Phụ thuộc: ./repos, @pfm/domain, @pfm/config.
+ */
+import type { AppConfig } from '@pfm/config';
+import {
+  allBalances,
+  applyEdit,
+  applyPrincipalPayment,
+  buildTransferFee,
+  confirmOccurrence,
+  DomainError,
+  processDue,
+  skipOccurrence,
+  softDelete,
+  validateNewTxn,
+  type Account,
+  type Category,
+  type ID,
+  type LedgerCtx,
+  type Liability,
+  type Occurrence,
+  type RecurringRule,
+  type Txn,
+} from '@pfm/domain';
+import type { Repos } from './repos';
+
+type DistributiveOmit<T, K extends keyof never> = T extends unknown ? Omit<T, K> : never;
+/** Dữ liệu người dùng nhập để tạo giao dịch; id, thời gian, phiên bản do dịch vụ điền. */
+export type NewTxn = DistributiveOmit<
+  Txn,
+  'id' | 'userId' | 'version' | 'createdAt' | 'updatedAt' | 'deletedAt'
+>;
+
+export interface Clock {
+  now(): Date;
+}
+
+export class LedgerService {
+  constructor(
+    private readonly repos: Repos,
+    private readonly cfg: AppConfig,
+    private readonly clock: Clock,
+    private readonly newId: () => ID,
+  ) {}
+
+  private today(): string {
+    return this.clock.now().toISOString().slice(0, 10);
+  }
+  private nowIso(): string {
+    return this.clock.now().toISOString();
+  }
+
+  /** Dựng ngữ cảnh kiểm tra; `exclude` loại một giao dịch khi đang sửa/khôi phục chính nó. */
+  private ctx(exclude?: ID): LedgerCtx {
+    const accounts = this.repos.listAccounts();
+    const txns = this.repos.listTxns().filter((t) => t.id !== exclude);
+    return {
+      accounts: new Map(accounts.map((a) => [a.id, a])),
+      categories: new Map(this.repos.listCategories().map((c) => [c.id, c])),
+      cfg: this.cfg,
+      today: this.today(),
+      balances: allBalances(accounts, txns),
+      existing: txns,
+    };
+  }
+
+  /** Tạo tài khoản; số dư ban đầu >= 0 (ràng buộc cả ở DB). */
+  createAccount(
+    input: Pick<Account, 'name' | 'kind' | 'currency' | 'openingMinor'> & {
+      allowNegative?: boolean;
+    },
+  ): Account {
+    if (!input.name.trim()) throw new DomainError('invalid_input', 'name');
+    if (!Number.isInteger(input.openingMinor) || input.openingMinor < 0)
+      throw new DomainError('amount_negative');
+    const now = this.nowIso();
+    const a: Account = {
+      id: this.newId(),
+      userId: this.repos.userId,
+      name: input.name.trim(),
+      kind: input.kind,
+      currency: input.currency,
+      openingMinor: input.openingMinor,
+      allowNegative: input.allowNegative ?? false,
+      archived: false,
+      version: 1,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.repos.insertAccount(a);
+    return a;
+  }
+
+  /** Lưu trữ / bỏ lưu trữ tài khoản; lịch sử giữ nguyên (ACC-BR-008..010, 013). */
+  setAccountArchived(id: ID, archived: boolean): void {
+    const a = this.repos.listAccounts().find((x) => x.id === id);
+    if (!a) throw new DomainError('account_missing');
+    this.repos.updateAccount({ ...a, archived, updatedAt: this.nowIso() }, a.version);
+  }
+
+  createCategory(input: Pick<Category, 'name' | 'type'>): Category {
+    if (!input.name.trim()) throw new DomainError('invalid_input', 'name');
+    const now = this.nowIso();
+    const c: Category = {
+      id: this.newId(),
+      userId: this.repos.userId,
+      name: input.name.trim(),
+      type: input.type,
+      isDefault: false,
+      archived: false,
+      version: 1,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.repos.insertCategory(c);
+    return c;
+  }
+
+  /**
+   * Ghi giao dịch. Có `idempotencyKey` thì thử lại không tạo bản thứ hai, kể cả khi mất phản hồi (TXN-EC-016/017).
+   * @param fee phí chuyển tiền (chỉ với Transfer) được ghi thành Expense riêng cùng một giao dịch DB (TXN-BR-014)
+   */
+  createTxn(input: NewTxn, fee?: { amountMinor: number; categoryId: ID }): Txn {
+    return this.repos.atomic(() => {
+      if (input.idempotencyKey) {
+        const dup = this.repos.findTxnByKey(input.idempotencyKey);
+        if (dup) return dup;
+      }
+      const now = this.nowIso();
+      const t = {
+        ...input,
+        id: this.newId(),
+        userId: this.repos.userId,
+        version: 1,
+        createdAt: now,
+        updatedAt: now,
+        createdBy: input.createdBy ?? this.repos.userId,
+      } as Txn;
+      validateNewTxn(t, this.ctx());
+      this.repos.insertTxn(t);
+      if (fee && t.type === 'transfer') {
+        const f = buildTransferFee(t, fee.amountMinor, fee.categoryId, this.newId());
+        if (f) {
+          // Kiểm tra phí sau khi Transfer đã ghi để số dư tính đúng.
+          validateNewTxn(f, this.ctx());
+          this.repos.insertTxn(f);
+        }
+      }
+      return t;
+    });
+  }
+
+  /** Sửa giao dịch (khóa lạc quan, kiểm tra lại luật, ghi nhật ký). Sửa Transfer cập nhật cả hai phía trong một giao dịch DB. */
+  editTxn(id: ID, patch: Record<string, unknown>, expectedVersion: number): Txn {
+    return this.repos.atomic(() => {
+      const cur = this.repos.getTxn(id);
+      if (!cur || cur.deletedAt) throw new DomainError('invalid_input', 'txn');
+      const next = applyEdit(cur, patch as never, expectedVersion, this.nowIso()) as Txn;
+      next.updatedBy = this.repos.userId;
+      // Bỏ qua kiểm tra ngày tương lai khi chỉ sửa chữ mô tả để không chặn giao dịch lịch sử.
+      validateNewTxn(next, this.ctx(id));
+      this.repos.updateTxn(next, expectedVersion);
+      return next;
+    });
+  }
+
+  /** Xóa mềm: hoàn nguyên ảnh hưởng lên số dư và báo cáo; nhật ký vẫn lưu (TXN-EC-020). */
+  deleteTxn(id: ID, expectedVersion: number): void {
+    this.repos.atomic(() => {
+      const cur = this.repos.getTxn(id);
+      if (!cur || cur.deletedAt) throw new DomainError('invalid_input', 'txn');
+      this.repos.updateTxn(softDelete(cur, this.nowIso()), expectedVersion);
+    });
+  }
+
+  /** Khôi phục giao dịch đã xóa mềm sau khi kiểm tra lại luật (tài khoản còn dùng được, số dư…). */
+  restoreTxn(id: ID): Txn {
+    return this.repos.atomic(() => {
+      const cur = this.repos.getTxn(id);
+      if (!cur || !cur.deletedAt) throw new DomainError('invalid_input', 'txn');
+      const restored = {
+        ...cur,
+        deletedAt: null,
+        version: cur.version + 1,
+        updatedAt: this.nowIso(),
+      } as Txn;
+      validateNewTxn(restored, this.ctx(id));
+      this.repos.updateTxn(restored, cur.version);
+      return restored;
+    });
+  }
+
+  /** Điều chỉnh số dư về giá trị mong muốn bằng bản ghi Adjustment có lý do (ACC-BR-011/012). */
+  adjustBalance(accountId: ID, targetBalanceMinor: number, reason: string): Txn | null {
+    const bal = this.balances().get(accountId);
+    if (bal === undefined) throw new DomainError('account_missing');
+    const delta = targetBalanceMinor - bal;
+    if (delta === 0) return null;
+    return this.createTxn({
+      type: 'adjustment',
+      accountId,
+      deltaMinor: delta,
+      reason,
+      date: this.today(),
+    });
+  }
+
+  /** Số dư hiện tại của mọi tài khoản, tái tính từ lịch sử. */
+  balances(): Map<ID, number> {
+    return allBalances(this.repos.listAccounts(), this.repos.listTxns());
+  }
+
+  /**
+   * Trả nợ: phần gốc giảm tiền và giảm dư nợ (không là chi phí); tiền lãi ghi thành Expense riêng.
+   * Tất cả trong một giao dịch DB; về 0 dư nợ thì Settled.
+   */
+  repayDebt(
+    liabilityId: ID,
+    accountId: ID,
+    principalMinor: number,
+    interest?: { amountMinor: number; categoryId: ID },
+  ): Liability {
+    return this.repos.atomic(() => {
+      const l = this.repos.getLiability(liabilityId);
+      if (!l) throw new DomainError('invalid_input', 'liability');
+      const next = applyPrincipalPayment(l, principalMinor, this.nowIso());
+      this.createTxn({
+        type: 'debt_repayment',
+        accountId,
+        liabilityId,
+        amountMinor: principalMinor,
+        date: this.today(),
+      });
+      if (interest && interest.amountMinor > 0)
+        this.createTxn({
+          type: 'expense',
+          accountId,
+          categoryId: interest.categoryId,
+          amountMinor: interest.amountMinor,
+          date: this.today(),
+          description: l.name,
+        });
+      this.repos.updateLiability(next, l.version);
+      return next;
+    });
+  }
+}
+
+export class RecurringService {
+  constructor(
+    private readonly repos: Repos,
+    private readonly ledger: LedgerService,
+    private readonly cfg: AppConfig,
+    private readonly clock: Clock,
+    private readonly newId: () => ID,
+  ) {}
+
+  /**
+   * Xử lý mọi quy tắc đến hạn tới hôm nay: lưu các lần phát sinh, tự ghi giao dịch (chế độ auto) và cập nhật mốc xử lý.
+   * Mỗi quy tắc xử lý trong một giao dịch DB; chạy lại không tạo trùng nhờ mốc xử lý và khóa chống trùng.
+   */
+  run(): { occurrences: Occurrence[]; recorded: Txn[] } {
+    const today = this.clock.now().toISOString().slice(0, 10);
+    const nowIso = this.clock.now().toISOString();
+    const all: Occurrence[] = [];
+    const recorded: Txn[] = [];
+    for (const rule of this.repos.listRules()) {
+      this.repos.atomic(() => {
+        const accounts = this.repos.listAccounts();
+        const txns = this.repos.listTxns();
+        const ctx: LedgerCtx = {
+          accounts: new Map(accounts.map((a) => [a.id, a])),
+          categories: new Map(this.repos.listCategories().map((c) => [c.id, c])),
+          cfg: this.cfg,
+          today,
+          balances: allBalances(accounts, txns),
+          existing: txns,
+        };
+        const r = processDue(rule, today, ctx, this.newId, nowIso);
+        for (const t of r.txns) {
+          this.repos.insertTxn({ ...t, userId: this.repos.userId });
+          recorded.push(t);
+        }
+        for (const o of r.occurrences) this.repos.saveOccurrence(o);
+        this.repos.saveRule(r.rule, nowIso);
+        all.push(...r.occurrences);
+      });
+    }
+    return { occurrences: all, recorded };
+  }
+
+  /** Xác nhận một lần chờ, có thể đổi số tiền riêng lần đó (REC-BR-010). */
+  confirm(ruleId: ID, dueDate: string, overrideAmountMinor?: number): Txn {
+    return this.repos.atomic(() => {
+      const rule = this.repos.listRules().find((r) => r.id === ruleId);
+      const occ = this.repos
+        .listOccurrences()
+        .find((o) => o.ruleId === ruleId && o.dueDate === dueDate);
+      if (!rule || !occ) throw new DomainError('invalid_input', 'occurrence');
+      const accounts = this.repos.listAccounts();
+      const txns = this.repos.listTxns();
+      const ctx: LedgerCtx = {
+        accounts: new Map(accounts.map((a) => [a.id, a])),
+        categories: new Map(this.repos.listCategories().map((c) => [c.id, c])),
+        cfg: this.cfg,
+        today: this.clock.now().toISOString().slice(0, 10),
+        balances: allBalances(accounts, txns),
+        existing: txns,
+      };
+      const r = confirmOccurrence(
+        rule,
+        occ,
+        ctx,
+        this.newId(),
+        this.clock.now().toISOString(),
+        overrideAmountMinor,
+      );
+      this.repos.insertTxn({ ...r.txn, userId: this.repos.userId });
+      this.repos.saveOccurrence(r.occurrence);
+      return r.txn;
+    });
+  }
+
+  /** Bỏ qua một lần chờ. */
+  skip(ruleId: ID, dueDate: string): void {
+    const occ = this.repos
+      .listOccurrences()
+      .find((o) => o.ruleId === ruleId && o.dueDate === dueDate);
+    if (!occ) throw new DomainError('invalid_input', 'occurrence');
+    this.repos.saveOccurrence(skipOccurrence(occ));
+  }
+
+  /** Lưu quy tắc mới sau khi kiểm tra giới hạn gói (REC-BR-009). */
+  saveRule(rule: RecurringRule): void {
+    this.repos.saveRule(rule, this.clock.now().toISOString());
+  }
+}

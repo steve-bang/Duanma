@@ -1,0 +1,4 @@
+{
+  "files": [],
+  "references": [{ "path": "config" }, { "path": "domain" }, { "path": "data" }, { "path": "i18n" }]
+}

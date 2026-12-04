@@ -1,0 +1,347 @@
+import { describe, expect, it } from 'vitest';
+import { DomainError, type RecurringRule } from '@pfm/domain';
+import { AuthService, migrate, pbkdf2Hasher, Repos } from '../src';
+import { cfg, clock, memoryDriver, newId, setup } from './helpers';
+
+const code = (f: () => unknown) => {
+  try {
+    f();
+  } catch (e) {
+    return (e as DomainError).code;
+  }
+  return undefined;
+};
+const M = 1_000_000;
+
+function seed() {
+  const s = setup();
+  const bank = s.ledger.createAccount({
+    name: 'Techcombank',
+    kind: 'bank',
+    currency: 'VND',
+    openingMinor: 10 * M,
+  });
+  const cash = s.ledger.createAccount({
+    name: 'Tiền mặt',
+    kind: 'cash',
+    currency: 'VND',
+    openingMinor: 5 * M,
+  });
+  const food = s.ledger.createCategory({ name: 'Ăn uống', type: 'expense' });
+  const salary = s.ledger.createCategory({ name: 'Lương', type: 'income' });
+  return { ...s, bank, cash, food, salary };
+}
+
+describe('migration', () => {
+  it('chạy lại an toàn và ghi phiên bản', () => {
+    const db = memoryDriver();
+    expect(migrate(db)).toBe(2);
+    expect(migrate(db)).toBe(2);
+    expect(db.all('SELECT * FROM schema_version').length).toBe(2);
+  });
+});
+
+describe('luồng chính: nhập → lưu → xem → sửa → hủy → khôi phục', () => {
+  it('đi hết vòng đời và số dư luôn khớp lịch sử', () => {
+    const { ledger, repos, bank, food } = seed();
+    const t = ledger.createTxn({
+      type: 'expense',
+      accountId: bank.id,
+      categoryId: food.id,
+      amountMinor: 2 * M,
+      date: '2026-12-03',
+      description: 'Ăn tối',
+    });
+    expect(ledger.balances().get(bank.id)).toBe(8 * M);
+    expect(repos.listTxns({ from: '2026-12-01' }).map((x) => x.id)).toEqual([t.id]);
+    const e = ledger.editTxn(t.id, { amountMinor: 3 * M }, t.version);
+    expect(e.version).toBe(2);
+    expect(ledger.balances().get(bank.id)).toBe(7 * M);
+    expect(repos.auditCount(t.id)).toBe(1);
+    ledger.deleteTxn(t.id, e.version);
+    expect(ledger.balances().get(bank.id)).toBe(10 * M);
+    expect(repos.listTxns()).toEqual([]);
+    const back = ledger.restoreTxn(t.id);
+    expect(back.deletedAt).toBeNull();
+    expect(ledger.balances().get(bank.id)).toBe(7 * M);
+  });
+  it('sửa với phiên bản cũ bị từ chối (hai thiết bị cùng sửa, TXN-EC-018)', () => {
+    const { ledger, bank, food } = seed();
+    const t = ledger.createTxn({
+      type: 'expense',
+      accountId: bank.id,
+      categoryId: food.id,
+      amountMinor: M,
+      date: '2026-12-03',
+    });
+    ledger.editTxn(t.id, { amountMinor: 2 * M }, t.version);
+    expect(code(() => ledger.editTxn(t.id, { amountMinor: 3 * M }, t.version))).toBe(
+      'version_conflict',
+    );
+  });
+});
+
+describe('chống ghi trùng', () => {
+  it('bấm lưu / thử lại với cùng khóa chỉ tạo một giao dịch (TXN-EC-016/017)', () => {
+    const { ledger, repos, bank, food } = seed();
+    const input = {
+      type: 'expense' as const,
+      accountId: bank.id,
+      categoryId: food.id,
+      amountMinor: M,
+      date: '2026-12-03',
+      idempotencyKey: 'k1',
+    };
+    const a = ledger.createTxn(input);
+    const b = ledger.createTxn(input);
+    expect(b.id).toBe(a.id);
+    expect(repos.listTxns()).toHaveLength(1);
+    expect(ledger.balances().get(bank.id)).toBe(9 * M);
+  });
+});
+
+describe('transfer, phí, điều chỉnh, trả nợ', () => {
+  it('Transfer là một bản ghi logic, phí là Expense riêng, không tính thu/chi (TXN-BR-009/010/014)', () => {
+    const { ledger, repos, bank, cash } = seed();
+    const fee = ledger.createCategory({ name: 'Phí', type: 'expense' });
+    ledger.createTxn(
+      {
+        type: 'transfer',
+        fromAccountId: bank.id,
+        toAccountId: cash.id,
+        amountMinor: 3 * M,
+        date: '2026-12-03',
+      },
+      { amountMinor: 10_000, categoryId: fee.id },
+    );
+    expect(ledger.balances().get(bank.id)).toBe(7 * M - 10_000);
+    expect(ledger.balances().get(cash.id)).toBe(8 * M);
+    expect(
+      repos
+        .listTxns()
+        .map((t) => t.type)
+        .sort(),
+    ).toEqual(['expense', 'transfer']);
+  });
+  it('Transfer + phí lỗi thì hoàn tác toàn bộ (nguyên tử)', () => {
+    const { ledger, repos, bank, cash } = seed();
+    const fee = ledger.createCategory({ name: 'Phí', type: 'expense' });
+    // phí lớn khiến tổng vượt số dư nguồn → phí bị từ chối → Transfer cũng không được ghi
+    expect(
+      code(() =>
+        ledger.createTxn(
+          {
+            type: 'transfer',
+            fromAccountId: bank.id,
+            toAccountId: cash.id,
+            amountMinor: 10 * M,
+            date: '2026-12-03',
+          },
+          { amountMinor: 1, categoryId: fee.id },
+        ),
+      ),
+    ).toBe('insufficient_balance');
+    expect(repos.listTxns()).toHaveLength(0);
+  });
+  it('điều chỉnh số dư tạo bản ghi Adjustment có lý do', () => {
+    const { ledger, repos, bank } = seed();
+    expect(ledger.adjustBalance(bank.id, 9 * M, 'đối soát sao kê')).not.toBeNull();
+    expect(ledger.balances().get(bank.id)).toBe(9 * M);
+    expect(repos.listTxns()[0]).toMatchObject({
+      type: 'adjustment',
+      deltaMinor: -M,
+      reason: 'đối soát sao kê',
+    });
+    expect(ledger.adjustBalance(bank.id, 9 * M, 'x')).toBeNull();
+  });
+  it('trả nợ: gốc giảm tiền và nợ, lãi là chi phí; về 0 thì Settled (LIA-BR-010..012)', () => {
+    const { ledger, repos, bank } = seed();
+    const interestCat = ledger.createCategory({ name: 'Lãi vay', type: 'expense' });
+    const now = '2026-12-04T00:00:00.000Z';
+    repos.insertLiability({
+      id: 'l1',
+      userId: 'u1',
+      name: 'Vay xe',
+      type: 'loan',
+      outstandingMinor: 4 * M,
+      currency: 'VND',
+      status: 'active',
+      version: 1,
+      createdAt: now,
+      updatedAt: now,
+    });
+    const l = ledger.repayDebt('l1', bank.id, M, {
+      amountMinor: 50_000,
+      categoryId: interestCat.id,
+    });
+    expect(l).toMatchObject({ outstandingMinor: 3 * M, status: 'active' });
+    expect(ledger.balances().get(bank.id)).toBe(10 * M - M - 50_000);
+    expect(ledger.repayDebt('l1', bank.id, 3 * M).status).toBe('settled');
+    expect(code(() => ledger.repayDebt('l1', bank.id, 1))).toBe('invalid_input');
+  });
+});
+
+describe('phân quyền dữ liệu theo người dùng (GBR-002)', () => {
+  it('người khác không đọc hay sửa được dữ liệu của mình', () => {
+    const { db, ledger, bank, food } = seed();
+    const t = ledger.createTxn({
+      type: 'expense',
+      accountId: bank.id,
+      categoryId: food.id,
+      amountMinor: M,
+      date: '2026-12-03',
+    });
+    const other = new Repos(db, 'u2');
+    expect(other.listAccounts()).toEqual([]);
+    expect(other.listTxns()).toEqual([]);
+    expect(other.getTxn(t.id)).toBeUndefined();
+    expect(code(() => other.updateTxn({ ...t, version: 2 }, 1))).toBe('version_conflict');
+  });
+  it('danh mục mặc định không xóa trực tiếp; danh mục cá nhân lưu trữ được (CAT-BR-006/008)', () => {
+    const { repos, food } = seed();
+    const now = '2026-12-04T00:00:00.000Z';
+    repos.insertCategory({
+      id: 'd1',
+      userId: null,
+      name: 'Chưa phân loại',
+      type: 'expense',
+      isDefault: true,
+      archived: false,
+      version: 1,
+      createdAt: now,
+      updatedAt: now,
+    });
+    expect(code(() => repos.archiveCategory('d1', now))).toBe('permission_denied');
+    repos.archiveCategory(food.id, now);
+    expect(repos.listCategories().find((c) => c.id === food.id)?.archived).toBe(true);
+  });
+});
+
+describe('định kỳ qua dịch vụ', () => {
+  const rule = (over: Partial<RecurringRule>): RecurringRule => ({
+    id: 'r1',
+    userId: 'u1',
+    name: 'Tiền nhà',
+    kind: 'expense',
+    amountMinor: 2 * M,
+    categoryId: '',
+    accountId: '',
+    frequency: 'month',
+    interval: 1,
+    startDate: '2026-11-04',
+    mode: 'auto',
+    status: 'active',
+    processedThrough: null,
+    ...over,
+  });
+  it('tự ghi các lần đến hạn, chạy lại không trùng (REC-BR-003/004)', () => {
+    const { recurring, repos, ledger, bank, food } = seed();
+    recurring.saveRule(rule({ accountId: bank.id, categoryId: food.id }));
+    const r1 = recurring.run();
+    expect(r1.recorded).toHaveLength(2);
+    expect(recurring.run().recorded).toHaveLength(0);
+    expect(ledger.balances().get(bank.id)).toBe(6 * M);
+    expect(repos.listOccurrences().map((o) => o.status)).toEqual([
+      'auto_recorded',
+      'auto_recorded',
+    ]);
+    expect(repos.listTxns()[0]?.recurringRuleId).toBe('r1');
+  });
+  it('chế độ hỏi: xác nhận với số tiền khác, rồi bỏ qua lần còn lại (REC-BR-010)', () => {
+    const { recurring, repos, ledger, bank, food } = seed();
+    recurring.saveRule(rule({ mode: 'ask', accountId: bank.id, categoryId: food.id }));
+    recurring.run();
+    recurring.confirm('r1', '2026-11-04', 1_500_000);
+    recurring.skip('r1', '2026-12-04');
+    expect(ledger.balances().get(bank.id)).toBe(10 * M - 1_500_000);
+    expect(repos.listOccurrences().map((o) => o.status)).toEqual(['recorded', 'skipped']);
+  });
+  it('lần tự ghi lỗi do vượt số dư được giữ chờ xử lý (REC-BR-008)', () => {
+    const { recurring, repos, bank, food } = seed();
+    recurring.saveRule(
+      rule({
+        amountMinor: 20 * M,
+        accountId: bank.id,
+        categoryId: food.id,
+        startDate: '2026-12-04',
+      }),
+    );
+    recurring.run();
+    expect(repos.listOccurrences()[0]).toMatchObject({
+      status: 'pending',
+      failure: 'insufficient_balance',
+    });
+  });
+});
+
+describe('đăng ký / đăng nhập', () => {
+  const mk = () => {
+    const db = memoryDriver();
+    migrate(db);
+    return new AuthService(db, cfg, pbkdf2Hasher(cfg.passwordHashIterations), newId, () =>
+      clock().now().toISOString(),
+    );
+  };
+  it('đăng ký, đăng nhập, sai mật khẩu và email lạ cùng một lỗi', async () => {
+    const a = mk();
+    const id = await a.register('Sang@Example.com', 'matkhau123');
+    expect(await a.login('sang@example.com', 'matkhau123')).toBe(id);
+    await expect(a.login('sang@example.com', 'sai')).rejects.toMatchObject({
+      code: 'permission_denied',
+    });
+    await expect(a.login('khac@example.com', 'matkhau123')).rejects.toMatchObject({
+      code: 'permission_denied',
+    });
+  });
+  it('mật khẩu yếu và email trùng bị từ chối; không lưu mật khẩu dạng rõ', async () => {
+    const db = memoryDriver();
+    migrate(db);
+    const a = new AuthService(db, cfg, pbkdf2Hasher(1000), newId, () => '2026-12-04T00:00:00Z');
+    await expect(a.register('a@b.vn', 'abc')).rejects.toBeInstanceOf(DomainError);
+    await expect(a.register('a@b.vn', 'chuhoamatkhau')).rejects.toBeInstanceOf(DomainError);
+    await a.register('a@b.vn', 'matkhau123');
+    await expect(a.register('A@b.vn', 'matkhau123')).rejects.toBeInstanceOf(DomainError);
+    const row = db.all<{ password_hash: string }>('SELECT password_hash FROM users')[0];
+    expect(row?.password_hash.startsWith('pbkdf2$')).toBe(true);
+    expect(row?.password_hash).not.toContain('matkhau123');
+  });
+  it('đổi mật khẩu cần mật khẩu hiện tại; sinh trắc theo cờ cấu hình', async () => {
+    const a = mk();
+    const id = await a.register('a@b.vn', 'matkhau123');
+    await expect(a.changePassword(id, 'sai', 'matkhaumoi1')).rejects.toBeInstanceOf(DomainError);
+    await a.changePassword(id, 'matkhau123', 'matkhaumoi1');
+    expect(await a.login('a@b.vn', 'matkhaumoi1')).toBe(id);
+    expect(await a.unlockWithBiometric(async () => true)).toBe(true);
+    expect(await a.unlockWithBiometric(async () => false)).toBe(false);
+  });
+});
+
+describe('sửa Transfer (TXN-EC-008/010)', () => {
+  it('đổi số tiền cập nhật cả hai phía; đổi nguồn hoàn nguyên nguồn cũ', () => {
+    const { ledger, bank, cash } = seed();
+    const x = ledger.createAccount({
+      name: 'MoMo',
+      kind: 'ewallet',
+      currency: 'VND',
+      openingMinor: 0,
+    });
+    const t = ledger.createTxn({
+      type: 'transfer',
+      fromAccountId: bank.id,
+      toAccountId: cash.id,
+      amountMinor: 3 * M,
+      date: '2026-12-03',
+    });
+    const e = ledger.editTxn(t.id, { amountMinor: 4 * M }, t.version);
+    expect([ledger.balances().get(bank.id), ledger.balances().get(cash.id)]).toEqual([
+      6 * M,
+      9 * M,
+    ]);
+    ledger.editTxn(t.id, { fromAccountId: cash.id, toAccountId: x.id }, e.version);
+    expect([
+      ledger.balances().get(bank.id),
+      ledger.balances().get(cash.id),
+      ledger.balances().get(x.id),
+    ]).toEqual([10 * M, 1 * M, 4 * M]);
+  });
+});

@@ -1,0 +1,115 @@
+/**
+ * Mục đích: Trang chủ — tổng số dư, thu/chi/ròng tháng này, danh sách tài khoản; ẩn/hiện số dư.
+ * Quy tắc: DASH-BR-001..010 (số liệu dùng công thức chung), CUR-BR-007 (ghi chú tỷ giá).
+ * Phụ thuộc: useData, buildHome, ui.
+ */
+import { t } from '@pfm/i18n';
+import { useRouter } from 'expo-router';
+import { Eye, EyeOff } from 'lucide-react-native';
+import React, { useMemo, useState } from 'react';
+import { View } from 'react-native';
+import { buildHome } from '@/logic/homeVm';
+import { formatMoney, localToday } from '@/logic/format';
+import { readyOrEmpty } from '@/logic/screenState';
+import { Card, IconButton, MoneyText, Screen, StateView, T } from '@/components/ui';
+import { useData, useRuntime } from '@/runtime/AppRuntime';
+import { useTheme } from '@/theme';
+
+export default function HomeScreen() {
+  const { cfg } = useRuntime();
+  const { state, reload } = useData();
+  const th = useTheme();
+  const router = useRouter();
+  const [hide, setHide] = useState(false);
+  const shown = useMemo(
+    () =>
+      state.kind === 'ready'
+        ? readyOrEmpty(state.data, state.data.accounts.filter((a) => !a.archived).length === 0)
+        : state,
+    [state],
+  );
+  const m = (v: number, cur = cfg.baseCurrency) => formatMoney(v, cur, cfg, hide);
+  return (
+    <Screen>
+      <StateView
+        state={shown}
+        onRetry={reload}
+        empty={{
+          title: t('home.empty.title'),
+          body: t('home.empty.body'),
+          action: { label: t('account.new'), onPress: () => router.push('/accounts/new') },
+        }}
+      >
+        {(d) => {
+          const h = buildHome(
+            d.accounts,
+            d.txns,
+            d.assets,
+            d.liabilities,
+            d.rates,
+            localToday(new Date()),
+            cfg,
+          );
+          return (
+            <>
+              <Card>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                  }}
+                >
+                  <T v="label" color="inkSecondary">
+                    {t('home.total_balance')}
+                  </T>
+                  <IconButton
+                    label={hide ? t('home.show_balance') : t('home.hide_balance')}
+                    onPress={() => setHide(!hide)}
+                  >
+                    {hide ? (
+                      <EyeOff color={th.c.inkSecondary} size={20} />
+                    ) : (
+                      <Eye color={th.c.inkSecondary} size={20} />
+                    )}
+                  </IconButton>
+                </View>
+                <MoneyText v="amountLg" text={m(h.totalBalanceMinor)} />
+                {h.notes.length > 0 && (
+                  <T v="caption" color="inkTertiary">
+                    {t('home.fx_note')}
+                  </T>
+                )}
+              </Card>
+              <Card style={{ gap: th.s.ssm }}>
+                <T v="cardTitle">{t('home.this_month')}</T>
+                <Row label={t('home.income')} text={m(h.incomeMinor)} kind="income" />
+                <Row label={t('home.expense')} text={m(h.expenseMinor)} kind="expense" />
+                <Row label={t('home.net')} text={m(h.netMinor)} />
+              </Card>
+              <T v="sectionTitle">{t('home.accounts')}</T>
+              {h.accounts.map(({ account, balanceMinor }) => (
+                <Card
+                  key={account.id}
+                  style={{ flexDirection: 'row', justifyContent: 'space-between', minHeight: 44 }}
+                >
+                  <T>{account.name}</T>
+                  <MoneyText text={m(balanceMinor, account.currency)} />
+                </Card>
+              ))}
+            </>
+          );
+        }}
+      </StateView>
+    </Screen>
+  );
+}
+
+function Row({ label, text, kind }: { label: string; text: string; kind?: 'income' | 'expense' }) {
+  return (
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+      <T color="inkSecondary">{label}</T>
+      <MoneyText text={text} kind={kind} />
+    </View>
+  );
+}

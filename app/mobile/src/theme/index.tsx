@@ -1,0 +1,26 @@
+/**
+ * Mục đích: cung cấp màu, khoảng cách, bo góc, chữ từ design token (sáng/tối theo hệ thống).
+ * Quy tắc liên quan: 4.8 UX/UI, design system "PFM Mobile" (Stripe-inspired), chế độ tối.
+ * Phụ thuộc: ./tokens.generated (sinh từ ds/tokens.json).
+ */
+import { useColorScheme, type TextStyle } from 'react-native';
+import { colors, radius, spacing, typeScale } from './tokens.generated';
+
+export type Palette = Record<keyof (typeof colors)['light'], string>;
+export type TypeName = keyof typeof typeScale;
+
+/** Vùng chạm tối thiểu (pt). */
+export const MIN_TOUCH = 44;
+
+export function useTheme() {
+  const scheme = useColorScheme();
+  const dark = scheme === 'dark';
+  const c = (dark ? colors.dark : colors.light) as Palette;
+  /** Kiểu chữ theo token; số tiền dùng chữ số cùng độ rộng (tabular). */
+  const text = (name: TypeName, color: keyof Palette = 'ink'): TextStyle => ({
+    ...(typeScale[name] as unknown as TextStyle),
+    color: c[color],
+    ...(name.startsWith('amount') ? { fontVariant: ['tabular-nums'] } : {}),
+  });
+  return { c, dark, s: spacing, r: radius, text };
+}

@@ -1,0 +1,37 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@pfm/config": [
+        "../config/src/index.ts"
+      ],
+      "@pfm/domain": [
+        "../domain/src/index.ts"
+      ],
+      "@pfm/data": [
+        "../data/src/index.ts"
+      ],
+      "@pfm/i18n": [
+        "../i18n/src/index.ts"
+      ],
+      "@/*": [
+        "src/*"
+      ]
+    },
+    "module": "esnext",
+    "moduleResolution": "bundler"
+  },
+  "include": [
+    "app",
+    "src",
+    "test",
+    "scripts",
+    "*.d.ts",
+    ".expo/types/**/*.ts",
+    "expo-env.d.ts"
+  ]
+}

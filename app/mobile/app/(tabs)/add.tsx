@@ -1,0 +1,97 @@
+/**
+ * Mục đích: Thêm giao dịch (chi, thu, chuyển + phí). Kiểm tra bằng validateTxnForm, lưu qua LedgerService.
+ * Quy tắc: TXN-BR-002..014, chống ghi trùng bằng idempotencyKey sinh một lần mỗi lần mở biểu mẫu.
+ * Phụ thuộc: useData, logic/txnForm, ui.
+ */
+import { t, hasKey, type MessageKey } from '@pfm/i18n';
+import { uuidv7 } from '@pfm/domain';
+import { useRouter } from 'expo-router';
+import * as Crypto from 'expo-crypto';
+import React, { useState } from 'react';
+import { Alert } from 'react-native';
+import { domainErrorKey } from '@/logic/authErrors';
+import { localToday } from '@/logic/format';
+import { validateTxnForm, type FormErrors, type TxnFormState, type TxnKind } from '@/logic/txnForm';
+import { Button, Choice, Field, Screen, StateView, T } from '@/components/ui';
+import { useData, useRuntime } from '@/runtime/AppRuntime';
+
+const fresh = (): TxnFormState => ({
+  kind: 'expense', amountText: '', date: localToday(new Date()), note: '', feeText: '',
+  idempotencyKey: uuidv7(Date.now(), (n) => Crypto.getRandomBytes(n)),
+});
+
+export default function AddTxn() {
+  const { cfg, ledger, bump } = useRuntime();
+  const { state, reload } = useData();
+  const router = useRouter();
+  const [f, setF] = useState<TxnFormState>(fresh);
+  const [errors, setErrors] = useState<FormErrors>({});
+  const [newCat, setNewCat] = useState('');
+  const [fail, setFail] = useState<MessageKey>();
+  const set = (p: Partial<TxnFormState>) => setF((x) => ({ ...x, ...p }));
+
+  const save = (feeCat?: string) => {
+    if (state.kind !== 'ready' || !ledger) return;
+    const d = state.data;
+    try {
+      let categoryId = f.categoryId;
+      // Chưa có danh mục (D-10: không tạo sẵn): tạo theo tên người dùng nhập.
+      if (f.kind !== 'transfer' && !categoryId && newCat.trim()) categoryId = ledger.createCategory({ name: newCat, type: f.kind }).id;
+      const r = validateTxnForm({ ...f, categoryId }, d.accounts.filter((a) => !a.archived), cfg, feeCat);
+      setErrors(r.ok ? {} : r.errors);
+      if (!r.ok) return;
+      ledger.createTxn(r.input as never, r.fee);
+      bump();
+      setF(fresh());
+      setNewCat('');
+      setFail(undefined);
+      Alert.alert(t('txn.saved'));
+      router.push('/(tabs)/activity');
+    } catch (e) {
+      setFail(domainErrorKey(e, hasKey));
+    }
+  };
+
+  return (
+    <Screen>
+      <T v="pageTitle" accessibilityRole="header">{t('txn.add')}</T>
+      <StateView state={state} onRetry={reload}>
+        {(d) => {
+          const accounts = d.accounts.filter((a) => !a.archived);
+          const cats = d.categories.filter((c) => !c.archived && c.type === f.kind);
+          const feeCat = d.categories.find((c) => !c.archived && c.type === 'expense')?.id;
+          const accOpts = accounts.map((a) => ({ value: a.id, label: a.name }));
+          return (
+            <>
+              <Choice<TxnKind> value={f.kind} onChange={(kind) => set({ kind, categoryId: undefined })} options={[
+                { value: 'expense', label: t('txn.type.expense') }, { value: 'income', label: t('txn.type.income') }, { value: 'transfer', label: t('txn.type.transfer') },
+              ]} />
+              <Field label={t('txn.amount')} value={f.amountText} onChangeText={(v) => set({ amountText: v })} keyboardType="decimal-pad" error={errors.amount} />
+              <T v="label">{f.kind === 'transfer' ? t('txn.from') : t('txn.account')}</T>
+              <Choice value={f.accountId} onChange={(accountId) => set({ accountId })} options={accOpts} label={t('txn.pick_account')} />
+              {errors.account && <T v="secondary" color="error">{t(errors.account)}</T>}
+              {f.kind === 'transfer' ? (
+                <>
+                  <T v="label">{t('txn.to')}</T>
+                  <Choice value={f.toAccountId} onChange={(toAccountId) => set({ toAccountId })} options={accOpts} />
+                  {errors.toAccount && <T v="secondary" color="error">{t(errors.toAccount)}</T>}
+                  <Field label={`${t('txn.fee')} (${t('common.optional')})`} value={f.feeText} onChangeText={(v) => set({ feeText: v })} keyboardType="decimal-pad" error={errors.fee} />
+                </>
+              ) : (
+                <>
+                  <T v="label">{t('txn.category')}</T>
+                  {cats.length > 0 && <Choice value={f.categoryId} onChange={(categoryId) => set({ categoryId })} options={cats.map((c) => ({ value: c.id, label: c.name }))} label={t('txn.pick_category')} />}
+                  <Field label={t('txn.new_category')} value={newCat} onChangeText={(v) => { setNewCat(v); if (v) set({ categoryId: undefined }); }} error={errors.category} />
+                </>
+              )}
+              <Field label={t('txn.date')} value={f.date} onChangeText={(v) => set({ date: v })} help="YYYY-MM-DD" />
+              <Field label={`${t('txn.note')} (${t('common.optional')})`} value={f.note} onChangeText={(v) => set({ note: v })} />
+              {fail && <T v="secondary" color="error" accessibilityLiveRegion="polite">{t(fail)}</T>}
+              <Button label={t('common.save')} onPress={() => save(feeCat)} />
+            </>
+          );
+        }}
+      </StateView>
+    </Screen>
+  );
+}

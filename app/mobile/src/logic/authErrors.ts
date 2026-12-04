@@ -1,0 +1,24 @@
+/**
+ * Mục đích: ánh xạ lỗi đăng nhập/đăng ký của domain sang khóa chuỗi i18n.
+ * Quy tắc liên quan: 4.9 (không lộ email tồn tại), D-11 (chính sách mật khẩu).
+ * Phụ thuộc: @pfm/domain, @pfm/i18n.
+ */
+import { DomainError } from '@pfm/domain';
+import type { MessageKey } from '@pfm/i18n';
+
+/** Lỗi bất kỳ → khóa chuỗi hiển thị; lỗi lạ → lỗi chung. */
+export function authErrorKey(e: unknown): MessageKey {
+  if (e instanceof DomainError) {
+    if (e.message.includes('weak_password')) return 'auth.error.weak';
+    if (e.message.includes('email_taken')) return 'auth.error.taken';
+    if (e.message.includes('email')) return 'auth.error.email';
+    return 'auth.error.invalid';
+  }
+  return 'state.error.title';
+}
+
+/** Lỗi domain khi lưu giao dịch → khóa chuỗi (mã lỗi trùng `error.<code>`); thiếu khóa → lỗi chung. */
+export function domainErrorKey(e: unknown, has: (k: string) => boolean): MessageKey {
+  if (e instanceof DomainError && has(`error.${e.code}`)) return `error.${e.code}` as MessageKey;
+  return 'state.error.title';
+}

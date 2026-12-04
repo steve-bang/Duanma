@@ -1,0 +1,5 @@
+node_modules
+dist
+mobile
+*.md
+package-lock.json

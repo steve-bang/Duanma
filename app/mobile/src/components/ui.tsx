@@ -1,0 +1,344 @@
+/**
+ * Mục đích: bộ thành phần giao diện dùng chung (chữ, nút, ô nhập, thẻ, trạng thái màn hình, số tiền).
+ * Quy tắc liên quan: vùng chạm >= 44pt, chữ co giãn theo cỡ chữ hệ thống, nhãn truy cập cho nút chỉ có icon, FAM-BR-009.
+ * Phụ thuộc: ../theme, @pfm/i18n, react-native, lucide-react-native.
+ */
+import { t, type MessageKey } from '@pfm/i18n';
+import { AlertCircle, Lock, WifiOff } from 'lucide-react-native';
+import React from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+  type StyleProp,
+  type TextInputProps,
+  type ViewStyle,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import type { ScreenState } from '@/logic/screenState';
+import { MIN_TOUCH, useTheme, type Palette, type TypeName } from '@/theme';
+
+/** Chữ theo token; cho phép co giãn theo cỡ chữ hệ thống (mặc định của RN). */
+export function T({
+  v = 'body',
+  color = 'ink',
+  children,
+  style,
+  ...rest
+}: React.ComponentProps<typeof Text> & { v?: TypeName; color?: keyof Palette }) {
+  const th = useTheme();
+  return (
+    <Text {...rest} style={[th.text(v, color), style]}>
+      {children}
+    </Text>
+  );
+}
+
+/** Màn hình có vùng an toàn, cuộn được; `scroll=false` cho màn tự quản lý danh sách. */
+export function Screen({
+  children,
+  scroll = true,
+  padded = true,
+}: {
+  children: React.ReactNode;
+  scroll?: boolean;
+  padded?: boolean;
+}) {
+  const th = useTheme();
+  const pad = padded ? { paddingHorizontal: th.s.s20 } : {};
+  return (
+    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: th.c.canvas }}>
+      {scroll ? (
+        <ScrollView
+          contentContainerStyle={[{ paddingVertical: th.s.smd, gap: th.s.smd }, pad]}
+          keyboardShouldPersistTaps="handled"
+        >
+          {children}
+        </ScrollView>
+      ) : (
+        <View style={[{ flex: 1 }, pad]}>{children}</View>
+      )}
+    </SafeAreaView>
+  );
+}
+
+export function Card({
+  children,
+  style,
+}: {
+  children: React.ReactNode;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const th = useTheme();
+  // Card không dùng bóng: dùng viền (design system).
+  return (
+    <View
+      style={[
+        {
+          backgroundColor: th.c.surface,
+          borderRadius: th.r.md,
+          borderWidth: 1,
+          borderColor: th.c.hairline,
+          padding: th.s.smd,
+        },
+        style,
+      ]}
+    >
+      {children}
+    </View>
+  );
+}
+
+type BtnKind = 'primary' | 'secondary' | 'danger';
+export function Button({
+  label,
+  onPress,
+  kind = 'primary',
+  disabled,
+  loading,
+  accessibilityHint,
+}: {
+  label: string;
+  onPress: () => void;
+  kind?: BtnKind;
+  disabled?: boolean;
+  loading?: boolean;
+  accessibilityHint?: string;
+}) {
+  const th = useTheme();
+  const bg = kind === 'primary' ? th.c.primary : 'transparent';
+  const fg: keyof Palette =
+    kind === 'primary' ? 'onPrimary' : kind === 'danger' ? 'error' : 'primary';
+  const off = disabled || loading;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={accessibilityHint}
+      accessibilityState={{ disabled: !!off, busy: !!loading }}
+      disabled={off}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        minHeight: 48,
+        borderRadius: th.r.sm,
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingHorizontal: th.s.smd,
+        backgroundColor: pressed && kind === 'primary' ? th.c.primaryHover : bg,
+        borderWidth: kind === 'primary' ? 0 : 1,
+        borderColor: kind === 'danger' ? th.c.error : th.c.borderControl,
+        opacity: off ? 0.4 : 1,
+      })}
+    >
+      {loading ? (
+        <ActivityIndicator color={th.c[fg]} />
+      ) : (
+        <T v="button" color={fg}>
+          {label}
+        </T>
+      )}
+    </Pressable>
+  );
+}
+
+/** Nút chỉ có icon: bắt buộc có nhãn truy cập và vùng chạm >= 44pt. */
+export function IconButton({
+  label,
+  onPress,
+  children,
+}: {
+  label: string;
+  onPress: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      hitSlop={8}
+      style={{
+        minWidth: MIN_TOUCH,
+        minHeight: MIN_TOUCH,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      {children}
+    </Pressable>
+  );
+}
+
+export function Field({
+  label,
+  error,
+  help,
+  ...input
+}: TextInputProps & { label: string; error?: MessageKey | string; help?: string }) {
+  const th = useTheme();
+  const msg = error ? (error.includes('.') ? t(error as MessageKey) : error) : undefined;
+  return (
+    <View style={{ gap: th.s.ssm }}>
+      <T v="label">{label}</T>
+      <TextInput
+        {...input}
+        accessibilityLabel={label}
+        placeholderTextColor={th.c.inkTertiary}
+        style={{
+          minHeight: 48,
+          borderRadius: th.r.sm,
+          borderWidth: 1,
+          borderColor: msg ? th.c.error : th.c.borderControl,
+          backgroundColor: th.c.surface,
+          color: th.c.ink,
+          paddingHorizontal: th.s.s12,
+          fontSize: 16,
+        }}
+      />
+      {msg ? (
+        <T v="secondary" color="error" accessibilityLiveRegion="polite">
+          {msg}
+        </T>
+      ) : help ? (
+        <T v="secondary" color="inkTertiary">
+          {help}
+        </T>
+      ) : null}
+    </View>
+  );
+}
+
+/** Chọn một trong nhiều (phân đoạn / chip), mỗi mục >= 44pt. */
+export function Choice<V extends string>({
+  options,
+  value,
+  onChange,
+  label,
+}: {
+  options: { value: V; label: string; disabled?: boolean }[];
+  value?: V;
+  onChange: (v: V) => void;
+  label?: string;
+}) {
+  const th = useTheme();
+  return (
+    <View
+      accessibilityRole="radiogroup"
+      accessibilityLabel={label}
+      style={{ flexDirection: 'row', flexWrap: 'wrap', gap: th.s.ssm }}
+    >
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: on, disabled: o.disabled }}
+            disabled={o.disabled}
+            onPress={() => onChange(o.value)}
+            style={{
+              minHeight: MIN_TOUCH,
+              paddingHorizontal: th.s.smd,
+              borderRadius: th.r.pill,
+              justifyContent: 'center',
+              backgroundColor: on ? th.c.primaryTint : th.c.surface,
+              borderWidth: 1,
+              borderColor: on ? th.c.primary : th.c.borderControl,
+              opacity: o.disabled ? 0.4 : 1,
+            }}
+          >
+            <T v="secondary" color={on ? 'primary' : 'ink'}>
+              {o.label}
+            </T>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Số tiền: màu theo loại, kèm dấu để không chỉ dựa vào màu. */
+export function MoneyText({
+  text,
+  kind = 'neutral',
+  v = 'body',
+}: {
+  text: string;
+  kind?: 'income' | 'expense' | 'transfer' | 'neutral';
+  v?: TypeName;
+}) {
+  const color: keyof Palette = kind === 'neutral' ? 'ink' : kind;
+  return (
+    <T v={v} color={color}>
+      {text}
+    </T>
+  );
+}
+
+/** Hiển thị mọi trạng thái màn hình trừ `ready` (do màn gọi tự vẽ). */
+export function StateView<D>({
+  state,
+  onRetry,
+  empty,
+  children,
+}: {
+  state: ScreenState<D>;
+  onRetry?: () => void;
+  empty?: { title: string; body: string; action?: { label: string; onPress: () => void } };
+  children: (data: D) => React.ReactNode;
+}) {
+  const th = useTheme();
+  if (state.kind === 'ready') return <>{children(state.data)}</>;
+  const box = (icon: React.ReactNode, title: string, body: string, action?: React.ReactNode) => (
+    <View
+      style={{ alignItems: 'center', gap: th.s.s12, paddingVertical: th.s.sxl }}
+      accessibilityRole="summary"
+    >
+      {icon}
+      <T v="sectionTitle" style={{ textAlign: 'center' }}>
+        {title}
+      </T>
+      <T v="secondary" color="inkSecondary" style={{ textAlign: 'center' }}>
+        {body}
+      </T>
+      {action}
+    </View>
+  );
+  if (state.kind === 'loading')
+    return (
+      <View style={{ padding: th.s.sxl }} accessibilityLabel={t('common.loading')}>
+        <ActivityIndicator color={th.c.primary} />
+      </View>
+    );
+  if (state.kind === 'empty')
+    return box(
+      null,
+      empty?.title ?? '',
+      empty?.body ?? '',
+      empty?.action ? (
+        <Button label={empty.action.label} onPress={empty.action.onPress} />
+      ) : undefined,
+    );
+  if (state.kind === 'offline')
+    return box(
+      <WifiOff color={th.c.warning} size={32} />,
+      t('state.offline.title'),
+      t('state.offline.body'),
+      onRetry && <Button kind="secondary" label={t('common.retry')} onPress={onRetry} />,
+    );
+  if (state.kind === 'forbidden')
+    return box(
+      <Lock color={th.c.inkTertiary} size={32} />,
+      t('state.forbidden.title'),
+      t('state.forbidden.body'),
+    );
+  return box(
+    <AlertCircle color={th.c.error} size={32} />,
+    t('state.error.title'),
+    t('state.error.body'),
+    onRetry && <Button kind="secondary" label={t('common.retry')} onPress={onRetry} />,
+  );
+}

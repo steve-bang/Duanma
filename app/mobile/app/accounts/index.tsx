@@ -1,0 +1,43 @@
+/** Mục đích: danh sách tài khoản, lưu trữ/bỏ lưu trữ (không xóa cứng, lịch sử giữ nguyên). Quy tắc: ACC-BR-008..010. */
+import { t } from '@pfm/i18n';
+import { useRouter } from 'expo-router';
+import React from 'react';
+import { View } from 'react-native';
+import { formatMoney } from '@/logic/format';
+import { allBalances } from '@pfm/domain';
+import { readyOrEmpty } from '@/logic/screenState';
+import { Button, Card, Screen, StateView, T } from '@/components/ui';
+import { useData, useRuntime } from '@/runtime/AppRuntime';
+
+export default function Accounts() {
+  const router = useRouter();
+  const { cfg, ledger, bump } = useRuntime();
+  const { state, reload } = useData();
+  const shown = state.kind === 'ready' ? readyOrEmpty(state.data, state.data.accounts.length === 0) : state;
+  return (
+    <Screen>
+      <T v="pageTitle" accessibilityRole="header">{t('account.list')}</T>
+      <Button label={t('account.new')} onPress={() => router.push('/accounts/new')} />
+      <StateView state={shown} onRetry={reload} empty={{ title: t('home.empty.title'), body: t('home.empty.body') }}>
+        {(d) => {
+          const bal = allBalances(d.accounts, d.txns);
+          return (
+            <>
+              {d.accounts.map((a) => (
+                <Card key={a.id} style={{ gap: 8, opacity: a.archived ? 0.6 : 1 }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <T>{a.name}</T>
+                    <T>{formatMoney(bal.get(a.id) ?? 0, a.currency, cfg)}</T>
+                  </View>
+                  {a.archived && <T v="caption" color="inkTertiary">{t('account.archived')}</T>}
+                  <Button kind="secondary" label={a.archived ? t('common.restore') : t('common.archive')} onPress={() => { ledger?.setAccountArchived(a.id, !a.archived); bump(); }} />
+                </Card>
+              ))}
+            </>
+          );
+        }}
+      </StateView>
+      <Button kind="secondary" label={t('common.back')} onPress={() => router.back()} />
+    </Screen>
+  );
+}
