@@ -18,6 +18,11 @@ export interface LedgerCtx {
   balances?: Map<ID, number>;
   /** Các giao dịch hiện có (để tính giới hạn hoàn tiền). */
   existing?: Txn[];
+  /**
+   * Mã tài khoản/danh mục đã lưu trữ nhưng vẫn được giữ nguyên trên giao dịch đang sửa hoặc khôi phục:
+   * lưu trữ chỉ chặn việc CHỌN chúng cho giao dịch mới, không chặn sửa mô tả/số tiền của giao dịch cũ.
+   */
+  keepArchived?: Set<ID>;
 }
 
 /** Ảnh hưởng của một giao dịch lên số dư một tài khoản (đơn vị nhỏ nhất, có dấu). */
@@ -59,7 +64,7 @@ export function allBalances(accounts: Account[], txns: Txn[]): Map<ID, number> {
 function usableAccount(id: ID, ctx: LedgerCtx): Account {
   const a = ctx.accounts.get(id);
   if (!a || a.deletedAt) throw new DomainError('account_missing');
-  if (a.archived) throw new DomainError('account_archived');
+  if (a.archived && !ctx.keepArchived?.has(id)) throw new DomainError('account_archived');
   return a;
 }
 
@@ -92,7 +97,8 @@ export function validateNewTxn(t: Txn, ctx: LedgerCtx): void {
       const a = usableAccount(t.accountId, ctx);
       const c = ctx.categories.get(t.categoryId);
       if (!c) throw new DomainError('category_missing');
-      if (c.type !== t.type || c.archived) throw new DomainError('category_mismatch');
+      if (c.type !== t.type) throw new DomainError('category_mismatch');
+      if (c.archived && !ctx.keepArchived?.has(c.id)) throw new DomainError('category_archived');
       if (t.type === 'expense') checkOutflow(a, t.amountMinor, ctx);
       return;
     }

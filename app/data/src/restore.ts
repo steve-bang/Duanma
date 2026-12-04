@@ -183,6 +183,33 @@ export function restoreUserData(
 
     // Danh mục mặc định dùng chung (userId null) đã có sẵn trên máy: chỉ khôi phục danh mục riêng của người dùng.
     const catRows = list(data, 'categories').filter((r) => r.userId !== null);
+    // Máy mới: danh mục mặc định vừa được tạo sẵn (id khác) sẽ trùng tên với danh mục trong bản sao lưu. Danh mục mặc định chưa
+    // được dùng ở đâu thì xóa mềm để không bị hai bản; đã được dùng thì giữ nguyên (người dùng tự lưu trữ).
+    if (!dryRun) {
+      const key = (type: string, name: string) => `${type}|${name.trim().toLowerCase()}`;
+      const inBackup = new Set(catRows.map((r) => str(r.id)));
+      const names = new Set(catRows.map((r) => key(str(r.type), str(r.name))));
+      const used = (id: string) =>
+        db.all('SELECT 1 FROM transactions WHERE category_id=? AND user_id=? LIMIT 1', [id, userId])
+          .length > 0 ||
+        db.all('SELECT 1 FROM recurring_rules WHERE category_id=? AND user_id=? LIMIT 1', [
+          id,
+          userId,
+        ]).length > 0 ||
+        db.all('SELECT 1 FROM budgets WHERE user_id=? AND scope_json LIKE ? LIMIT 1', [
+          userId,
+          `%${id}%`,
+        ]).length > 0;
+      for (const c of repos.listCategories())
+        if (
+          c.isDefault &&
+          c.userId === userId &&
+          !inBackup.has(c.id) &&
+          names.has(key(c.type, c.name)) &&
+          !used(c.id)
+        )
+          repos.softDeleteCategory(c.id, nowIso);
+    }
     const catIds = take(
       'categories',
       catRows,
@@ -193,7 +220,7 @@ export function restoreUserData(
         userId,
         name: str(r.name),
         type: str(r.type) as Category['type'],
-        isDefault: false,
+        isDefault: r.isDefault === true,
         archived: r.archived === true,
         ...audit(r),
       }),

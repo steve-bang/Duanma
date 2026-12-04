@@ -105,6 +105,8 @@ export interface AppConfig {
   };
   /** Số mật khẩu gần nhất không được dùng lại khi đặt/đổi mật khẩu (AUTH-BR-004). */
   passwordHistoryCount: number;
+  /** Độ dài tối đa của tên tài khoản/danh mục (ký tự). */
+  nameMaxLength: number;
   plans: Record<PlanId, PlanLimits>;
   /** Bảng quyền theo vai trò (FAM-BR-003). */
   rolePermissions: Record<FamilyRole, FamilyAction[]>;
@@ -158,6 +160,7 @@ export const defaultConfig: AppConfig = {
   login: { maxFailedAttempts: 5, lockMinutes: 15 },
   security: { autoLockSeconds: 60 },
   passwordHistoryCount: 3,
+  nameMaxLength: 40,
   ui: { fontWaitMs: 2500 },
   recurring: { autoCatchUpMax: 31 },
   txn: {

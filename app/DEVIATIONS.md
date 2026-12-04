@@ -155,3 +155,14 @@ Ghi lại mọi chỗ lệch tài liệu BA/thiết kế hoặc phải chọn kh
 - **Tên tài khoản không trùng** (không phân biệt hoa thường) với tài khoản chưa lưu trữ, khi tạo, đổi tên và bỏ lưu trữ.
 - **Không có tài khoản hoạt động**: màn Thêm giao dịch nay hướng dẫn thêm tài khoản thay vì hiện biểu mẫu không dùng được.
 - Chuỗi i18n mới `pending: true`.
+
+## D-68 — Rà soát Danh mục
+- **Sửa giao dịch cũ khi danh mục/tài khoản đã lưu trữ** (lỗi nghiêm trọng): trước đây sửa mô tả/số tiền, khôi phục (kể cả "Hoàn tác" sau khi xóa) một giao dịch có danh mục hoặc tài khoản đã lưu trữ bị từ chối với thông báo sai. Nay lưu trữ chỉ chặn việc CHỌN danh mục/tài khoản đó cho giao dịch mới hoặc khi đổi sang nó (`LedgerCtx.keepArchived` gồm các mã vốn có của giao dịch đang sửa/khôi phục).
+- **Mã lỗi mới `category_archived`** tách khỏi `category_mismatch` (trước đây báo "danh mục không phù hợp loại" dù thật ra là đã lưu trữ), `name_too_long`.
+- **Danh mục mặc định**: ẩn/hiện được (trước đây không làm gì được nên danh sách chọn luôn đầy các mục không dùng); vẫn không đổi tên (CAT-BR-006). Là điều chỉnh CAT-BR-006: chỉ cấm đổi tên, cho phép lưu trữ.
+- **Lưu trữ danh mục** có hộp xác nhận nêu số định kỳ đang chạy (sẽ không ghi được) và số ngân sách đang tính danh mục (giữ nguyên, D-63) — `categoryImpact`.
+- **Khôi phục sao lưu vào máy mới**: danh mục mặc định mới nạp (id khác) trùng tên với danh mục trong bản sao lưu → nay danh mục mặc định chưa được dùng (giao dịch/định kỳ/ngân sách) và trùng loại+tên với bản sao lưu được xóa mềm; đã được dùng thì giữ nguyên. Danh mục khôi phục giữ cờ `isDefault` của bản sao lưu (trước đây luôn thành không mặc định).
+- **Tên tài khoản/danh mục** tối đa `nameMaxLength` (40) ký tự, cấu hình được; ô nhập giới hạn theo cấu hình.
+- Giao diện: nút "Hủy sửa", đổi loại thu/chi thì thoát chế độ sửa.
+- **Ghi nhận, không làm**: chưa có "gộp danh mục" (chuyển giao dịch từ danh mục A sang B) — cần quyết định sản phẩm; ghi vào roadmap P1.
+- Chuỗi i18n mới `pending: true`.

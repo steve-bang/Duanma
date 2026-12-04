@@ -43,7 +43,7 @@ export default function NewAccount() {
       <T v="pageTitle" accessibilityRole="header">
         {t('account.new')}
       </T>
-      <Field label={t('account.name')} value={name} onChangeText={setName} />
+      <Field label={t('account.name')} value={name} onChangeText={setName} maxLength={cfg.nameMaxLength} />
       <T v="label">{t('account.kind')}</T>
       <Choice
         value={kind}

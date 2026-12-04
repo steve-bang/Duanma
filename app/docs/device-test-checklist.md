@@ -79,6 +79,13 @@ Chạy trên **ít nhất một iPhone và một Android thật** (thêm máy c�
 - [ ] Thẻ tín dụng: bật "Cho phép số dư âm", tạo với -5.000.000 → số dư đúng, có khoản điều chỉnh trong Hoạt động; điều chỉnh về -2.000.000 được.
 - [ ] Tạo hai tài khoản cùng tên: báo "Tên này đã được dùng". Lưu trữ hết tài khoản rồi mở Thêm giao dịch: có nút Thêm tài khoản.
 
+## Danh mục (D-68)
+- [ ] Lưu trữ một danh mục đã có giao dịch rồi sửa mô tả/số tiền giao dịch cũ: lưu được; xóa rồi Hoàn tác cũng được.
+- [ ] Lưu trữ danh mục đang có định kỳ/ngân sách: hộp xác nhận nêu số lượng.
+- [ ] Danh mục mặc định có nút Lưu trữ/Khôi phục, không có nút Sửa; danh sách chọn ở Thêm giao dịch ẩn mục đã lưu trữ.
+- [ ] Máy mới: đăng ký, khôi phục sao lưu → danh mục không bị nhân đôi.
+- [ ] Nhập tên danh mục/tài khoản dài hơn 40 ký tự: ô nhập chặn ở 40.
+
 ## Hiệu năng và độ bền
 - [ ] Dữ liệu lớn (ví dụ 10.000 giao dịch): mở Hoạt động, Báo cáo, "Tải thêm" còn mượt.
 - [ ] Tắt mạng/chế độ máy bay: ứng dụng vẫn dùng bình thường (trừ gửi mã).

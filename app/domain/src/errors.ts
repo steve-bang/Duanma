@@ -11,6 +11,8 @@ export type ErrorCode =
   | 'account_archived'
   | 'account_missing'
   | 'category_mismatch'
+  | 'category_archived'
+  | 'name_too_long'
   | 'category_missing'
   | 'transfer_same_account'
   | 'currency_mismatch'

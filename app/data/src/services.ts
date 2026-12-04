@@ -65,11 +65,27 @@ export class LedgerService {
     return this.clock.now().toISOString();
   }
 
-  /** Dựng ngữ cảnh kiểm tra; `exclude` loại một giao dịch khi đang sửa/khôi phục chính nó. */
-  private ctx(exclude?: ID): LedgerCtx {
+  /** Tên không rỗng và không quá `nameMaxLength` ký tự. */
+  private assertName(name: string): string {
+    const n = name.trim();
+    if (!n) throw new DomainError('invalid_input', 'name');
+    if (n.length > this.cfg.nameMaxLength) throw new DomainError('name_too_long');
+    return n;
+  }
+
+  /** Dựng ngữ cảnh kiểm tra; `exclude` loại một giao dịch khi đang sửa/khôi phục chính nó (và cho phép tài khoản/danh mục đã lưu trữ của nó). */
+  private ctx(exclude?: ID, keep?: Txn): LedgerCtx {
     const accounts = this.repos.listAccounts();
     const txns = this.repos.listTxns().filter((t) => t.id !== exclude);
+    const keepArchived = new Set<ID>();
+    if (keep) {
+      for (const k of ['accountId', 'fromAccountId', 'toAccountId', 'categoryId'] as const) {
+        const v = (keep as unknown as Record<string, unknown>)[k];
+        if (typeof v === 'string') keepArchived.add(v);
+      }
+    }
     return {
+      keepArchived,
       accounts: new Map(accounts.map((a) => [a.id, a])),
       categories: new Map(this.repos.listCategories().map((c) => [c.id, c])),
       cfg: this.cfg,
@@ -100,7 +116,7 @@ export class LedgerService {
       openingReason?: string;
     },
   ): Account {
-    if (!input.name.trim()) throw new DomainError('invalid_input', 'name');
+    this.assertName(input.name);
     if (!Number.isInteger(input.openingMinor)) throw new DomainError('amount_negative');
     if (input.openingMinor < 0 && !input.allowNegative) throw new DomainError('amount_negative');
     this.assertUniqueAccountName(input.name);
@@ -186,6 +202,19 @@ export class LedgerService {
       );
   }
 
+  /**
+   * Hệ quả của việc lưu trữ danh mục, để giao diện cảnh báo: số quy tắc định kỳ đang chạy và số ngân sách dùng danh mục này.
+   * Lưu trữ không xóa gì; định kỳ dùng danh mục đã lưu trữ sẽ không ghi được (`category_archived`).
+   */
+  categoryImpact(id: ID): { activeRules: number; budgets: number } {
+    return {
+      activeRules: this.repos
+        .listRules()
+        .filter((r) => r.categoryId === id && r.status === 'active').length,
+      budgets: this.repos.listBudgets().filter((b) => JSON.stringify(b.scope).includes(id)).length,
+    };
+  }
+
   /** Tên danh mục không trùng (không phân biệt hoa thường) trong cùng loại, chỉ xét danh mục chưa lưu trữ. */
   private assertUniqueCategoryName(name: string, type: Category['type'], exceptId?: ID): void {
     const n = name.trim().toLowerCase();
@@ -207,9 +236,9 @@ export class LedgerService {
   editCategory(id: ID, patch: { name?: string; archived?: boolean }): void {
     const c = this.repos.listCategories().find((x) => x.id === id);
     if (!c) throw new DomainError('invalid_input', 'category');
-    if (c.isDefault) throw new DomainError('permission_denied');
-    const name = patch.name === undefined ? undefined : patch.name.trim();
-    if (name !== undefined && !name) throw new DomainError('invalid_input', 'name');
+    // Danh mục mặc định không đổi tên (CAT-BR-006) nhưng ẩn/hiện được (D-68).
+    if (c.isDefault && patch.name !== undefined) throw new DomainError('permission_denied');
+    const name = patch.name === undefined ? undefined : this.assertName(patch.name);
     const willBeActive = patch.archived === undefined ? !c.archived : !patch.archived;
     if (willBeActive) this.assertUniqueCategoryName(name ?? c.name, c.type, c.id);
     this.repos.updateCategory(id, { name, archived: patch.archived }, this.nowIso());
@@ -222,8 +251,7 @@ export class LedgerService {
   ): Account {
     const a = this.repos.listAccounts().find((x) => x.id === id);
     if (!a) throw new DomainError('account_missing');
-    const name = (patch.name ?? a.name).trim();
-    if (!name) throw new DomainError('invalid_input', 'name');
+    const name = this.assertName(patch.name ?? a.name);
     if (!a.archived) this.assertUniqueAccountName(name, id);
     // Số dư ban đầu chỉ sửa được khi chưa có giao dịch nào; sau đó dùng điều chỉnh số dư (có lý do, truy vết được).
     const openingMinor = patch.openingMinor ?? a.openingMinor;
@@ -271,7 +299,7 @@ export class LedgerService {
   }
 
   createCategory(input: Pick<Category, 'name' | 'type'>): Category {
-    if (!input.name.trim()) throw new DomainError('invalid_input', 'name');
+    this.assertName(input.name);
     this.assertUniqueCategoryName(input.name, input.type);
     const now = this.nowIso();
     const c: Category = {
@@ -343,7 +371,7 @@ export class LedgerService {
       const next = applyEdit(cur, patch as never, expectedVersion, this.nowIso()) as Txn;
       next.updatedBy = this.repos.userId;
       // Bỏ qua kiểm tra ngày tương lai khi chỉ sửa chữ mô tả để không chặn giao dịch lịch sử.
-      validateNewTxn(next, this.ctx(id));
+      validateNewTxn(next, this.ctx(id, cur));
       this.repos.updateTxn(next, expectedVersion);
       // Phí chuyển tiền đi cùng ngày với giao dịch chuyển.
       if (next.type === 'transfer' && next.date !== cur.date) {
@@ -475,7 +503,7 @@ export class LedgerService {
         version: cur.version + 1,
         updatedAt: this.nowIso(),
       } as Txn;
-      validateNewTxn(restored, this.ctx(id));
+      validateNewTxn(restored, this.ctx(id, cur));
       this.repos.updateTxn(restored, cur.version);
       // Khôi phục khoản chi: chỉ khôi phục các khoản hoàn tiền bị xóa CÙNG lúc (không đụng khoản hoàn người dùng đã tự xóa trước đó).
       if (restored.type === 'expense')
@@ -490,7 +518,7 @@ export class LedgerService {
             version: rf.version + 1,
             updatedAt: this.nowIso(),
           } as Txn;
-          validateNewTxn(back, this.ctx(rf.id));
+          validateNewTxn(back, this.ctx(rf.id, rf));
           this.repos.updateTxn(back, rf.version);
         }
       if (restored.type === 'transfer' || restored.type === 'debt_repayment') {
@@ -504,7 +532,7 @@ export class LedgerService {
             version: fee.version + 1,
             updatedAt: this.nowIso(),
           } as Txn;
-          validateNewTxn(back, this.ctx(fee.id));
+          validateNewTxn(back, this.ctx(fee.id, fee));
           this.repos.updateTxn(back, fee.version);
         }
       }

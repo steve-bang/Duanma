@@ -158,9 +158,17 @@ export class Repos {
       }));
   }
   /** Đổi tên và/hoặc lưu trữ-khôi phục danh mục của người dùng; danh mục mặc định không đổi trực tiếp (CAT-BR-006). */
+  /** Xóa mềm một danh mục mặc định chưa dùng (chỉ dùng khi khôi phục sao lưu để tránh trùng tên). */
+  softDeleteCategory(id: string, nowIso: string): void {
+    this.db.run(
+      'UPDATE categories SET deleted_at=?,updated_at=?,version=version+1 WHERE id=? AND user_id=? AND deleted_at IS NULL',
+      [nowIso, nowIso, id, this.userId],
+    );
+  }
+
   updateCategory(id: string, patch: { name?: string; archived?: boolean }, nowIso: string): void {
     const r = this.db.run(
-      'UPDATE categories SET name=COALESCE(?,name),archived=COALESCE(?,archived),version=version+1,updated_at=? WHERE id=? AND user_id=? AND is_default=0 AND deleted_at IS NULL',
+      'UPDATE categories SET name=COALESCE(?,name),archived=COALESCE(?,archived),version=version+1,updated_at=? WHERE id=? AND user_id=? AND deleted_at IS NULL',
       [
         patch.name ?? null,
         patch.archived === undefined ? null : patch.archived ? 1 : 0,

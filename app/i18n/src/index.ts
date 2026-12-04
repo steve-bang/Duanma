@@ -21,6 +21,21 @@ const vi = {
   'error.currency_mismatch': { text: 'Hai tài khoản phải cùng loại tiền tệ', pending: false },
   'error.category_missing': { text: 'Vui lòng chọn danh mục', pending: false },
   'error.account_missing': { text: 'Không tìm thấy tài khoản', pending: false },
+  'error.category_archived': {
+    text: 'Danh mục đã lưu trữ, hãy bỏ lưu trữ hoặc chọn danh mục khác',
+    pending: true,
+  },
+  'error.name_too_long': { text: 'Tên quá dài', pending: true },
+  'category.archive.confirm': { text: 'Lưu trữ danh mục này?', pending: true },
+  'category.archive.rules': {
+    text: '{n} giao dịch định kỳ đang dùng danh mục này sẽ không ghi được cho đến khi bạn bỏ lưu trữ hoặc đổi danh mục.',
+    pending: true,
+  },
+  'category.archive.budgets': {
+    text: '{n} ngân sách đang tính cả danh mục này (vẫn giữ nguyên, chỉ không chọn thêm được ở giao dịch mới).',
+    pending: true,
+  },
+  'category.cancel_edit': { text: 'Hủy sửa', pending: true },
   'error.category_mismatch': { text: 'Danh mục không phù hợp với loại giao dịch', pending: false },
   'error.transfer_same_account': { text: 'Tài khoản nguồn và đích phải khác nhau', pending: false },
   'error.insufficient_balance': { text: 'Số dư không đủ', pending: false },

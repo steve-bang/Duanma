@@ -49,7 +49,7 @@ export default function EditAccount() {
           };
           return (
             <>
-              <Field label={t('account.name')} value={name ?? a.name} onChangeText={setName} />
+              <Field label={t('account.name')} value={name ?? a.name} onChangeText={setName} maxLength={cfg.nameMaxLength} />
               {ledger?.accountHasTxns(a.id) ? (
                 <T v="secondary" color="inkSecondary">
                   {t('account.opening.locked')}

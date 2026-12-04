@@ -63,7 +63,7 @@ describe('danh mục', () => {
           date: '2026-12-01',
         }),
       ),
-    ).toBe('category_mismatch');
+    ).toBe('category_archived');
   });
 });
 

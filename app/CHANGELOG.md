@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed / Changed (Danh mục, D-68)
+- Sửa/khôi phục giao dịch cũ không còn bị chặn khi danh mục hoặc tài khoản của nó đã lưu trữ; thông báo "danh mục đã lưu trữ" đúng nghĩa.
+- Danh mục mặc định ẩn/hiện được; xác nhận khi lưu trữ danh mục đang dùng ở định kỳ/ngân sách; khôi phục sao lưu không còn nhân đôi danh mục mặc định; giới hạn độ dài tên.
+
 ### Fixed / Changed (Quản lý tài khoản, D-67)
 - Lưu trữ tài khoản có hộp xác nhận nêu số dư còn lại, định kỳ đang dùng, chia sẻ gia đình; lưu trữ tự dừng chia sẻ gia đình.
 - Sửa số dư ban đầu khi chưa có giao dịch; tài khoản cho phép âm (thẻ tín dụng) nhập/điều chỉnh số dư âm; chặn tên tài khoản trùng; màn Thêm giao dịch hướng dẫn khi chưa có tài khoản.
