@@ -1,0 +1,45 @@
+# Roadmap và backlog
+
+Nguồn: DEVIATIONS, CHANGELOG, các hạng mục "chưa làm" trong quá trình phát triển. Ưu tiên là **đề xuất**, anh chốt.
+
+## Đã xong (đến 04/12/2026)
+Xác thực đầy đủ (khóa tạm, lịch sử mật khẩu, quên mật khẩu), Onboarding, giao dịch (6 loại), tài khoản, danh mục, ngân sách, mục tiêu, tài sản/nợ, định kỳ, dự báo, ngoại tệ, gia đình chỉ đọc, báo cáo (bộ lọc, biểu đồ, xuất CSV/PDF), khôi phục sao lưu, gửi mã cấu hình được, điều hướng theo design.
+
+## P0 — Trước khi phát hành
+| Việc | Ghi chú |
+|---|---|
+| Dựng dịch vụ email/OTP và đặt `EXPO_PUBLIC_RESET_DELIVERY_URL` | [api-reset-code.md](api-reset-code.md), [release-runbook.md](release-runbook.md) |
+| Kiểm thử trên máy thật | [device-test-checklist.md](device-test-checklist.md) |
+| Chốt định danh app, tài khoản cửa hàng, tài sản cửa hàng | Thay `vn.example.pfm` |
+| Chính sách quyền riêng tư, điều khoản (luật sư duyệt) | [legal/](legal/) |
+| Duyệt chuỗi i18n mới (`pending: true`) | D-08 |
+| Duyệt các số em tự chọn | Khóa 5 lần/15 phút, lịch sử 3 mật khẩu, xuất Free 3 lần/tháng (D-55, D-56) |
+| Chốt `premiumMock` | Có thanh toán thật hay mô tả rõ ở cửa hàng |
+
+## P1 — Ngay sau phát hành
+| Việc | Ghi chú |
+|---|---|
+| Crash/analytics có đồng ý của người dùng | Cập nhật [data-policy.md](data-policy.md) |
+| Sao lưu đầy đủ hơn | Bản xuất thêm ngân sách/mục tiêu/quy tắc/danh mục đã xóa mềm (D-60) |
+| Mã hóa tệp sao lưu bằng mật khẩu; cân nhắc mã hóa CSDL | [security.md](security.md) R2, R5 |
+| Nhắc sao lưu định kỳ | Tránh mất dữ liệu khi mất máy |
+| Bộ chọn ngày dạng lịch | D-16 |
+| Trang lịch sử đóng góp mục tiêu, sửa/xóa lịch sử định giá và dư nợ đầy đủ | D-42, D-43 |
+| Biểu đồ đường/chạm xem giá trị | D-44 |
+| Remote config để đổi cấu hình không cần build lại | Cờ `premiumMock`, URL OTP |
+
+## P2 — Cần backend
+| Việc | Ghi chú |
+|---|---|
+| Backend + PostgreSQL, đồng bộ nhiều thiết bị | ADR-01; thay `SqlDriver` |
+| Xác thực/OTP do server sở hữu | [security.md](security.md) R1 |
+| Thanh toán và gói Premium thật | Tắt `premiumMock` |
+| Gia đình: ghi giao dịch vào tài khoản chung, ngân sách/mục tiêu chung | D-41 |
+| Chính sách xóa vĩnh viễn theo thời hạn | [data-policy.md](data-policy.md) P1 |
+| Phân trang truy vấn ở tầng dữ liệu | D-45 |
+
+## P3 — Giai đoạn 3 (Smart Finance)
+Chưa bắt đầu và **chỉ làm khi anh yêu cầu** (canvas Phase 3).
+
+## Tồn đọng kỹ thuật
+Màn dán tệp lớn đọc hết vào bộ nhớ (D-60); nhật ký thay đổi chưa phủ mọi thực thể (D-13); mục "Chưa làm" trong DEVIATIONS D-14 cần rà lại.

@@ -101,3 +101,4 @@ Mỗi file một dòng: mục đích, hàm/thành phần chính, phụ thuộc.
 
 - data/src/restore.ts — khôi phục sao lưu (parseBackup, restoreUserData); data/src/resetDelivery.ts — kênh gửi mã (createResetSender)
 - mobile/app/restore.tsx — màn Khôi phục; logic/restoreVm.ts; logic/resetDelivery.ts (chọn kênh theo môi trường)
+- README.md, docs/*.md, docs/legal/*.md — bộ tài liệu dự án (xem bảng ở README)

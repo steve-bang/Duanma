@@ -1,0 +1,54 @@
+# Checklist kiểm thử trên máy thật
+
+Chạy trên **ít nhất một iPhone và một Android thật** (thêm máy cấu hình thấp nếu có). Test tự động chỉ phủ logic, không phủ các mục này. Ghi kết quả: ✓ / ✗ + ghi chú.
+
+## Cài đặt và khởi động
+- [ ] Cài mới: mở app → Onboarding đủ 6 bước, có "Bỏ qua" ở bước tùy chọn.
+- [ ] Nâng cấp từ bản trước với dữ liệu thật: dữ liệu còn nguyên, migration chạy.
+- [ ] Khởi động nguội: không nhấp nháy sai font quá lâu; quá 2,5 giây thì dùng font hệ thống.
+
+## Font và giao diện
+- [ ] Android: chữ Inter đúng độ đậm 400/500/600/700, không bị in đậm giả.
+- [ ] iOS và Android: sáng/tối/theo hệ thống; chữ lớn theo cỡ chữ hệ thống không vỡ bố cục.
+- [ ] Thanh tab 5 mục đúng; nút nổi (+) không che nội dung cuối danh sách; vùng an toàn (tai thỏ, thanh điều hướng).
+- [ ] Máy màn hình nhỏ: các màn dài cuộn được, nút không bị cắt.
+
+## Bàn phím và biểu mẫu
+- [ ] Quên mật khẩu: bàn phím không che ô nhập/nút; số lần thử, đếm ngược cập nhật mỗi giây.
+- [ ] Ô nhập mã một lần: gợi ý mã từ SMS/email hoạt động (nếu có).
+- [ ] Nhập số tiền, ngày DD/MM/YYYY; dán nội dung dài vào ô khôi phục.
+
+## Xác thực
+- [ ] Đăng ký → đăng nhập → khóa sau 5 lần sai (đúng 15 phút) → đặt lại mật khẩu gỡ khóa.
+- [ ] Face ID/vân tay: bật, mở khóa, hủy, thất bại, đổi sinh trắc trong hệ thống.
+- [ ] Quên mật khẩu bản **production**: nhận email thật, màn **không** hiện mã.
+- [ ] Bản dev/preview: mã hiện đúng như thiết kế demo.
+
+## Quyền riêng tư
+- [ ] Ẩn số dư: nút mắt và Cài đặt; lưu sau khi mở lại app.
+- [ ] Chuyển app: lớp che hiện trong màn hình đa nhiệm; iOS: lớp che có thoáng hiện khi hộp thoại Face ID mở (D-38).
+
+## Dữ liệu
+- [ ] Xuất dữ liệu JSON qua bảng chia sẻ (lưu vào Tệp/Drive/gửi mail).
+- [ ] **Khôi phục:** chọn tệp bằng picker trên iOS và Android (Tệp, Drive); tệp lớn (hàng nghìn giao dịch) không treo; xem trước đúng số; khôi phục lại lần hai không nhân đôi; tệp sai/hỏng báo lỗi đúng.
+- [ ] Máy mới: cài app, đăng ký, khôi phục từ tệp xuất ở máy cũ.
+
+## Báo cáo
+- [ ] Xuất CSV: mở được bằng Excel/Google Sheets, tiếng Việt không lỗi dấu, số khớp màn hình.
+- [ ] Xuất PDF: tạo và chia sẻ được; bố cục đọc được; nhiều trang.
+- [ ] Hạn mức xuất gói Free (3 lần/tháng) chặn đúng và đặt lại sang tháng mới.
+- [ ] Bộ lọc kỳ/tài khoản, chuyển biểu đồ/bảng, xem giao dịch theo danh mục, biểu đồ 6 tháng.
+
+## Hoạt động chính
+- [ ] Thêm/sửa/xóa/khôi phục giao dịch; chuyển khoản; điều chỉnh số dư; hoàn tiền.
+- [ ] Giao dịch định kỳ chạy khi mở app sau nhiều ngày; ngân sách cảnh báo 80%/100%.
+- [ ] Ngoại tệ và tỷ giá; trả nợ.
+- [ ] Gia đình: mời, chấp nhận, chia sẻ chỉ đọc (cần hai tài khoản/hai máy).
+
+## Hiệu năng và độ bền
+- [ ] Dữ liệu lớn (ví dụ 10.000 giao dịch): mở Hoạt động, Báo cáo, "Tải thêm" còn mượt.
+- [ ] Tắt mạng/chế độ máy bay: ứng dụng vẫn dùng bình thường (trừ gửi mã).
+- [ ] Xoay màn hình khóa dọc; chạy nền rồi quay lại; hết bộ nhớ không mất dữ liệu đã lưu.
+
+## Trợ năng
+- [ ] VoiceOver/TalkBack đọc đúng nhãn nút, trường, số tiền; vùng chạm >= 44pt; độ tương phản đủ ở cả sáng/tối.

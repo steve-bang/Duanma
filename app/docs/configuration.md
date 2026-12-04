@@ -1,0 +1,84 @@
+# Cấu hình và cờ tính năng
+
+Nguồn: `config/src/index.ts` (`defaultConfig`). Ghi đè một phần bằng `resolveConfig(overrides)` (ở `AppRuntime`); sau này nạp từ remote config. Nguyên tắc: đổi giá trị ở đây, không sửa logic.
+
+## Tiền tệ và giới hạn
+| Khóa | Mặc định | Ý nghĩa |
+|---|---|---|
+| `baseCurrency` | `VND` | Tiền tệ gốc |
+| `currencies` | VND(0), USD(2), EUR(2) | Tiền tệ hỗ trợ: mã, số chữ số thập phân, ký hiệu |
+| `maxAmountMinor` | 999.999.999.999.999 | Giới hạn số tiền một giao dịch/số dư |
+| `fxStaleAfterDays` | 7 | Tỷ giá cũ hơn số ngày này bị coi là lỗi thời |
+
+## Ngân sách, mục tiêu, dự báo
+| Khóa | Mặc định | Ý nghĩa |
+|---|---|---|
+| `budgetWarnThresholds` | 0,8 và 1 | Ngưỡng cảnh báo ngân sách |
+| `goalMilestonesPct` | 25/50/75/100 | Mốc phần trăm mặc định của mục tiêu |
+| `goalRateMonths` | 3 | Số tháng ước tính tốc độ đóng góp |
+| `forecastHorizonDays` | 30/60/90 | Tầm nhìn dự báo; phần tử đầu là mặc định |
+| `forecastMinHistoryDays` | 30 | Số ngày dữ liệu tối thiểu để dự báo từ chi tiêu trung bình |
+| `forecastHistoryWindowDays` | 90 | Cửa sổ tính chi tiêu trung bình |
+| `netWorthHistoryMonths` | 6 | Số tháng lịch sử Tài sản ròng |
+| `assetTypes`, `liabilityTypes` | xem mã | Loại hợp lệ; nhãn ở i18n `asset.type.*`, `liability.type.*` |
+| `defaultScheduleMonths` | 12 | Số kỳ mặc định của lịch trả nợ |
+
+## Hiển thị
+| Khóa | Mặc định | Ý nghĩa |
+|---|---|---|
+| `activityPageSize` | 50 | Số giao dịch mỗi lần ở Giao dịch trước khi "Tải thêm" |
+| `ui.fontWaitMs` | 2500 | Thời gian tối đa chờ font Inter rồi dùng font hệ thống |
+
+## Xác thực và mật khẩu
+| Khóa | Mặc định | Ý nghĩa |
+|---|---|---|
+| `passwordMinLength` | 8 | Độ dài tối thiểu (kèm chữ và số) |
+| `passwordHashIterations` | 100.000 trên thiết bị | Số vòng PBKDF2 |
+| `passwordHistoryCount` | 3 | Số mật khẩu gần nhất không được dùng lại |
+| `login.maxFailedAttempts` / `login.lockMinutes` | 5 / 15 | Khóa tạm khi đăng nhập sai |
+| `passwordReset.ttlMinutes` | 10 | Hiệu lực mã |
+| `passwordReset.maxAttempts` | 5 | Số lần nhập mã sai tối đa |
+| `passwordReset.codeLength` | 6 | Độ dài mã |
+| `passwordReset.resendSeconds` | 60 | Giây chờ gửi lại |
+| `passwordReset.delivery.mode` | `local` | `local` (hiện mã trên máy, chỉ dev) / `http` / `off` |
+| `passwordReset.delivery.url` | null | URL dịch vụ gửi mã (https) |
+| `passwordReset.delivery.timeoutMs` | 8000 | Thời gian chờ gọi dịch vụ |
+
+`delivery` được chọn tự động theo môi trường build (xem dưới).
+
+## Onboarding và danh mục mặc định
+| Khóa | Ý nghĩa |
+|---|---|
+| `onboarding.budgetSuggestionsMinor` | Các mức ngân sách tháng gợi ý (5/10/15 triệu) |
+| `onboarding.dailyRoundMinor` | Đơn vị làm tròn xuống của "mỗi ngày chi khoảng…" |
+| `defaultCategories.expense/income` | Mã danh mục mặc định (tên ở i18n `category.default.<mã>`) |
+| `defaultCategories.preselected` | Mã chọn sẵn ở ONB-03 |
+| `defaultCategories.required` | Mã luôn có ("Khác") |
+
+## Gói và quyền
+| Khóa | Ý nghĩa |
+|---|---|
+| `plans.free/premium.maxRecurringRules` | 5 / 50 quy tắc định kỳ |
+| `plans.*.maxFamilyMembers` | 3 / 6 thành viên |
+| `plans.*.maxExportsPerMonth` | 3 / không giới hạn lần xuất báo cáo mỗi tháng |
+| `inviteTtlDays` | Hiệu lực lời mời gia đình (7 ngày) |
+| `rolePermissions` | Quyền theo vai trò owner/member/viewer |
+
+## Cờ tính năng (`featureFlags`)
+| Cờ | Mặc định | Ý nghĩa |
+|---|---|---|
+| `premiumMock` | true | Coi như Premium (chưa nối thanh toán thật); tắt khi có thanh toán |
+| `biometricLogin` | true | Cho bật mở khóa bằng sinh trắc |
+| `privacyMask` | true | Che nội dung khi app rời tiền cảnh |
+| `reportExport` | true | Bật màn xuất báo cáo |
+
+## Biến môi trường lúc build (Expo)
+| Biến | Tác dụng |
+|---|---|
+| `EXPO_PUBLIC_RESET_DELIVERY_URL` | URL https dịch vụ gửi mã → chế độ `http` |
+| `EXPO_PUBLIC_ALLOW_LOCAL_RESET_CODE=1` | Cho phép hiện mã trên máy ở build không phải dev (bản thử nội bộ). **Không đặt ở production** |
+
+Quy tắc chọn: có URL hợp lệ → `http`; không URL và (bản dev hoặc cho phép local) → `local`; còn lại → `off`.
+
+## Trước khi phát hành, kiểm tra
+`premiumMock` (đặt false khi có thanh toán), `passwordReset.delivery` (production phải là `http`), `passwordHashIterations`.
