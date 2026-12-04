@@ -69,3 +69,19 @@ Ghi lại mọi chỗ lệch tài liệu BA/thiết kế hoặc phải chọn kh
 - D-46: Xóa mềm giao dịch trả nợ cộng lại phần gốc vào dư nợ (mở lại nếu đã tất toán) và ghi lịch sử loại `reversal` (không hoàn tác riêng được); khôi phục giao dịch trừ lại, bị chặn nếu vượt dư nợ hiện tại. Khoản chi lãi là giao dịch riêng, xóa riêng. Hộp xác nhận xóa có ghi chú cho giao dịch trả nợ.
 - D-47: Thêm `useActionError`/`ErrorNote`: mọi thao tác ghi từ giao diện (tỷ giá, mục tiêu, ngân sách, tài khoản, định kỳ, tài sản, khoản nợ, xóa/khôi phục giao dịch) bắt lỗi nghiệp vụ và hiện thông báo thay vì làm sập màn hình. Chuỗi mới đều `pending` (chờ duyệt).
 
+
+## Đợt H (theo Product Audit AUD-02/03/05/08)
+- D-48: Quên mật khẩu chạy cục bộ (AUTH-05/04/06): email → mã 6 số → mật khẩu mới. Mã hết hạn sau 10 phút, tối đa 5 lần nhập sai, chờ 60 giây mới gửi lại (cấu hình `passwordReset`). Mã lưu dạng băm, dùng một lần; email lạ nhận phản hồi giống nhau (không lộ tài khoản). **Chưa có email thật:** cờ `localResetCode` hiện mã ngay trên máy để thử. **Rủi ro:** ai cầm máy đang mở app đều đặt lại được mật khẩu; phải tắt cờ và nối dịch vụ gửi email/OTP khi phát hành. Chưa làm khóa tạm khi đăng nhập sai nhiều lần (AUTH-10).
+- D-49: Onboarding ONB-01..06 (giới thiệu 3 trang → tài khoản đầu → danh mục gợi ý → ngân sách đầu tùy chọn → giao dịch đầu tùy chọn → hoàn tất). Tiến độ lưu sau mỗi bước; người dùng cũ đã có tài khoản coi như đã xong. Danh mục bỏ chọn được lưu trữ, không xóa cứng. Mức ngân sách gợi ý (5/10/15 triệu) nằm trong cấu hình `onboarding.budgetSuggestionsMinor`. Chỉ cho tài khoản đầu dùng tiền tệ gốc; loại tài khoản gồm tiền mặt, ngân hàng, ví điện tử theo canvas.
+- D-50: Nạp font Inter (400/500/600/700) bằng expo-font, ánh xạ độ đậm từ token. Giao diện hiển thị font hệ thống trước rồi đổi sang Inter khi nạp xong (có thể thấy chữ đổi font ở lần mở đầu); lỗi nạp thì giữ font hệ thống.
+- D-51: Báo cáo có chọn kỳ Tháng/Quý/Năm, so sánh với kỳ trước cùng loại, và mục "Theo tài khoản" (thu, chi ròng, ròng của từng tài khoản theo tiền tệ riêng; chuyển tiền không tính). Chưa có khoảng ngày tùy chọn.
+- D-52: Đã duyệt toàn bộ 515 chuỗi giao diện ngày 04/12/2026 (AUD-09): cờ `pending` chuyển sang false. Chuỗi mới do AI viết vẫn phải đặt `pending: true` cho tới khi được duyệt.
+
+## Đợt I–L (xử lý rà soát design, 04/12/2026)
+- D-53: Danh mục mặc định chốt theo design (ONB-03/CAT-01): chi 11, thu 3, chọn sẵn 7, bắt buộc "Khác" (chi, thu); nằm trong cấu hình `defaultCategories`. Danh mục bỏ chọn được lưu trữ, không xóa cứng.
+- D-54: Onboarding có "Bỏ qua" ở mọi bước tùy chọn, ngân sách nhập tự do kèm "mỗi ngày chi khoảng…" (làm tròn theo `onboarding.dailyRoundMinor`), giao dịch đầu có chuyển Chi/Thu và chọn tài khoản.
+- D-55: Đăng nhập sai khóa tạm theo cấu hình `login` (mặc định 5 lần/15 phút; **giả định của em, anh duyệt lại số**). Quên mật khẩu có đếm ngược mã, quy tắc mật khẩu, đếm lần thử; không dùng lại 3 mật khẩu gần nhất (`passwordHistoryCount`). Migration v8. Đặt lại mật khẩu xóa khóa.
+- D-56: Báo cáo theo design: REP-05 (kỳ và bộ lọc, gồm khoảng ngày tùy chọn), chuyển biểu đồ/bảng, biểu đồ 6 tháng, xem giao dịch theo danh mục, xuất CSV/PDF. Bộ lọc dùng chung giữa các màn Báo cáo, Trang chủ không dùng. Mục "Theo tài khoản" giữ lại dưới dạng bộ lọc tài khoản. Xuất: gói Free tối đa 3 lần/tháng, Premium không giới hạn (`plans.*.maxExportsPerMonth`, **giả định**); lượt đếm lưu trên máy. PDF/CSV cần thử trên máy thật.
+- D-57: Thanh tab theo design: Tổng quan, Giao dịch, Ngân sách, Báo cáo, Cài đặt. Thêm giao dịch mở bằng nút nổi (+) ở Tổng quan và Giao dịch (màn `add` ẩn khỏi tab). Ngân sách chuyển thành tab.
+- D-58: Font: độ đậm chọn đúng biến thể Inter (`withInter`), bỏ fontWeight đi kèm để Android không in sai; Gate chờ font tối đa `ui.fontWaitMs` (2500ms) rồi dùng font hệ thống. Cần thử trên Android thật.
+

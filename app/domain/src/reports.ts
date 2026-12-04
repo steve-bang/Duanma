@@ -32,7 +32,7 @@ function currencyOf(t: Txn, ctx: ReportCtx): string | undefined {
 }
 
 /** Danh mục mà một giao dịch chi/hoàn tính vào (hoàn liên kết lấy danh mục của giao dịch gốc). */
-function categoryOf(t: Txn, all: Txn[]): ID | undefined {
+export function categoryOf(t: Txn, all: Txn[]): ID | undefined {
   if (t.type === 'expense') return t.categoryId;
   if (t.type === 'refund') {
     if (t.refundOfId) {
@@ -94,6 +94,28 @@ export function expenseByCategory(
   const out = new Map<ID, number>();
   for (const [k, v] of groups) out.set(k, sumInBase(v, ctx.rates, ctx.today, ctx.cfg).totalMinor);
   return out;
+}
+
+/**
+ * Các giao dịch chi và hoàn tiền thuộc một danh mục trong khoảng ngày (REP-06, mới nhất trước).
+ * Cùng quy tắc gán danh mục với `expenseByCategory`, nên tổng của danh sách khớp với số trên biểu đồ.
+ */
+export function categoryTxns(
+  txns: Txn[],
+  range: { start: ISODate; end: ISODate },
+  categoryId: ID,
+): Txn[] {
+  return txns
+    .filter(
+      (t) =>
+        !t.deletedAt &&
+        inRange(t.date, range.start, range.end) &&
+        (t.type === 'expense' || t.type === 'refund') &&
+        categoryOf(t, txns) === categoryId,
+    )
+    .sort((a, b) =>
+      a.date === b.date ? b.createdAt.localeCompare(a.createdAt) : b.date.localeCompare(a.date),
+    );
 }
 
 /** Thu và chi ròng theo tài khoản, giữ nguyên tiền tệ của từng tài khoản (REP-BR-006). */

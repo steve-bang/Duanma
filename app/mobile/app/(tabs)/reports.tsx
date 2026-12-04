@@ -1,91 +1,125 @@
 /**
- * Mục đích: Báo cáo theo tháng — thu/chi/ròng, so sánh với tháng trước, chi tiêu ròng theo danh mục.
- * Quy tắc: REP-BR-004/007 (hoàn tiền trừ vào chi), so sánh kỳ (không chia cho 0), GBR-013.
- * Phụ thuộc: logic/reportVm, ui.
+ * Mục đích: Báo cáo — tổng quan (REP-01): thu, chi, dòng tiền ròng, so sánh kỳ trước, top danh mục, số dư cuối kỳ và lối vào REP-02..07.
+ * Quy tắc: REP-BR-001/007/009 (hoàn tiền trừ vào chi; chuyển khoản không tính thu chi), REP-BR-012 (trống), so sánh kỳ không chia cho 0.
+ * Phụ thuộc: logic/periodReport, components/reportScreen, reportFilter, ui.
  */
-import { t } from '@pfm/i18n';
-import { ChevronLeft, ChevronRight } from 'lucide-react-native';
-import React, { useState } from 'react';
-import { View } from 'react-native';
-import { formatMoney, localToday } from '@/logic/format';
-import { buildReport, monthLabel, shiftMonth } from '@/logic/reportVm';
-import { Card, IconButton, MoneyText, Screen, StateView, T } from '@/components/ui';
-import { useData, useRuntime } from '@/runtime/AppRuntime';
-import { useTheme } from '@/theme';
+import { t, tf } from '@pfm/i18n';
+import { useRouter } from 'expo-router';
+import { ChevronRight } from 'lucide-react-native';
+import React from 'react';
+import { Pressable, View } from 'react-native';
+import { ReportScreen, type ReportCtx } from '@/components/reportScreen';
+import { Card, MoneyText, T } from '@/components/ui';
+import { buildFilteredReport } from '@/logic/periodReport';
+import { MIN_TOUCH, useTheme } from '@/theme';
+
+const TOP = 3;
 
 export default function Reports() {
-  const { cfg } = useRuntime();
-  const { state, reload } = useData();
+  const router = useRouter();
   const th = useTheme();
-  const today = localToday(new Date());
-  const thisMonth = today.slice(0, 7);
-  const [month, setMonth] = useState(thisMonth);
-  const m = (v: number) => formatMoney(v, cfg.baseCurrency, cfg);
+  const report = (c: ReportCtx) => buildFilteredReport(c.d.accounts, c.d.txns, c.d.rates, c.f, c.today, c.cfg);
+  const isEmpty = (c: ReportCtx) => {
+    const r = report(c);
+    return r.incomeMinor === 0 && r.expenseMinor === 0 && r.categories.length === 0;
+  };
   // Dấu và phần trăm đi kèm màu để không chỉ dựa vào màu.
-  const diff = (d: { delta: number; pct: number | null }) =>
+  const diff = (m: (v: number) => string, d: { delta: number; pct: number | null }) =>
     `${d.delta > 0 ? '+' : d.delta < 0 ? '−' : ''}${m(Math.abs(d.delta))}${d.pct === null ? '' : ` (${d.pct > 0 ? '+' : d.pct < 0 ? '−' : ''}${Math.abs(d.pct * 100).toFixed(0)}%)`}`;
-  const vm = state.kind === 'ready' ? buildReport(state.data.accounts, state.data.txns, state.data.rates, month, today, cfg) : null;
-  const shown = state.kind === 'ready' && vm && vm.categories.length === 0 && vm.incomeMinor === 0 ? ({ kind: 'empty' } as const) : state;
-  return (
-    <Screen>
-      <T v="pageTitle" accessibilityRole="header">{t('reports.title')}</T>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <IconButton label={t('reports.prev_month')} onPress={() => setMonth(shiftMonth(month, -1))}>
-          <ChevronLeft color={th.c.ink} size={24} />
-        </IconButton>
-        <T v="sectionTitle" accessibilityLiveRegion="polite">{`${t('reports.month')}: ${monthLabel(month)}`}</T>
-        <IconButton label={t('reports.next_month')} onPress={() => month < thisMonth && setMonth(shiftMonth(month, 1))}>
-          <ChevronRight color={month < thisMonth ? th.c.ink : th.c.inkTertiary} size={24} />
-        </IconButton>
-      </View>
-      <StateView state={shown} onRetry={reload} empty={{ title: t('reports.empty.title'), body: t('reports.empty.body') }}>
-        {(d) => {
-          const r = buildReport(d.accounts, d.txns, d.rates, month, today, cfg);
-          return (
-            <>
-              <Card style={{ gap: th.s.ssm }}>
-                <Row label={t('home.income')} text={m(r.incomeMinor)} kind="income" />
-                <Row label={t('home.expense')} text={m(r.expenseMinor)} kind="expense" />
-                <Row label={t('home.net')} text={m(r.netMinor)} />
-              </Card>
-              <Card style={{ gap: th.s.ssm }}>
-                <T v="cardTitle">{t('reports.vs_prev')}</T>
-                {r.prevHasData ? (
-                  <>
-                    <Row label={t('home.income')} text={diff(r.vsPrev.income)} />
-                    <Row label={t('home.expense')} text={diff(r.vsPrev.expense)} />
-                    <Row label={t('home.net')} text={diff(r.vsPrev.net)} />
-                  </>
-                ) : (
-                  <T v="secondary" color="inkTertiary">{t('reports.no_prev')}</T>
-                )}
-              </Card>
-              <T v="sectionTitle">{t('reports.by_category')}</T>
-              {r.categories.map((c) => (
-                <Card key={c.categoryId} style={{ gap: th.s.sxs }}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <T>{d.categories.find((x) => x.id === c.categoryId)?.name ?? t('txn.no_category')}</T>
-                    <MoneyText text={m(c.minor)} kind="expense" />
-                  </View>
-                  <View accessible accessibilityLabel={`${c.pct.toFixed(0)}%`} style={{ height: 6, borderRadius: 3, backgroundColor: th.c.hairline }}>
-                    <View style={{ width: `${Math.max(2, c.pct)}%`, height: 6, borderRadius: 3, backgroundColor: th.c.primary }} />
-                  </View>
-                  <T v="caption" color="inkTertiary">{`${c.pct.toFixed(0)}%`}</T>
-                </Card>
-              ))}
-            </>
-          );
-        }}
-      </StateView>
-    </Screen>
-  );
-}
-
-function Row({ label, text, kind }: { label: string; text: string; kind?: 'income' | 'expense' }) {
-  return (
+  const row = (label: string, text: string, kind?: 'income' | 'expense') => (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
       <T color="inkSecondary">{label}</T>
       <MoneyText text={text} kind={kind} />
     </View>
+  );
+  const link = (label: string, path: string) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={() => router.push(path as never)}
+      style={{ minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+    >
+      <T>{label}</T>
+      <ChevronRight color={th.c.inkSecondary} size={20} />
+    </Pressable>
+  );
+  return (
+    <ReportScreen title={t('reports.title')} empty={isEmpty}>
+      {(c) => {
+        const r = report(c);
+        const m = (v: number) => c.m(v, r.currency);
+        const kind = c.f.kind === 'custom' ? 'month' : c.f.kind;
+        return (
+          <>
+            <View style={{ flexDirection: 'row', gap: th.s.ssm }}>
+              <Card style={{ flex: 1 }}>
+                <T v="label" color="inkSecondary">{t('reports.income')}</T>
+                <MoneyText text={m(r.incomeMinor)} kind="income" v="cardTitle" />
+              </Card>
+              <Card style={{ flex: 1 }}>
+                <T v="label" color="inkSecondary">{t('reports.expense')}</T>
+                <MoneyText text={m(r.expenseMinor)} kind="expense" v="cardTitle" />
+              </Card>
+            </View>
+            <Card>
+              <T v="label" color="inkSecondary">{t('reports.net.full')}</T>
+              <MoneyText text={`${r.netMinor > 0 ? '+' : ''}${m(r.netMinor)}`} v="sectionTitle" />
+            </Card>
+
+            {c.f.kind !== 'custom' && (
+              <Card style={{ gap: th.s.ssm }}>
+                <T v="cardTitle">{t(`reports.vs_prev.${kind}` as never)}</T>
+                {r.prevHasData ? (
+                  <>
+                    {row(t('home.income'), diff(m, r.vsPrev.income))}
+                    {row(t('home.expense'), diff(m, r.vsPrev.expense))}
+                    {row(t('home.net'), diff(m, r.vsPrev.net))}
+                  </>
+                ) : (
+                  <T v="secondary" color="inkTertiary">{t(`reports.no_prev.${kind}` as never)}</T>
+                )}
+              </Card>
+            )}
+
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <T v="sectionTitle" accessibilityRole="header">{t('reports.by_category')}</T>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('reports.see_all')}
+                onPress={() => router.push('/reports/categories' as never)}
+                style={{ minHeight: MIN_TOUCH, justifyContent: 'center' }}
+              >
+                <T color="primary">{t('reports.see_all')}</T>
+              </Pressable>
+            </View>
+            {r.categories.slice(0, TOP).map((x) => (
+              <Pressable
+                key={x.categoryId}
+                accessibilityRole="button"
+                accessibilityLabel={`${c.d.categories.find((k) => k.id === x.categoryId)?.name ?? t('txn.no_category')}: ${m(x.minor)}`}
+                onPress={() => router.push({ pathname: '/reports/category/[id]', params: { id: x.categoryId } })}
+                style={{ minHeight: MIN_TOUCH, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}
+              >
+                <T>{c.d.categories.find((k) => k.id === x.categoryId)?.name ?? t('txn.no_category')}</T>
+                <MoneyText text={m(x.minor)} kind="expense" />
+              </Pressable>
+            ))}
+
+            <Card style={{ gap: th.s.sxs }}>
+              <T v="label" color="inkSecondary">{t('reports.balance.title')}</T>
+              <T v="secondary" color="inkSecondary">{tf('reports.balance.end', { n: r.accountCount })}</T>
+              <MoneyText text={m(r.endBalanceMinor)} v="sectionTitle" />
+            </Card>
+            <T v="secondary" color="inkTertiary">{t('reports.balance.note')}</T>
+
+            <Card>
+              {link(t('reports.link.trend'), '/reports/trend')}
+              {link(t('reports.link.cashflow'), '/reports/cashflow')}
+              {c.cfg.featureFlags.reportExport ? link(t('reports.export.cta'), '/reports/export') : null}
+            </Card>
+          </>
+        );
+      }}
+    </ReportScreen>
   );
 }

@@ -99,8 +99,8 @@ describe('tiện ích', () => {
     expect(a).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     expect(a < b).toBe(true);
   });
-  it('i18n: có chuỗi cho lỗi; mọi chuỗi AI viết đang chờ duyệt', () => {
+  it('i18n: có chuỗi cho lỗi; danh sách chuỗi chờ duyệt truy vấn được (đã duyệt hết ngày 04/12/2026)', () => {
     expect(t('error.amount_zero')).toBe('Số tiền phải lớn hơn 0');
-    expect(pendingKeys().length).toBeGreaterThan(0);
+    expect(Array.isArray(pendingKeys())).toBe(true); // chuỗi AI viết mới phải đặt pending: true cho tới khi được duyệt
   });
 });

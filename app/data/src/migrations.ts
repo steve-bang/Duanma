@@ -96,6 +96,39 @@ ALTER TABLE asset_valuations ADD COLUMN voided_at TEXT;
 ALTER TABLE liability_changes ADD COLUMN voided_at TEXT;
 `,
   },
+  {
+    version: 7,
+    sql: `
+CREATE TABLE password_resets (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id),
+  code_hash TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  used_at TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX idx_password_resets_user ON password_resets(user_id, created_at);
+`,
+  },
+  {
+    version: 8,
+    sql: `
+CREATE TABLE login_attempts (
+  email TEXT PRIMARY KEY,
+  failed INTEGER NOT NULL DEFAULT 0,
+  locked_until TEXT,
+  updated_at TEXT NOT NULL
+);
+CREATE TABLE password_history (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id),
+  password_hash TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX idx_password_history_user ON password_history(user_id, created_at);
+`,
+  },
 ];
 
 /** Áp dụng các migration còn thiếu theo thứ tự; an toàn khi chạy lại. */

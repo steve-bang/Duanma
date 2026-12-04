@@ -5,14 +5,14 @@
  */
 import { t } from '@pfm/i18n';
 import { useRouter } from 'expo-router';
-import { Eye, EyeOff } from 'lucide-react-native';
+import { Eye, EyeOff, Plus } from 'lucide-react-native';
 import React, { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 import { buildHome } from '@/logic/homeVm';
 import { buildPending } from '@/logic/recurringVm';
 import { formatMoney, localToday } from '@/logic/format';
 import { readyOrEmpty } from '@/logic/screenState';
-import { Card, IconButton, MoneyText, Screen, StateView, T } from '@/components/ui';
+import { Card, Fab, IconButton, MoneyText, Screen, StateView, T } from '@/components/ui';
 import { useData, useRuntime } from '@/runtime/AppRuntime';
 import { setHideBalances, useHideBalances } from '@/runtime/privacyPref';
 import { useTheme } from '@/theme';
@@ -32,7 +32,13 @@ export default function HomeScreen() {
   );
   const m = (v: number, cur = cfg.baseCurrency) => formatMoney(v, cur, cfg, hide);
   return (
-    <Screen>
+    <Screen
+      fab={
+        <Fab label={t('tab.add')} onPress={() => router.push('/(tabs)/add')}>
+          <Plus color={th.c.onPrimary} size={28} />
+        </Fab>
+      }
+    >
       <StateView
         state={shown}
         onRetry={reload}

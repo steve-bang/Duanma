@@ -1,4 +1,4 @@
-/** Mục đích: Hồ sơ — lối vào quản lý tài khoản, bật/tắt khóa sinh trắc (theo cờ cấu hình), đăng xuất. Phụ thuộc: AppRuntime. */
+/** Mục đích: tab Cài đặt — lối vào quản lý tài khoản, bật/tắt khóa sinh trắc (theo cờ cấu hình), đăng xuất. Phụ thuộc: AppRuntime. */
 import { t } from '@pfm/i18n';
 import { useRouter } from 'expo-router';
 import React from 'react';
@@ -23,7 +23,6 @@ export default function Profile() {
       />
       <Button kind="secondary" label={t('profile.wealth')} onPress={() => rt.push('/wealth')} />
       <Button kind="secondary" label={t('profile.recurring')} onPress={() => rt.push('/recurring')} />
-      <Button kind="secondary" label={t('profile.budgets')} onPress={() => rt.push('/budgets')} />
       <Button kind="secondary" label={t('profile.goals')} onPress={() => rt.push('/goals')} />
       <Button kind="secondary" label={t('profile.forecast')} onPress={() => rt.push('/forecast')} />
       <Button kind="secondary" label={t('profile.premium')} onPress={() => rt.push('/premium')} />

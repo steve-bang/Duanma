@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DomainError, type RecurringRule } from '@pfm/domain';
-import { AuthService, LedgerService, migrate, pbkdf2Hasher, Repos } from '../src';
+import { AuthService, LedgerService, LoginRejected, migrate, pbkdf2Hasher, Repos } from '../src';
 import { cfg, clock, memoryDriver, newId, setup } from './helpers';
 
 const code = (f: () => unknown) => {
@@ -35,9 +35,9 @@ function seed() {
 describe('migration', () => {
   it('chạy lại an toàn và ghi phiên bản', () => {
     const db = memoryDriver();
-    expect(migrate(db)).toBe(6);
-    expect(migrate(db)).toBe(6);
-    expect(db.all('SELECT * FROM schema_version').length).toBe(6);
+    expect(migrate(db)).toBe(8);
+    expect(migrate(db)).toBe(8);
+    expect(db.all('SELECT * FROM schema_version').length).toBe(8);
   });
 });
 
@@ -383,5 +383,137 @@ describe('tỷ giá nhập tay và ngày theo múi giờ người dùng', () => 
         date: '2026-12-05',
       }),
     ).not.toThrow();
+  });
+});
+
+describe('đặt lại mật khẩu cục bộ (AUTH-05/04/06)', () => {
+  const mk = () => {
+    const db = memoryDriver();
+    migrate(db);
+    const clk = clock();
+    const a = new AuthService(db, cfg, pbkdf2Hasher(1000), newId, () => clk.now().toISOString());
+    return { a, clk, db };
+  };
+  it('mã đúng đặt được mật khẩu mới; mật khẩu cũ hết hiệu lực; mã chỉ dùng một lần', async () => {
+    const { a } = mk();
+    const id = await a.register('s@x.vn', 'matkhau123');
+    const { code } = await a.requestPasswordReset('S@x.vn');
+    expect(code).toHaveLength(cfg.passwordReset.codeLength);
+    expect(await a.confirmPasswordReset('s@x.vn', code, 'matkhaumoi9')).toBe(id);
+    expect(await a.login('s@x.vn', 'matkhaumoi9')).toBe(id);
+    await expect(a.login('s@x.vn', 'matkhau123')).rejects.toMatchObject({
+      code: 'permission_denied',
+    });
+    await expect(a.confirmPasswordReset('s@x.vn', code, 'matkhaukhac1')).rejects.toThrow(
+      'code_invalid',
+    );
+  });
+  it('email lạ vẫn nhận kết quả giống nhau nhưng không xác minh được', async () => {
+    const { a } = mk();
+    const r = await a.requestPasswordReset('la@x.vn');
+    expect(r.code).toHaveLength(cfg.passwordReset.codeLength);
+    await expect(a.confirmPasswordReset('la@x.vn', r.code, 'matkhaumoi9')).rejects.toThrow(
+      'code_invalid',
+    );
+  });
+  it('mã hết hạn bị từ chối; gửi lại quá sớm bị chặn; nhập sai quá số lần thì khóa mã', async () => {
+    const { a, clk } = mk();
+    await a.register('s@x.vn', 'matkhau123');
+    const { code } = await a.requestPasswordReset('s@x.vn');
+    await expect(a.requestPasswordReset('s@x.vn')).rejects.toThrow('too_soon');
+    for (let i = 0; i < cfg.passwordReset.maxAttempts; i++)
+      await expect(a.confirmPasswordReset('s@x.vn', '000000x', 'matkhaumoi9')).rejects.toThrow(
+        'code_invalid',
+      );
+    await expect(a.confirmPasswordReset('s@x.vn', code, 'matkhaumoi9')).rejects.toThrow('too_many');
+    clk.set('2026-12-04T03:11:00.000Z'); // quá 10 phút kể từ 03:00
+    await expect(a.confirmPasswordReset('s@x.vn', code, 'matkhaumoi9')).rejects.toThrow(
+      'code_expired',
+    );
+    const again = await a.requestPasswordReset('s@x.vn'); // gửi lại được sau khi quá thời gian chờ
+    expect(await a.confirmPasswordReset('s@x.vn', again.code, 'matkhaumoi9')).toBeTruthy();
+  });
+  it('mật khẩu mới yếu bị từ chối mà không đốt mã', async () => {
+    const { a } = mk();
+    await a.register('s@x.vn', 'matkhau123');
+    const { code } = await a.requestPasswordReset('s@x.vn');
+    await expect(a.confirmPasswordReset('s@x.vn', code, 'abc')).rejects.toThrow('weak_password');
+    expect(await a.confirmPasswordReset('s@x.vn', code, 'matkhaumoi9')).toBeTruthy();
+  });
+});
+
+describe('khóa đăng nhập tạm và lịch sử mật khẩu (AUTH-10, AUTH-BR-004/006)', () => {
+  const mk = () => {
+    const db = memoryDriver();
+    migrate(db);
+    const clk = clock();
+    const a = new AuthService(db, cfg, pbkdf2Hasher(1000), newId, () => clk.now().toISOString());
+    return { a, clk, db };
+  };
+  const fail = async (a: AuthService, e = 's@x.vn'): Promise<LoginRejected> => {
+    try {
+      await a.login(e, 'sai-mat-khau1');
+    } catch (x) {
+      return x as LoginRejected;
+    }
+    throw new Error('đăng nhập lẽ ra phải bị từ chối');
+  };
+  it('báo còn bao nhiêu lần thử, rồi khóa tạm đúng số phút cấu hình', async () => {
+    const { a, clk } = mk();
+    await a.register('s@x.vn', 'matkhau123');
+    const max = cfg.login.maxFailedAttempts;
+    for (let i = 1; i < max; i++)
+      expect(await fail(a)).toMatchObject({ remainingAttempts: max - i, lockedUntil: undefined });
+    const locked = await fail(a);
+    expect(locked.remainingAttempts).toBe(0);
+    expect(locked.lockedUntil).toBeTruthy();
+    // đang khóa: mật khẩu đúng cũng bị từ chối
+    await expect(a.login('s@x.vn', 'matkhau123')).rejects.toMatchObject({
+      lockedUntil: locked.lockedUntil,
+    });
+    clk.set(new Date(Date.parse(locked.lockedUntil as string) + 1000).toISOString());
+    expect(await a.login('s@x.vn', 'matkhau123')).toBeTruthy(); // hết khóa thì vào lại được
+  });
+  it('đăng nhập đúng xóa bộ đếm; email lạ cũng bị đếm và khóa giống hệt (không lộ tài khoản)', async () => {
+    const { a } = mk();
+    await a.register('s@x.vn', 'matkhau123');
+    await fail(a);
+    await a.login('s@x.vn', 'matkhau123');
+    expect(await fail(a)).toMatchObject({ remainingAttempts: cfg.login.maxFailedAttempts - 1 });
+    for (let i = 1; i < cfg.login.maxFailedAttempts; i++) await fail(a, 'la@x.vn');
+    expect((await fail(a, 'la@x.vn')).lockedUntil).toBeTruthy(); // lần sai thứ N: khóa, giống tài khoản thật
+  });
+  it('đặt lại mật khẩu gỡ khóa tạm', async () => {
+    const { a, clk } = mk();
+    await a.register('s@x.vn', 'matkhau123');
+    for (let i = 0; i < cfg.login.maxFailedAttempts; i++) await fail(a);
+    clk.set('2026-12-04T03:00:30.000Z');
+    const { code } = await a.requestPasswordReset('s@x.vn');
+    await a.confirmPasswordReset('s@x.vn', code, 'matkhaumoi9');
+    expect(await a.login('s@x.vn', 'matkhaumoi9')).toBeTruthy();
+  });
+  it('verifyPasswordResetCode: mã đúng không đốt mã, mã sai tính số lần', async () => {
+    const { a } = mk();
+    await a.register('s@x.vn', 'matkhau123');
+    const { code } = await a.requestPasswordReset('s@x.vn');
+    await expect(a.verifyPasswordResetCode('s@x.vn', '999999')).rejects.toThrow('code_invalid');
+    await a.verifyPasswordResetCode('s@x.vn', code);
+    expect(await a.confirmPasswordReset('s@x.vn', code, 'matkhaumoi9')).toBeTruthy();
+  });
+  it('mật khẩu mới phải khác mật khẩu hiện tại và các mật khẩu gần đây', async () => {
+    const { a } = mk();
+    const id = await a.register('s@x.vn', 'matkhau123');
+    await expect(a.changePassword(id, 'matkhau123', 'matkhau123')).rejects.toThrow(
+      'password_recent',
+    );
+    await a.changePassword(id, 'matkhau123', 'matkhau456');
+    await expect(a.changePassword(id, 'matkhau456', 'matkhau123')).rejects.toThrow(
+      'password_recent',
+    );
+    const { code } = await a.requestPasswordReset('s@x.vn');
+    await expect(a.confirmPasswordReset('s@x.vn', code, 'matkhau456')).rejects.toThrow(
+      'password_recent',
+    );
+    expect(await a.confirmPasswordReset('s@x.vn', code, 'matkhau789')).toBe(id); // mã không bị đốt khi mật khẩu bị từ chối
   });
 });

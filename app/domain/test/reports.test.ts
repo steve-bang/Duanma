@@ -3,6 +3,7 @@ import {
   assertNoDuplicateTotal,
   budgetProgress,
   categoryOverlaps,
+  categoryTxns,
   compareSummaries,
   expenseByCategory,
   flowByAccount,
@@ -141,5 +142,32 @@ describe('ngân sách', () => {
     expect(budgetProgress(b, txns, ctx(), { ...cfg, budgetWarnThresholds: [0.5] }).crossed).toEqual(
       [0.5],
     );
+  });
+});
+
+describe('categoryTxns (REP-06)', () => {
+  const list = [
+    exp('e1', 'A', 1_200_000, '2026-12-01', 'food'),
+    exp('e2', 'A', 150_000, '2026-12-04', 'food'),
+    exp('e3', 'A', 500_000, '2026-12-02', 'fun'),
+    exp('e4', 'A', 99_000, '2026-11-30', 'food'),
+    refund('r1', 300_000, 'e1', '2026-12-03'),
+  ];
+  it('gồm chi và hoàn tiền của danh mục trong kỳ, mới nhất trước; hoàn tiền theo danh mục giao dịch gốc', () => {
+    const got = categoryTxns(list, dec, 'food');
+    expect(got.map((t) => t.id)).toEqual(['e2', 'r1', 'e1']);
+  });
+  it('tổng khớp với expenseByCategory (hoàn tiền đã trừ)', () => {
+    const net = categoryTxns(list, dec, 'food').reduce(
+      (s, t) =>
+        s + (t.type === 'refund' ? -t.amountMinor : t.type === 'expense' ? t.amountMinor : 0),
+      0,
+    );
+    expect(net).toBe(expenseByCategory(list, dec, ctx()).get('food'));
+  });
+  it('bỏ qua giao dịch đã xóa và danh mục khác', () => {
+    const del = { ...exp('x', 'A', 1, '2026-12-05', 'food'), deletedAt: NOW };
+    expect(categoryTxns([...list, del], dec, 'food').map((t) => t.id)).not.toContain('x');
+    expect(categoryTxns(list, dec, 'none')).toEqual([]);
   });
 });

@@ -2,7 +2,23 @@
 
 ## [Unreleased]
 
+### Added (đợt I–L, xử lý rà soát design)
+- Onboarding theo design (Bỏ qua, ngân sách tự do, Chi/Thu + tài khoản); danh mục mặc định theo design.
+- Khóa tạm đăng nhập, lịch sử mật khẩu (migration v8), quên mật khẩu có đếm ngược và quy tắc.
+- Báo cáo: bộ lọc kỳ, chuyển biểu đồ/bảng, xu hướng 6 tháng, xem giao dịch theo danh mục, xuất CSV/PDF (có hạn mức theo gói).
+- Nút nổi thêm giao dịch.
+
+### Changed (đợt I–L)
+- Thanh tab: Tổng quan, Giao dịch, Ngân sách, Báo cáo, Cài đặt.
+- Font Inter chọn theo biến thể đúng độ đậm; chờ font tối đa `ui.fontWaitMs`.
+
+### Added (đợt H, theo Product Audit)
+- Quên mật khẩu cục bộ (migration v7, cấu hình `passwordReset`, cờ `localResetCode`).
+- Onboarding ONB-01..06 với tiến độ lưu theo người dùng.
+- Font Inter; Báo cáo theo Tháng/Quý/Năm và theo tài khoản.
+
 ### Changed
+- Duyệt toàn bộ 515 chuỗi giao diện (cờ `pending` = false).
 - Cảnh báo khi xóa giao dịch làm số dư tài khoản (không cho âm) xuống dưới 0 (D-09).
 - Danh mục mặc định nạp một lần theo cấu hình `defaultCategories` (D-10).
 - Xóa/khôi phục giao dịch trả nợ đồng bộ dư nợ khoản vay (lịch sử `reversal`).

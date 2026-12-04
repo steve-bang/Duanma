@@ -60,7 +60,9 @@ Mỗi file một dòng: mục đích, hàm/thành phần chính, phụ thuộc.
 - mobile/src/components/ui.tsx — T, Screen, Card, Button, IconButton, Field, Choice, MoneyText, StateView.
 - mobile/app/_layout.tsx — gốc + Gate điều hướng theo phiên; app/index.tsx — điểm vào.
 - mobile/app/(auth)/ login, register, unlock — xác thực email/mật khẩu và mở khóa sinh trắc.
-- mobile/app/(tabs)/ home, activity, add, reports, profile — 5 tab chính.
+- mobile/app/(tabs)/ home, activity, budgets, reports, profile — 5 tab; add ẩn, mở bằng nút nổi (Fab).
+- mobile/app/reports/ categories, trend, cashflow, category/[id], export — màn Báo cáo con; logic/reportDrill.ts, reportExport.ts; runtime/reportFilterStore.ts, exportQuotaPref.ts; components/reportFilter.tsx, reportScreen.tsx
+- mobile/app/(auth)/forgot.tsx, login.tsx — logic/resetFlow.ts, authErrors.ts; runtime/useCountdown.ts
 - mobile/app/accounts/ index, new — quản lý tài khoản (lưu trữ, không xóa cứng).
 - mobile/test/ logic, flow, hasher — test logic thuần, luồng chính trên SQLite bộ nhớ, kiểm chéo hàm băm.
 - mobile/src/logic/txnEdit.ts — isEditable, initialEditForm, buildEditPatch: biểu mẫu và bản vá Sửa giao dịch.
@@ -92,3 +94,7 @@ Mỗi file một dòng: mục đích, hàm/thành phần chính, phụ thuộc.
 - data/src/wealth.ts: voidValuation, undoLiabilityAdjustment. data/src/repos.ts: voidAssetValuation, voidLiabilityChange, listAssetValuations/listLiabilityChanges(includeVoided). data/src/migrations.ts: v6.
 - mobile/src/logic/chart.ts — barLayout (hình học cột, hỗ trợ âm). mobile/src/components/ui.tsx: BarChart. mobile/test/chart.test.ts.
 - mobile/src/components/actionError.tsx — hook useActionError + ErrorNote (bắt lỗi thao tác, hiện thông báo)
+- mobile/app/(auth)/forgot.tsx — quên/đặt lại mật khẩu (email → mã → mật khẩu mới)
+- mobile/app/onboarding.tsx — Onboarding 6 bước; logic/onboardingVm.ts (bước, tiến độ), runtime/onboardingPref.ts (lưu tiến độ)
+- mobile/src/theme/fonts.ts, fontState.ts — nạp và ánh xạ font Inter
+- mobile/src/logic/periodReport.ts — báo cáo theo kỳ Tháng/Quý/Năm và theo tài khoản

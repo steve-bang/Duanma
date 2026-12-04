@@ -43,10 +43,13 @@ export function Screen({
   children,
   scroll = true,
   padded = true,
+  fab,
 }: {
   children: React.ReactNode;
   scroll?: boolean;
   padded?: boolean;
+  /** Nút nổi (ví dụ thêm giao dịch) đặt góc dưới bên phải, không cuộn theo nội dung. */
+  fab?: React.ReactNode;
 }) {
   const th = useTheme();
   const pad = padded ? { paddingHorizontal: th.s.s20 } : {};
@@ -62,6 +65,11 @@ export function Screen({
       ) : (
         <View style={[{ flex: 1 }, pad]}>{children}</View>
       )}
+      {fab ? (
+        <View pointerEvents="box-none" style={{ position: 'absolute', right: th.s.s20, bottom: th.s.s20 }}>
+          {fab}
+        </View>
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -466,5 +474,184 @@ export function BarChart({
         );
       })}
     </View>
+  );
+}
+
+/** Thanh tiến độ chia đoạn (ONB-02..05): `current` đoạn đầu được tô màu; có nhãn truy cập "n/tổng". */
+export function SegmentBar({ total, current }: { total: number; current: number }) {
+  const th = useTheme();
+  return (
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={`${current}/${total}`}
+      style={{ flexDirection: 'row', gap: th.s.ssm }}
+    >
+      {Array.from({ length: total }, (_, i) => (
+        <View
+          key={i}
+          style={{
+            flex: 1,
+            height: 4,
+            borderRadius: 2,
+            backgroundColor: i < current ? th.c.primary : th.c.hairline,
+          }}
+        />
+      ))}
+    </View>
+  );
+}
+
+/** Thẻ chọn một (có tiêu đề và mô tả phụ), vùng chạm >= 44pt; trạng thái chọn có viền và nhãn, không chỉ dựa vào màu. */
+export function OptionCards<V extends string>({
+  options,
+  value,
+  onChange,
+  label,
+}: {
+  options: { value: V; title: string; hint?: string }[];
+  value?: V;
+  onChange: (v: V) => void;
+  label?: string;
+}) {
+  const th = useTheme();
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ gap: th.s.ssm }}>
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: on }}
+            accessibilityLabel={o.hint ? `${o.title}, ${o.hint}` : o.title}
+            onPress={() => onChange(o.value)}
+            style={{
+              minHeight: MIN_TOUCH,
+              padding: th.s.smd,
+              borderRadius: th.r.md,
+              backgroundColor: on ? th.c.primaryTint : th.c.surface,
+              borderWidth: on ? 2 : 1,
+              borderColor: on ? th.c.primary : th.c.borderControl,
+            }}
+          >
+            <T color={on ? 'primary' : 'ink'}>{o.title}</T>
+            {o.hint ? (
+              <T v="secondary" color="inkSecondary">
+                {o.hint}
+              </T>
+            ) : null}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/**
+ * Biểu đồ cột nhóm (REP-03: Thu và Chi theo tháng), giá trị không âm, cùng một thang cho mọi cột.
+ * Truy cập: cả biểu đồ là một phần tử có nhãn tóm tắt; chú giải bằng chữ, không chỉ dựa vào màu; luôn kèm bảng ở màn dùng nó.
+ */
+export function GroupedBarChart({
+  data,
+  series,
+  format,
+  title,
+  height = 140,
+}: {
+  data: { label: string; values: number[] }[];
+  series: { name: string; color: keyof Palette }[];
+  format: (v: number) => string;
+  title: string;
+  height?: number;
+}) {
+  const th = useTheme();
+  const flat = data.flatMap((d) => d.values);
+  const lay = barLayout(flat, height);
+  const n = series.length;
+  const summary = `${title}. ${data
+    .map((d) => `${d.label}: ${series.map((s, i) => `${s.name} ${format(d.values[i] ?? 0)}`).join(', ')}`)
+    .join('; ')}`;
+  return (
+    <View style={{ gap: th.s.ssm }}>
+      <View style={{ flexDirection: 'row', gap: th.s.smd }}>
+        {series.map((s) => (
+          <View key={s.name} style={{ flexDirection: 'row', alignItems: 'center', gap: th.s.sxs }}>
+            <View style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: th.c[s.color] }} />
+            <T v="caption" color="inkSecondary">
+              {s.name}
+            </T>
+          </View>
+        ))}
+      </View>
+      <View
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel={summary}
+        style={{ flexDirection: 'row', gap: th.s.ssm, alignItems: 'flex-end' }}
+      >
+        {data.map((d, gi) => (
+          <View key={`${d.label}-${gi}`} style={{ flex: 1, alignItems: 'center' }}>
+            <View style={{ height, flexDirection: 'row', alignItems: 'flex-end', gap: 2, width: '100%' }}>
+              {series.map((s, si) => {
+                const h = lay.bars[gi * n + si]?.up ?? 0;
+                return (
+                  <View
+                    key={s.name}
+                    style={{ flex: 1, height: h, backgroundColor: th.c[s.color], borderTopLeftRadius: 3, borderTopRightRadius: 3 }}
+                  />
+                );
+              })}
+            </View>
+            <View style={{ height: 1, width: '100%', backgroundColor: th.c.hairline }} />
+            <T v="caption" color="inkTertiary">
+              {d.label}
+            </T>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** Một dòng của bảng số liệu: cột đầu là nhãn, các cột sau là số căn phải; đọc thành một câu cho trình đọc màn hình. */
+export function TableRow({ cells, head }: { cells: string[]; head?: boolean }) {
+  const v: TypeName = head ? 'label' : 'body';
+  return (
+    <View
+      accessible
+      accessibilityLabel={cells.join(', ')}
+      style={{ flexDirection: 'row', gap: 8, paddingVertical: 4 }}
+    >
+      {cells.map((c, i) => (
+        <T key={i} v={v} style={{ flex: i === 0 ? 2 : 2, textAlign: i === 0 ? 'left' : 'right' }}>
+          {c}
+        </T>
+      ))}
+    </View>
+  );
+}
+
+/** Nút nổi tròn (>= 56pt) có nhãn truy cập; dùng cho hành động chính của màn (thêm giao dịch). */
+export function Fab({ label, onPress, children }: { label: string; onPress: () => void; children: React.ReactNode }) {
+  const th = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={{
+        width: 56,
+        height: 56,
+        borderRadius: 28,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: th.c.primary,
+        borderWidth: 1,
+        borderColor: th.c.primaryHover,
+      }}
+    >
+      {children}
+    </Pressable>
   );
 }

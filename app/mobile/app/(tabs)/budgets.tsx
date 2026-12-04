@@ -1,5 +1,5 @@
 /**
- * Mục đích: Ngân sách theo tháng — tiến độ, mức cảnh báo (chữ + màu), sửa, xóa mềm.
+ * Mục đích: Ngân sách theo tháng (tab Ngân sách) — tiến độ, mức cảnh báo (chữ + màu), sửa, xóa mềm.
  * Quy tắc: BUD-BR-011 (vượt vẫn hiển thị > 100%), BUD-BR-013 (cảnh báo trùng danh mục), BUD-BR-016 (ngưỡng từ cấu hình).
  * Phụ thuộc: logic/planVm, useData, PlanService, ui.
  */
@@ -111,7 +111,6 @@ export default function Budgets() {
           );
         }}
       </StateView>
-      <Button kind="secondary" label={t('common.back')} onPress={() => router.back()} />
     </Screen>
   );
 }

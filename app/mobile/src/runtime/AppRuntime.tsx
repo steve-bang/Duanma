@@ -35,10 +35,13 @@ import * as Crypto from 'expo-crypto';
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as SecureStore from 'expo-secure-store';
 import { codeLabel } from '@/logic/labels';
+import { resolveOnboarding, type OnboardingState } from '@/logic/onboardingVm';
+import { loadOnboarding, saveOnboarding } from './onboardingPref';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { t } from '@pfm/i18n';
 import { localToday } from '@/logic/format';
 import { stateFromError, type ScreenState } from '@/logic/screenState';
+import { loadInter } from '@/theme/fontState';
 import { loadThemePref } from '@/theme/preference';
 import { loadHideBalances } from './privacyPref';
 import { getDriver } from './db';
@@ -78,6 +81,9 @@ interface Runtime {
   /** Dịch vụ nhóm gia đình cục bộ (null khi chưa đăng nhập). */
   family: FamilyService | null;
   repos: Repos | null;
+  /** Tiến độ Onboarding: null khi đang nạp, số = bước dở dang, 'done' = đã xong. */
+  onboarding: OnboardingState | null;
+  setOnboarding(s: OnboardingState): void;
   biometricEnabled: boolean;
   signIn(userId: string): Promise<void>;
   signOut(): Promise<void>;
@@ -105,6 +111,7 @@ export function AppRuntimeProvider({ children }: { children: React.ReactNode }) 
         noblePasswordHasher(cfg.passwordHashIterations, (n) => Crypto.getRandomBytes(n)),
         newId,
         () => new Date().toISOString(),
+        (n) => Crypto.getRandomBytes(n),
       ),
     [db, cfg],
   );
@@ -112,10 +119,12 @@ export function AppRuntimeProvider({ children }: { children: React.ReactNode }) 
   const [userId, setUserId] = useState<string | null>(null);
   const [biometricEnabled, setBio] = useState(false);
   const [version, setVersion] = useState(0);
+  const [onboarding, setOnboardingState] = useState<OnboardingState | null>(null);
 
   useEffect(() => {
     void loadThemePref();
     void loadHideBalances();
+    void loadInter();
     (async () => {
       const uid = await SecureStore.getItemAsync(KEY_USER);
       const bio = (await SecureStore.getItemAsync(KEY_BIO)) === '1';
@@ -145,6 +154,17 @@ export function AppRuntimeProvider({ children }: { children: React.ReactNode }) 
     [repos, ledger, cfg],
   );
 
+  // Nạp tiến độ Onboarding của người dùng hiện tại; người dùng cũ đã có tài khoản được coi là đã xong.
+  useEffect(() => {
+    if (!userId || !repos) return setOnboardingState(null);
+    let alive = true;
+    void loadOnboarding(userId).then((stored) => {
+      if (alive) setOnboardingState(resolveOnboarding(stored, repos.listAccounts().length > 0));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [userId, repos]);
   const plan = useMemo(
     () => (repos ? new PlanService(repos, cfg, clock, newId) : null),
     [repos, cfg],
@@ -171,6 +191,11 @@ export function AppRuntimeProvider({ children }: { children: React.ReactNode }) 
     wealth,
     family,
     repos,
+    onboarding,
+    setOnboarding(s) {
+      setOnboardingState(s);
+      if (userId) void saveOnboarding(userId, s);
+    },
     biometricEnabled,
     version,
     bump: () => setVersion((v) => v + 1),

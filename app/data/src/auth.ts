@@ -56,6 +56,17 @@ export function validateCredentials(email: string, password: string, cfg: AppCon
     throw new DomainError('invalid_input', 'weak_password');
 }
 
+/** Đăng nhập bị từ chối (AUTH-10): còn bao nhiêu lần thử, hoặc đang khóa tạm đến khi nào. Cùng mã `permission_denied` với sai thông tin. */
+export class LoginRejected extends DomainError {
+  constructor(
+    public readonly remainingAttempts: number,
+    public readonly lockedUntil?: string,
+  ) {
+    super('permission_denied', lockedUntil ? 'locked' : 'bad_credentials');
+    this.name = 'LoginRejected';
+  }
+}
+
 export class AuthService {
   constructor(
     private readonly db: SqlDriver,
@@ -63,7 +74,139 @@ export class AuthService {
     private readonly hasher: PasswordHasher,
     private readonly newId: () => string,
     private readonly nowIso: () => string,
+    /** Nguồn ngẫu nhiên an toàn (expo-crypto trên thiết bị); mặc định WebCrypto. */
+    private readonly randomBytes: (n: number) => Uint8Array = (n) =>
+      crypto.getRandomValues(new Uint8Array(n)),
   ) {}
+
+  /** Mã số ngẫu nhiên đủ `len` chữ số (loại bỏ thiên lệch bằng cách lấy từng chữ số từ byte < 250). */
+  private randomCode(len: number): string {
+    let out = '';
+    while (out.length < len)
+      for (const b of this.randomBytes(len * 2))
+        if (b < 250 && out.length < len) out += String(b % 10);
+    return out;
+  }
+
+  /** Ghi mật khẩu mới vào lịch sử (dùng cho quy tắc "khác mật khẩu gần đây"). */
+  private recordPassword(userId: string, hash: string, now: string): void {
+    this.db.run(
+      'INSERT INTO password_history (id,user_id,password_hash,created_at) VALUES (?,?,?,?)',
+      [this.newId(), userId, hash, now],
+    );
+  }
+
+  /** Mật khẩu mới phải khác mật khẩu hiện tại và `passwordHistoryCount` mật khẩu gần nhất (AUTH-BR-004). */
+  private async assertNotRecent(userId: string, password: string): Promise<void> {
+    const cur = this.db.all<{ password_hash: string }>(
+      'SELECT password_hash FROM users WHERE id=?',
+      [userId],
+    )[0];
+    const old = this.db.all<{ password_hash: string }>(
+      'SELECT password_hash FROM password_history WHERE user_id=? ORDER BY created_at DESC, rowid DESC LIMIT ?',
+      [userId, this.cfg.passwordHistoryCount],
+    );
+    for (const r of [...(cur ? [cur] : []), ...old])
+      if (await this.hasher.verify(password, r.password_hash))
+        throw new DomainError('invalid_input', 'password_recent');
+  }
+
+  /**
+   * Bước 1 đặt lại mật khẩu (AUTH-05): luôn trả kết quả giống nhau dù email có tồn tại hay không (không lộ tài khoản).
+   * Có tài khoản thì lưu mã (băm) kèm hạn dùng; gửi lại quá sớm bị từ chối. Mã thật được trả về để tầng gửi (email/giả lập cục bộ) xử lý.
+   * @returns mã, thời điểm hết hạn; với email lạ trả mã giả không xác minh được
+   */
+  async requestPasswordReset(email: string): Promise<{ code: string; expiresAt: string }> {
+    const e = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw new DomainError('invalid_input', 'email');
+    const pr = this.cfg.passwordReset;
+    const now = this.nowIso();
+    const expiresAt = new Date(Date.parse(now) + pr.ttlMinutes * 60_000).toISOString();
+    const code = this.randomCode(pr.codeLength);
+    const u = this.db.all<{ id: string }>(
+      'SELECT id FROM users WHERE email=? AND deleted_at IS NULL',
+      [e],
+    )[0];
+    if (!u) {
+      await this.hasher.hash(code); // cân bằng thời gian xử lý để không lộ email có tồn tại
+      return { code, expiresAt };
+    }
+    const last = this.db.all<{ created_at: string }>(
+      'SELECT created_at FROM password_resets WHERE user_id=? ORDER BY created_at DESC LIMIT 1',
+      [u.id],
+    )[0];
+    if (last && Date.parse(now) - Date.parse(last.created_at) < pr.resendSeconds * 1000)
+      throw new DomainError('invalid_input', 'too_soon');
+    this.db.run(
+      'INSERT INTO password_resets (id,user_id,code_hash,expires_at,attempts,created_at) VALUES (?,?,?,?,0,?)',
+      [this.newId(), u.id, await this.hasher.hash(code), expiresAt, now],
+    );
+    return { code, expiresAt };
+  }
+
+  /** Tìm mã đang có hiệu lực của email và kiểm tra hạn, số lần; mã đúng thì trả bản ghi, sai thì tăng số lần nhập sai. */
+  private async checkResetCode(
+    email: string,
+    code: string,
+  ): Promise<{ id: string; userId: string }> {
+    const e = email.trim().toLowerCase();
+    const pr = this.cfg.passwordReset;
+    const now = this.nowIso();
+    const row = this.db.all<{
+      id: string;
+      user_id: string;
+      code_hash: string;
+      expires_at: string;
+      attempts: number;
+    }>(
+      `SELECT r.id,r.user_id,r.code_hash,r.expires_at,r.attempts FROM password_resets r
+       JOIN users u ON u.id=r.user_id WHERE u.email=? AND u.deleted_at IS NULL AND r.used_at IS NULL
+       ORDER BY r.created_at DESC LIMIT 1`,
+      [e],
+    )[0];
+    if (!row) throw new DomainError('invalid_input', 'code_invalid');
+    if (Date.parse(now) > Date.parse(row.expires_at))
+      throw new DomainError('invalid_input', 'code_expired');
+    if (row.attempts >= pr.maxAttempts) throw new DomainError('invalid_input', 'too_many');
+    if (!(await this.hasher.verify(code.trim(), row.code_hash))) {
+      this.db.run('UPDATE password_resets SET attempts=attempts+1 WHERE id=?', [row.id]);
+      throw new DomainError('invalid_input', 'code_invalid');
+    }
+    return { id: row.id, userId: row.user_id };
+  }
+
+  /**
+   * Bước 2 (AUTH-04): kiểm tra mã còn hạn, chưa dùng, chưa quá số lần nhập sai; chưa đổi mật khẩu và chưa đánh dấu đã dùng.
+   * Mã sai tính vào số lần nhập sai.
+   */
+  async verifyPasswordResetCode(email: string, code: string): Promise<void> {
+    await this.checkResetCode(email, code);
+  }
+
+  /**
+   * Bước 3 (AUTH-06): kiểm tra lại mã, mật khẩu mới đủ mạnh và khác mật khẩu gần đây; hợp lệ thì đặt mật khẩu mới,
+   * đánh dấu mã đã dùng và gỡ khóa đăng nhập tạm của email này. Mã sai/hết hạn/email lạ đều trả lỗi chung `code_invalid`
+   * (hết hạn và quá số lần có lỗi riêng để hướng dẫn gửi lại). Dữ liệu tài chính không bị ảnh hưởng.
+   */
+  async confirmPasswordReset(email: string, code: string, newPassword: string): Promise<string> {
+    const e = email.trim().toLowerCase();
+    const now = this.nowIso();
+    const { id, userId } = await this.checkResetCode(e, code);
+    validateCredentials(e, newPassword, this.cfg);
+    await this.assertNotRecent(userId, newPassword);
+    const hash = await this.hasher.hash(newPassword);
+    this.db.transaction(() => {
+      this.db.run('UPDATE password_resets SET used_at=? WHERE id=?', [now, id]);
+      this.db.run('UPDATE users SET password_hash=?,version=version+1,updated_at=? WHERE id=?', [
+        hash,
+        now,
+        userId,
+      ]);
+      this.recordPassword(userId, hash, now);
+      this.db.run('DELETE FROM login_attempts WHERE email=?', [e]);
+    });
+    return userId;
+  }
 
   /** Tạo tài khoản người dùng; email trùng bị từ chối (không lộ thông tin khác). */
   async register(email: string, password: string): Promise<string> {
@@ -73,22 +216,66 @@ export class AuthService {
       throw new DomainError('invalid_input', 'email_taken');
     const id = this.newId();
     const now = this.nowIso();
-    this.db.run(
-      'INSERT INTO users (id,email,password_hash,version,created_at,updated_at) VALUES (?,?,?,1,?,?)',
-      [id, e, await this.hasher.hash(password), now, now],
-    );
+    const hash = await this.hasher.hash(password);
+    this.db.transaction(() => {
+      this.db.run(
+        'INSERT INTO users (id,email,password_hash,version,created_at,updated_at) VALUES (?,?,?,1,?,?)',
+        [id, e, hash, now, now],
+      );
+      this.recordPassword(id, hash, now);
+    });
     return id;
   }
 
-  /** Đăng nhập; sai email hoặc mật khẩu đều trả cùng một lỗi (không lộ email nào tồn tại). */
+  /**
+   * Đăng nhập; sai email hoặc mật khẩu đều trả cùng một lỗi (không lộ email nào tồn tại).
+   * AUTH-BR-006: sai liên tiếp `login.maxFailedAttempts` lần thì tạm khóa `login.lockMinutes` phút (tính theo email, kể cả email chưa đăng ký,
+   * để không lộ tài khoản). Đang khóa thì từ chối cả khi mật khẩu đúng. Đăng nhập thành công hoặc đặt lại mật khẩu xóa bộ đếm.
+   * @throws LoginRejected còn bao nhiêu lần thử hoặc thời điểm mở khóa
+   */
   async login(email: string, password: string): Promise<string> {
+    const e = email.trim().toLowerCase();
+    const now = this.nowIso();
+    const { maxFailedAttempts, lockMinutes } = this.cfg.login;
+    const att = this.db.all<{ failed: number; locked_until: string | null }>(
+      'SELECT failed,locked_until FROM login_attempts WHERE email=?',
+      [e],
+    )[0];
+    if (att?.locked_until && Date.parse(att.locked_until) > Date.parse(now))
+      throw new LoginRejected(0, att.locked_until);
     const r = this.db.all<{ id: string; password_hash: string }>(
       'SELECT id,password_hash FROM users WHERE email=? AND deleted_at IS NULL',
-      [email.trim().toLowerCase()],
+      [e],
     )[0];
-    if (!r || !(await this.hasher.verify(password, r.password_hash)))
-      throw new DomainError('permission_denied');
+    if (!r) await this.hasher.hash(password); // cân bằng thời gian xử lý, không lộ email có tồn tại
+    if (!r || !(await this.hasher.verify(password, r.password_hash))) {
+      const failed =
+        (att?.locked_until && Date.parse(att.locked_until) <= Date.parse(now)
+          ? 0
+          : (att?.failed ?? 0)) + 1;
+      if (failed >= maxFailedAttempts) {
+        const until = new Date(Date.parse(now) + lockMinutes * 60_000).toISOString();
+        this.setAttempts(e, 0, until, now);
+        throw new LoginRejected(0, until);
+      }
+      this.setAttempts(e, failed, null, now);
+      throw new LoginRejected(maxFailedAttempts - failed);
+    }
+    this.db.run('DELETE FROM login_attempts WHERE email=?', [e]);
     return r.id;
+  }
+
+  private setAttempts(
+    email: string,
+    failed: number,
+    lockedUntil: string | null,
+    now: string,
+  ): void {
+    this.db.run(
+      `INSERT INTO login_attempts (email,failed,locked_until,updated_at) VALUES (?,?,?,?)
+       ON CONFLICT(email) DO UPDATE SET failed=excluded.failed,locked_until=excluded.locked_until,updated_at=excluded.updated_at`,
+      [email, failed, lockedUntil, now],
+    );
   }
 
   /** Đổi mật khẩu sau khi xác minh mật khẩu hiện tại. */
@@ -100,11 +287,17 @@ export class AuthService {
     if (!r || !(await this.hasher.verify(current, r.password_hash)))
       throw new DomainError('permission_denied');
     validateCredentials(r.email, next, this.cfg);
-    this.db.run('UPDATE users SET password_hash=?,version=version+1,updated_at=? WHERE id=?', [
-      await this.hasher.hash(next),
-      this.nowIso(),
-      userId,
-    ]);
+    await this.assertNotRecent(userId, next);
+    const hash = await this.hasher.hash(next);
+    const now = this.nowIso();
+    this.db.transaction(() => {
+      this.db.run('UPDATE users SET password_hash=?,version=version+1,updated_at=? WHERE id=?', [
+        hash,
+        now,
+        userId,
+      ]);
+      this.recordPassword(userId, hash, now);
+    });
   }
 
   /**

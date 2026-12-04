@@ -6,6 +6,8 @@
 import { useColorScheme, type TextStyle } from 'react-native';
 import { resolveScheme } from '@/logic/themePref';
 import { useThemePref } from './preference';
+import { withInter } from './fonts';
+import { useFontsReady } from './fontState';
 import { colors, radius, spacing, typeScale } from './tokens.generated';
 
 export type Palette = Record<keyof (typeof colors)['light'], string>;
@@ -20,8 +22,11 @@ export function useTheme() {
   const dark = resolveScheme(pref, system) === 'dark';
   const c = (dark ? colors.dark : colors.light) as Palette;
   /** Kiểu chữ theo token; số tiền dùng chữ số cùng độ rộng (tabular). */
+  const inter = useFontsReady(); // chỉ dùng Inter khi đã nạp xong; chưa nạp/lỗi thì font hệ thống
   const text = (name: TypeName, color: keyof Palette = 'ink'): TextStyle => ({
-    ...(typeScale[name] as unknown as TextStyle),
+    ...(inter
+      ? (withInter(typeScale[name] as unknown as { fontWeight?: string }) as TextStyle)
+      : (typeScale[name] as unknown as TextStyle)),
     color: c[color],
     ...(name.startsWith('amount') ? { fontVariant: ['tabular-nums'] } : {}),
   });

@@ -29,6 +29,8 @@ export interface PlanLimits {
   maxRecurringRules: number;
   /** Số thành viên nhóm gia đình tối đa (FAM-BR-011). */
   maxFamilyMembers: number;
+  /** Số lần xuất báo cáo tối đa mỗi tháng (REP-07); null = không giới hạn. */
+  maxExportsPerMonth: number | null;
 }
 
 export interface AppConfig {
@@ -68,11 +70,34 @@ export interface AppConfig {
   passwordMinLength: number;
   /** Số vòng băm mật khẩu (PBKDF2). */
   passwordHashIterations: number;
+  /** Đặt lại mật khẩu (AUTH-05/04/06): hiệu lực mã (phút), số lần nhập sai tối đa, độ dài mã, giây chờ gửi lại. */
+  passwordReset: {
+    ttlMinutes: number;
+    maxAttempts: number;
+    codeLength: number;
+    resendSeconds: number;
+  };
+  /** Đăng nhập (AUTH-BR-006): số lần sai liên tiếp tối đa trước khi tạm khóa, và số phút khóa. */
+  login: { maxFailedAttempts: number; lockMinutes: number };
+  /** Giao diện: thời gian tối đa (ms) giữ màn chờ để đợi font Inter; quá thời gian thì dùng font hệ thống. */
+  ui: { fontWaitMs: number };
+  /** Số mật khẩu gần nhất không được dùng lại khi đặt/đổi mật khẩu (AUTH-BR-004). */
+  passwordHistoryCount: number;
   plans: Record<PlanId, PlanLimits>;
   /** Bảng quyền theo vai trò (FAM-BR-003). */
   rolePermissions: Record<FamilyRole, FamilyAction[]>;
-  /** Mã danh mục mặc định theo loại (D-10); tên hiển thị lấy từ i18n `category.default.<mã>`. */
-  defaultCategories: { expense: string[]; income: string[] };
+  /** Onboarding (ONB-04): các mức ngân sách tháng gợi ý và đơn vị làm tròn xuống của ước tính chi mỗi ngày (đơn vị nhỏ nhất của tiền tệ gốc). */
+  onboarding: { budgetSuggestionsMinor: number[]; dailyRoundMinor: number };
+  /**
+   * Mã danh mục mặc định theo loại (D-10, theo ONB-03/CAT-01); tên hiển thị lấy từ i18n `category.default.<mã>`.
+   * `preselected`: mã được chọn sẵn ở ONB-03; `required`: luôn có, không hiện thành chip ("Khác").
+   */
+  defaultCategories: {
+    expense: string[];
+    income: string[];
+    preselected: string[];
+    required: string[];
+  };
   /** Tên cờ tính năng bật/tắt. */
   featureFlags: Record<string, boolean>;
 }
@@ -100,9 +125,13 @@ export const defaultConfig: AppConfig = {
   inviteTtlDays: 7,
   passwordMinLength: 8,
   passwordHashIterations: 210_000,
+  passwordReset: { ttlMinutes: 10, maxAttempts: 5, codeLength: 6, resendSeconds: 60 },
+  login: { maxFailedAttempts: 5, lockMinutes: 15 },
+  passwordHistoryCount: 3,
+  ui: { fontWaitMs: 2500 },
   plans: {
-    free: { maxRecurringRules: 5, maxFamilyMembers: 3 },
-    premium: { maxRecurringRules: 50, maxFamilyMembers: 6 },
+    free: { maxRecurringRules: 5, maxFamilyMembers: 3, maxExportsPerMonth: 3 },
+    premium: { maxRecurringRules: 50, maxFamilyMembers: 6, maxExportsPerMonth: null },
   },
   rolePermissions: {
     owner: [
@@ -119,22 +148,35 @@ export const defaultConfig: AppConfig = {
     member: ['view_shared_account', 'create_txn', 'edit_own_txn', 'contribute_shared_goal'],
     viewer: ['view_shared_account'],
   },
+  onboarding: {
+    budgetSuggestionsMinor: [5_000_000, 10_000_000, 15_000_000],
+    dailyRoundMinor: 1000,
+  },
   defaultCategories: {
     expense: [
       'food',
       'transport',
       'housing',
-      'utilities',
-      'health',
-      'education',
       'shopping',
       'entertainment',
-      'family',
+      'health',
+      'education',
+      'bills',
+      'travel',
+      'gift',
       'other_expense',
     ],
-    income: ['salary', 'bonus', 'side_income', 'gift', 'interest', 'other_income'],
+    income: ['salary', 'bonus', 'other_income'],
+    preselected: ['food', 'transport', 'housing', 'shopping', 'health', 'bills', 'salary'],
+    required: ['other_expense', 'other_income'],
   },
-  featureFlags: { premiumMock: true, biometricLogin: true, privacyMask: true },
+  featureFlags: {
+    premiumMock: true,
+    biometricLogin: true,
+    privacyMask: true,
+    localResetCode: true,
+    reportExport: true,
+  },
 };
 
 /** Gộp cấu hình ghi đè (một phần) lên mặc định; không sửa đối tượng đầu vào. */

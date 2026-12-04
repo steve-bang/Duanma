@@ -5,7 +5,7 @@
  */
 import { hasKey, t, type MessageKey } from '@pfm/i18n';
 import { domainErrorKey } from '@/logic/authErrors';
-import { Trash2 } from 'lucide-react-native';
+import { Plus, Trash2 } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Alert, Pressable } from 'react-native';
@@ -13,7 +13,7 @@ import { formatDate } from '@/logic/format';
 import { describeTxn } from '@/logic/txnRow';
 import { EMPTY_FILTER, filterTxns, isFiltering, type ActivityFilter } from '@/logic/activityVm';
 import { readyOrEmpty } from '@/logic/screenState';
-import { Button, Card, Choice, Field, IconButton, MoneyText, Screen, StateView, T } from '@/components/ui';
+import { Button, Card, Choice, Fab, Field, IconButton, MoneyText, Screen, StateView, T } from '@/components/ui';
 import { useData, useRuntime } from '@/runtime/AppRuntime';
 import { useTheme } from '@/theme';
 
@@ -68,7 +68,13 @@ export default function Activity() {
       },
     ]);
   return (
-    <Screen>
+    <Screen
+      fab={
+        <Fab label={t('tab.add')} onPress={() => router.push('/(tabs)/add')}>
+          <Plus color={th.c.onPrimary} size={28} />
+        </Fab>
+      }
+    >
       <T v="pageTitle" accessibilityRole="header">
         {t('activity.title')}
       </T>

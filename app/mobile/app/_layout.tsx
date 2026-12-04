@@ -11,20 +11,26 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { t } from '@pfm/i18n';
 import { AppRuntimeProvider, useRuntime } from '@/runtime/AppRuntime';
 import { useTheme } from '@/theme';
+import { useFontsSettled } from '@/theme/fontState';
 
 function Gate() {
-  const { status } = useRuntime();
+  const { status, onboarding, cfg } = useRuntime();
+  const fontsSettled = useFontsSettled(cfg.ui.fontWaitMs);
   const seg = useSegments() as string[];
   const router = useRouter();
   const th = useTheme();
   useEffect(() => {
-    if (status === 'booting') return;
+    if (status === 'booting' || !fontsSettled) return;
     const inAuth = seg[0] === '(auth)';
     if (status === 'signedOut' && !(inAuth && seg[1] !== 'unlock')) router.replace('/(auth)/login');
     else if (status === 'locked' && seg[1] !== 'unlock') router.replace('/(auth)/unlock');
-    else if (status === 'ready' && inAuth) router.replace('/(tabs)/home');
-  }, [status, seg, router]);
-  if (status === 'booting')
+    else if (status === 'ready' && onboarding !== null) {
+      const inOnboarding = seg[0] === 'onboarding';
+      if (onboarding !== 'done' && !inOnboarding) router.replace('/onboarding');
+      else if (onboarding === 'done' && (inAuth || inOnboarding)) router.replace('/(tabs)/home');
+    }
+  }, [status, onboarding, seg, router, fontsSettled]);
+  if (status === 'booting' || !fontsSettled || (status === 'ready' && onboarding === null))
     return (
       <View style={{ flex: 1, justifyContent: 'center', backgroundColor: th.c.canvas }}>
         <ActivityIndicator color={th.c.primary} />
