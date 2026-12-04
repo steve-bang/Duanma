@@ -31,6 +31,8 @@ Phải xanh trước khi commit. Cổng này gồm kiểm tra kiểu, lint, đ�
 | [docs/configuration.md](docs/configuration.md) | Mọi khóa cấu hình và cờ tính năng |
 | [docs/security.md](docs/security.md) | Mô hình đe dọa, rủi ro đã biết |
 | [docs/data-policy.md](docs/data-policy.md) | Chính sách dữ liệu người dùng (nội bộ) |
+| [docs/developer-guide.md](docs/developer-guide.md) | Hướng dẫn cho lập trình viên mới |
+| [docs/deployment-guide.md](docs/deployment-guide.md) | Hướng dẫn triển khai từng bước (OTP, EAS, CI) |
 | [docs/release-runbook.md](docs/release-runbook.md) | Quy trình phát hành, quay lui |
 | [docs/api-reset-code.md](docs/api-reset-code.md) | Hợp đồng dịch vụ email/OTP |
 | [docs/device-test-checklist.md](docs/device-test-checklist.md) | Kiểm thử trên máy thật |

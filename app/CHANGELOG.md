@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added (tài liệu)
+- `docs/developer-guide.md`, `docs/deployment-guide.md`.
 - Thêm: CONTRIBUTING, SECURITY, PR template (`.github/`), NOTICE, incident-response, support-playbook, store-listing, environments, testing-strategy, accessibility, design-system, glossary, user-guide, backend-spec, migration-to-backend.
 - README và thư mục `docs/` (kiến trúc, quy ước, ADR, từ điển dữ liệu, cấu hình, bảo mật, chính sách dữ liệu, runbook phát hành, hợp đồng OTP, checklist máy thật, truy vết, roadmap, FAQ, bản nháp pháp lý).
 
