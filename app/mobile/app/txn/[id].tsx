@@ -1,9 +1,12 @@
 /**
  * Mục đích: Sửa giao dịch (số tiền, ngày, ghi chú, danh mục). Lưu qua LedgerService.editTxn với khóa lạc quan.
  * Quy tắc: TXN-BR (kiểm tra lại luật khi sửa), TXN-EC-018 (xung đột phiên bản → báo, không ghi đè).
+ * D-62: đổi tài khoản (cùng loại tiền), hiện tài khoản của giao dịch chuyển, cảnh báo âm khi giảm khoản thu/chuyển,
+ * xung đột phiên bản thì tải lại và nạp lại biểu mẫu, nút nhân bản.
  * Phụ thuộc: logic/txnEdit, useData, ui.
  */
-import { hasKey, t, type MessageKey } from '@pfm/i18n';
+import { DomainError } from '@pfm/domain';
+import { hasKey, t, tf, type MessageKey } from '@pfm/i18n';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Alert } from 'react-native';
@@ -46,24 +49,61 @@ export default function EditTxn() {
           const f = form ?? initialEditForm(x, d.accounts, cfg);
           const set = (p: Partial<EditFormState>) => setForm({ ...f, ...p });
           const cats = d.categories.filter((c) => !c.archived && c.type === x.type);
-          const save = () => {
-            const r = buildEditPatch(x, f, d.accounts, cfg);
-            setErrors(r.ok ? {} : r.errors);
-            if (!r.ok) return;
+          const nameOf = (id: string) => d.accounts.find((a) => a.id === id)?.name ?? '';
+          const curAccId = x.type === 'transfer' ? x.fromAccountId : x.accountId;
+          const curCurrency = d.accounts.find((a) => a.id === curAccId)?.currency;
+          // Chỉ đổi sang tài khoản cùng loại tiền (số tiền lưu theo đơn vị nhỏ nhất của loại tiền đó).
+          const accOpts = d.accounts
+            .filter((a) => a.id === curAccId || (!a.archived && a.currency === curCurrency))
+            .map((a) => ({ value: a.id, label: a.name }));
+          const commit = (patch: Record<string, unknown>) => {
             try {
-              if (Object.keys(r.patch).length > 0) ledger?.editTxn(x.id, r.patch, x.version);
+              if (Object.keys(patch).length > 0) ledger?.editTxn(x.id, patch, x.version);
               bump();
-              Alert.alert(t('txn.edit.saved'));
               router.back();
             } catch (e) {
+              if (e instanceof DomainError && e.code === 'version_conflict') {
+                // Dữ liệu đã đổi nơi khác: tải lại và nạp lại biểu mẫu từ bản mới nhất, không ghi đè âm thầm.
+                bump();
+                reload();
+                setForm(undefined);
+                setFail('txn.edit.conflict_reloaded');
+                return;
+              }
               setFail(domainErrorKey(e, hasKey));
             }
           };
+          const save = () => {
+            const r = buildEditPatch(x, f, d.accounts, cfg);
+            setErrors(r.ok ? {} : r.errors);
+            setFail(undefined);
+            if (!r.ok) return;
+            // Giảm khoản thu/chuyển có thể làm tài khoản không cho âm xuống dưới 0: hỏi lại thay vì im lặng.
+            if (x.type !== 'expense' && ledger?.negativeAfterEdit(x.id, r.patch).length) {
+              Alert.alert(t('txn.edit.negative_title'), t('txn.edit.negative_body'), [
+                { text: t('common.cancel'), style: 'cancel' },
+                { text: t('txn.edit.negative_confirm'), onPress: () => commit(r.patch) },
+              ]);
+              return;
+            }
+            commit(r.patch);
+          };
           return (
             <>
-              <T v="secondary" color="inkTertiary">
-                {t('txn.edit.account_fixed')}
-              </T>
+              {x.type === 'transfer' ? (
+                <T v="secondary" color="inkTertiary">
+                  {tf('txn.edit.transfer_accounts', { from: nameOf(x.fromAccountId), to: nameOf(x.toAccountId) })}
+                </T>
+              ) : (
+                <>
+                  <T v="label">{t('txn.edit.account')}</T>
+                  <Choice
+                    value={f.accountId}
+                    onChange={(accountId) => set({ accountId })}
+                    options={accOpts}
+                  />
+                </>
+              )}
               <Field
                 label={t('txn.amount')}
                 value={f.amountText}
@@ -106,6 +146,11 @@ export default function EditTxn() {
                 </T>
               )}
               <Button label={t('common.save')} onPress={save} />
+              <Button
+                kind="secondary"
+                label={t('txn.duplicate')}
+                onPress={() => router.replace({ pathname: '/(tabs)/add', params: { from: x.id } })}
+              />
               <Button kind="secondary" label={t('common.cancel')} onPress={() => router.back()} />
             </>
           );

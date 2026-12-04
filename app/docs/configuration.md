@@ -28,6 +28,10 @@ Nguồn: `config/src/index.ts` (`defaultConfig`). Ghi đè một phần bằng `
 |---|---|---|
 | `activityPageSize` | 50 | Số giao dịch mỗi lần ở Giao dịch trước khi "Tải thêm" |
 | `ui.fontWaitMs` | 2500 | Thời gian tối đa chờ font Inter rồi dùng font hệ thống |
+| `txn.amountSuffixes` | `k`=1.000, `tr`=1.000.000, `tỷ`/`ty`=1.000.000.000 | Hậu tố khi nhập số tiền ("50k", "1,5tr") |
+| `txn.transferFeeCategoryCode` | `bank_fee` | Danh mục phí chuyển tiền mặc định (nhãn `category.default.<mã>`, tự tạo nếu chưa có) |
+| `txn.addAfterSave` | `stay` | `stay`: ở lại màn nhập để ghi liên tiếp; `activity`: chuyển sang danh sách |
+| `txn.undoStackMax` | 5 | Số giao dịch vừa xóa có thể hoàn tác liên tiếp |
 
 ## Xác thực và mật khẩu
 | Khóa | Mặc định | Ý nghĩa |

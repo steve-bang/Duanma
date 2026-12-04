@@ -225,7 +225,10 @@ export class LedgerService {
    * Ghi giao dịch. Có `idempotencyKey` thì thử lại không tạo bản thứ hai, kể cả khi mất phản hồi (TXN-EC-016/017).
    * @param fee phí chuyển tiền (chỉ với Transfer) được ghi thành Expense riêng cùng một giao dịch DB (TXN-BR-014)
    */
-  createTxn(input: NewTxn, fee?: { amountMinor: number; categoryId: ID }): Txn {
+  createTxn(
+    input: NewTxn,
+    fee?: { amountMinor: number; categoryId: ID; description?: string },
+  ): Txn {
     return this.repos.atomic(() => {
       if (input.idempotencyKey) {
         const dup = this.repos.findTxnByKey(input.idempotencyKey);
@@ -244,7 +247,13 @@ export class LedgerService {
       validateNewTxn(t, this.ctx());
       this.repos.insertTxn(t);
       if (fee && t.type === 'transfer') {
-        const f = buildTransferFee(t, fee.amountMinor, fee.categoryId, this.newId());
+        const f = buildTransferFee(
+          t,
+          fee.amountMinor,
+          fee.categoryId,
+          this.newId(),
+          fee.description,
+        );
         if (f) {
           // Kiểm tra phí sau khi Transfer đã ghi để số dư tính đúng.
           validateNewTxn(f, this.ctx());
@@ -265,8 +274,43 @@ export class LedgerService {
       // Bỏ qua kiểm tra ngày tương lai khi chỉ sửa chữ mô tả để không chặn giao dịch lịch sử.
       validateNewTxn(next, this.ctx(id));
       this.repos.updateTxn(next, expectedVersion);
+      // Phí chuyển tiền đi cùng ngày với giao dịch chuyển.
+      if (next.type === 'transfer' && next.date !== cur.date) {
+        for (const fee of this.feesOf(id)) {
+          this.repos.updateTxn(
+            { ...fee, date: next.date, version: fee.version + 1, updatedAt: this.nowIso() } as Txn,
+            fee.version,
+          );
+        }
+      }
       return next;
     });
+  }
+
+  /** Các khoản phí chuyển tiền (chưa xóa) đi kèm một giao dịch chuyển. */
+  feesOf(transferId: ID): Txn[] {
+    return this.repos.listTxns().filter((x) => x.feeOfId === transferId);
+  }
+
+  /**
+   * Xem trước sửa: tài khoản không cho âm sẽ xuống dưới 0 sau khi áp bản vá (kể cả khi giảm khoản thu).
+   * Không chặn — giao diện hỏi lại người dùng. Số dư tính hiện tại, như `negativeAfterDelete`.
+   * @returns id các tài khoản bị ảnh hưởng (rỗng nếu an toàn)
+   */
+  negativeAfterEdit(id: ID, patch: Record<string, unknown>): ID[] {
+    const cur = this.repos.getTxn(id);
+    if (!cur || cur.deletedAt) return [];
+    const accounts = this.repos.listAccounts();
+    const txns = this.repos.listTxns();
+    const before = allBalances(accounts, txns);
+    const after = allBalances(
+      accounts,
+      txns.map((t) => (t.id === id ? ({ ...t, ...patch } as Txn) : t)),
+    );
+    return accounts
+      .filter((a) => !a.allowNegative)
+      .filter((a) => (after.get(a.id) ?? 0) < 0 && (after.get(a.id) ?? 0) < (before.get(a.id) ?? 0))
+      .map((a) => a.id);
   }
 
   /**
@@ -294,6 +338,10 @@ export class LedgerService {
       const cur = this.repos.getTxn(id);
       if (!cur || cur.deletedAt) throw new DomainError('invalid_input', 'txn');
       this.repos.updateTxn(softDelete(cur, this.nowIso()), expectedVersion);
+      // Xóa giao dịch chuyển thì xóa luôn phí đi kèm (không để lại khoản chi mồ côi).
+      if (cur.type === 'transfer')
+        for (const fee of this.feesOf(id))
+          this.repos.updateTxn(softDelete(fee, this.nowIso()), fee.version);
       if (cur.type === 'debt_repayment') this.syncDebtAfterRepaymentChange(cur, 'deleted');
     });
   }
@@ -351,6 +399,21 @@ export class LedgerService {
       } as Txn;
       validateNewTxn(restored, this.ctx(id));
       this.repos.updateTxn(restored, cur.version);
+      if (restored.type === 'transfer') {
+        const deletedFees = this.repos
+          .listTxns({}, true)
+          .filter((x) => x.feeOfId === id && x.deletedAt);
+        for (const fee of deletedFees) {
+          const back = {
+            ...fee,
+            deletedAt: null,
+            version: fee.version + 1,
+            updatedAt: this.nowIso(),
+          } as Txn;
+          validateNewTxn(back, this.ctx(fee.id));
+          this.repos.updateTxn(back, fee.version);
+        }
+      }
       if (restored.type === 'debt_repayment')
         this.syncDebtAfterRepaymentChange(restored, 'restored');
       return restored;

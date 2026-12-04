@@ -1,19 +1,22 @@
 /**
  * Mục đích: kiểm tra biểu mẫu Sửa giao dịch và dựng bản vá cho LedgerService.editTxn (logic thuần).
  * Quy tắc liên quan: TXN-BR (sửa → kiểm tra lại luật), TXN-EC-018 (khóa lạc quan theo version).
- * Giới hạn (D-20): chỉ sửa số tiền, ngày, ghi chú, danh mục (chi/thu); không đổi tài khoản/loại; hoàn tiền, điều chỉnh, trả nợ chỉ xóa/khôi phục.
+ * Giới hạn (D-20, sửa bởi D-62): sửa số tiền, ngày, ghi chú, danh mục và tài khoản cùng loại tiền (chi/thu); không đổi loại; hoàn tiền, điều chỉnh, trả nợ chỉ xóa/khôi phục.
  * Phụ thuộc: @pfm/domain, @pfm/config, @pfm/i18n, ./format.
  */
 import type { AppConfig } from '@pfm/config';
 import type { Account, Txn } from '@pfm/domain';
 import type { MessageKey } from '@pfm/i18n';
-import { formatDate, parseAmountInput, parseDateInput } from './format';
+import { amountError } from './txnForm';
+import { amountToText, formatDate, parseAmountText, parseDateInput } from './format';
 
 export interface EditFormState {
   amountText: string;
   dateText: string;
   note: string;
   categoryId?: string;
+  /** Tài khoản của giao dịch thu/chi (đổi được trong cùng loại tiền). */
+  accountId?: string;
 }
 export type EditErrors = Partial<Record<'amount' | 'date' | 'category', MessageKey>>;
 export type EditResult =
@@ -31,10 +34,9 @@ export function initialEditForm(x: Txn, accounts: Account[], cfg: AppConfig): Ed
     return { amountText: '', dateText: formatDate(x.date), note: '' };
   const accId = x.type === 'transfer' ? x.fromAccountId : x.accountId;
   const exp = cfg.currencies.find((c) => c.code === accounts.find((a) => a.id === accId)?.currency)?.exponent ?? 0;
-  const digits = String(x.amountMinor).padStart(exp + 1, '0');
-  const int = digits.slice(0, digits.length - exp).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   return {
-    amountText: exp > 0 ? `${int},${digits.slice(digits.length - exp)}` : int,
+    amountText: amountToText(x.amountMinor, exp),
+    accountId: x.type === 'transfer' ? undefined : x.accountId,
     dateText: formatDate(x.date),
     note: x.description ?? '',
     categoryId: x.type === 'transfer' ? undefined : x.categoryId,
@@ -47,9 +49,10 @@ export function buildEditPatch(x: Txn, f: EditFormState, accounts: Account[], cf
   if (x.type === 'adjustment' || x.type === 'refund' || x.type === 'debt_repayment') return { ok: false, errors };
   const accId = x.type === 'transfer' ? x.fromAccountId : x.accountId;
   const exp = cfg.currencies.find((c) => c.code === accounts.find((a) => a.id === accId)?.currency)?.exponent ?? 0;
-  const amount = parseAmountInput(f.amountText, exp);
-  if (amount === null || amount === 0) errors.amount = 'error.amount_zero';
-  else if (amount > cfg.maxAmountMinor) errors.amount = 'error.amount_too_large';
+  const parsed = parseAmountText(f.amountText, exp, cfg.txn.amountSuffixes);
+  const amount = parsed.ok ? parsed.minor : null;
+  const amountErr = amountError(parsed, cfg.maxAmountMinor);
+  if (amountErr) errors.amount = amountErr;
   const date = parseDateInput(f.dateText);
   if (!date) errors.date = 'error.date_invalid';
   if (x.type !== 'transfer' && !f.categoryId) errors.category = 'error.category_missing';
@@ -61,5 +64,6 @@ export function buildEditPatch(x: Txn, f: EditFormState, accounts: Account[], cf
   const note = f.note.trim() || undefined;
   if (note !== (x.description || undefined)) patch.description = note;
   if (x.type !== 'transfer' && f.categoryId !== x.categoryId) patch.categoryId = f.categoryId;
+  if (x.type !== 'transfer' && f.accountId && f.accountId !== x.accountId) patch.accountId = f.accountId;
   return { ok: true, patch };
 }

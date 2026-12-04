@@ -129,6 +129,14 @@ CREATE TABLE password_history (
 CREATE INDEX idx_password_history_user ON password_history(user_id, created_at);
 `,
   },
+  {
+    // Phí chuyển tiền gắn với giao dịch chuyển (xóa/khôi phục/đổi ngày đi cùng). Chỉ thêm cột, dữ liệu cũ không đổi.
+    version: 9,
+    sql: `
+ALTER TABLE transactions ADD COLUMN fee_of_id TEXT;
+CREATE INDEX ix_txn_fee_of ON transactions(user_id, fee_of_id) WHERE fee_of_id IS NOT NULL;
+`,
+  },
 ];
 
 /** Áp dụng các migration còn thiếu theo thứ tự; an toàn khi chạy lại. */

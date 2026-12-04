@@ -1,22 +1,35 @@
 /**
  * Mục đích: Thêm giao dịch (chi, thu, chuyển + phí). Kiểm tra bằng validateTxnForm, lưu qua LedgerService.
  * Quy tắc: TXN-BR-002..014, chống ghi trùng bằng idempotencyKey sinh một lần mỗi lần mở biểu mẫu.
+ * D-62: danh mục mới + giao dịch ghi trong MỘT transaction (lỗi thì không để lại danh mục), phí chuyển có danh mục chọn được,
+ * mặc định thông minh (tài khoản/danh mục gần nhất), ngày nhanh, nhân bản từ giao dịch, hành vi sau khi lưu theo cấu hình.
  * Phụ thuộc: useData, logic/txnForm, ui.
  */
 import { t, hasKey, type MessageKey } from '@pfm/i18n';
 import { uuidv7 } from '@pfm/domain';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Crypto from 'expo-crypto';
-import React, { useState } from 'react';
-import { Alert } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
 import { domainErrorKey } from '@/logic/authErrors';
 import { formatDate, formatMoney, localToday } from '@/logic/format';
 import {
+  duplicateForm,
+  FEE_AUTO,
+  quickDateText,
   refundCandidates,
+  resolveNamedCategory,
+  suggestDefaults,
   validateTxnForm,
-  type FormErrors, type TxnFormState, type TxnKind } from '@/logic/txnForm';
-import { Button, Choice, Field, Screen, StateView, T } from '@/components/ui';
+  type FormErrors,
+  type TxnFormState,
+  type TxnKind,
+} from '@/logic/txnForm';
+import { Button, Card, Choice, Field, Screen, StateView, T } from '@/components/ui';
 import { useData, useRuntime } from '@/runtime/AppRuntime';
+
+/** Id tạm cho danh mục sẽ được tạo/chọn khi lưu; chỉ để qua bước kiểm tra form trước khi ghi. */
+const PENDING_NEW = 'pending:new-category';
+const PENDING_FEE = 'pending:fee-category';
 
 const fresh = (): TxnFormState => ({
   kind: 'expense',
@@ -28,41 +41,101 @@ const fresh = (): TxnFormState => ({
 });
 
 export default function AddTxn() {
-  const { cfg, ledger, bump } = useRuntime();
+  const { cfg, ledger, repos, bump } = useRuntime();
   const { state, reload } = useData();
   const router = useRouter();
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  const applied = useRef<string>('');
   const [f, setF] = useState<TxnFormState>(fresh);
   const [errors, setErrors] = useState<FormErrors>({});
   const [newCat, setNewCat] = useState('');
   const [fail, setFail] = useState<MessageKey>();
-  const set = (p: Partial<TxnFormState>) => setF((x) => ({ ...x, ...p }));
+  const [savedNote, setSavedNote] = useState(false);
+  const set = (p: Partial<TxnFormState>) => {
+    setSavedNote(false);
+    setF((x) => ({ ...x, ...p }));
+  };
 
-  const save = (feeCat?: string) => {
-    if (state.kind !== 'ready' || !ledger) return;
+  // Nhân bản (?from=<id>) hoặc điền sẵn gợi ý theo loại: chỉ khi ô tài khoản còn trống để không ghi đè lựa chọn của người dùng.
+  useEffect(() => {
+    if (state.kind !== 'ready') return;
     const d = state.data;
+    if (from && applied.current !== `dup:${from}`) {
+      applied.current = `dup:${from}`;
+      const x = d.txns.find((y) => y.id === from);
+      const dup = x && duplicateForm(x, d.accounts, cfg, new Date(), fresh().idempotencyKey);
+      if (dup) {
+        setF(dup);
+        return;
+      }
+    }
+    if (f.accountId) return;
+    const sug = suggestDefaults(
+      d.txns,
+      d.accounts,
+      d.categories,
+      f.kind,
+    );
+    if (sug.accountId) setF((x) => ({ ...x, ...sug }));
+  }, [state.kind, f.kind, from]);
+
+  /** Dùng lại danh mục cùng tên (khôi phục nếu đang lưu trữ) hoặc tạo mới; gọi trong transaction của lần lưu. */
+  const ensureCategory = (name: string, type: 'expense' | 'income'): string => {
+    const r = resolveNamedCategory(repos?.listCategories() ?? [], name, type);
+    if (r.kind === 'create') return ledger!.createCategory({ name, type }).id;
+    if (r.kind === 'restore') ledger!.editCategory(r.id, { archived: false });
+    return r.id;
+  };
+
+  const save = () => {
+    if (state.kind !== 'ready' || !ledger || !repos) return;
+    const d = state.data;
+    // Danh mục mới chỉ được tạo SAU khi form hợp lệ và cùng transaction với giao dịch: lưu lỗi thì không để lại gì.
+    const wantsNew = f.kind !== 'transfer' && !f.refundOfId && !f.categoryId && !!newCat.trim();
+    const feeChoice = f.feeCategoryId && f.feeCategoryId !== FEE_AUTO ? f.feeCategoryId : undefined;
+    const r = validateTxnForm(
+      { ...f, categoryId: wantsNew ? PENDING_NEW : f.categoryId },
+      d.accounts.filter((a) => !a.archived),
+      cfg,
+      feeChoice ?? PENDING_FEE,
+    );
+    setErrors(r.ok ? {} : r.errors);
+    if (!r.ok) return;
+    let usedCat: string | undefined;
     try {
-      let categoryId = f.categoryId;
-      // Chưa có danh mục (D-10: không tạo sẵn): tạo theo tên người dùng nhập.
-      if (f.kind !== 'transfer' && !f.refundOfId && !categoryId && newCat.trim())
-        categoryId = ledger.createCategory({
-          name: newCat,
-          type: f.kind === 'refund' ? 'expense' : f.kind,
-        }).id;
-      const r = validateTxnForm(
-        { ...f, categoryId },
-        d.accounts.filter((a) => !a.archived),
-        cfg,
-        feeCat,
-      );
-      setErrors(r.ok ? {} : r.errors);
-      if (!r.ok) return;
-      ledger.createTxn(r.input as never, r.fee);
+      repos.atomic(() => {
+        const input = { ...r.input } as Record<string, unknown>;
+        if (input.categoryId === PENDING_NEW)
+          input.categoryId = ensureCategory(newCat, f.kind === 'refund' ? 'expense' : (f.kind as 'expense' | 'income'));
+        let fee: { amountMinor: number; categoryId: string; description: string } | undefined;
+        if (r.fee) {
+          const categoryId =
+            r.fee.categoryId === PENDING_FEE
+              ? ensureCategory(t(`category.default.${cfg.txn.transferFeeCategoryCode}` as MessageKey), 'expense')
+              : r.fee.categoryId;
+          fee = { amountMinor: r.fee.amountMinor, categoryId, description: t('txn.fee.description') };
+        }
+        usedCat = input.categoryId as string | undefined;
+        ledger.createTxn(input as never, fee);
+      });
       bump();
-      setF(fresh());
-      setNewCat('');
       setFail(undefined);
-      Alert.alert(t('txn.saved'));
-      router.push('/(tabs)/activity');
+      setNewCat('');
+      if (cfg.txn.addAfterSave === 'activity') {
+        setF(fresh());
+        router.push('/(tabs)/activity');
+      } else {
+        // Ở lại để ghi tiếp: giữ loại, tài khoản, danh mục, ngày; chỉ xóa số tiền, ghi chú, phí và sinh khóa chống trùng mới.
+        setF((x) => ({
+          ...x,
+          ...(wantsNew && usedCat ? { categoryId: usedCat } : {}),
+          amountText: '',
+          note: '',
+          feeText: '',
+          idempotencyKey: fresh().idempotencyKey,
+        }));
+        setSavedNote(true);
+      }
     } catch (e) {
       setFail(domainErrorKey(e, hasKey));
     }
@@ -80,13 +153,15 @@ export default function AddTxn() {
             (c) => !c.archived && c.type === (f.kind === 'refund' ? 'expense' : f.kind),
           );
           const cands = f.kind === 'refund' ? refundCandidates(d.txns) : [];
-          const feeCat = d.categories.find((c) => !c.archived && c.type === 'expense')?.id;
+          const feeCats = d.categories.filter((c) => !c.archived && c.type === 'expense');
           const accOpts = accounts.map((a) => ({ value: a.id, label: a.name }));
           return (
             <>
               <Choice<TxnKind>
                 value={f.kind}
-                onChange={(kind) => set({ kind, categoryId: undefined, refundOfId: undefined })}
+                onChange={(kind) =>
+                  set({ kind, accountId: undefined, toAccountId: undefined, categoryId: undefined, refundOfId: undefined })
+                }
                 options={[
                   { value: 'expense', label: t('txn.type.expense') },
                   { value: 'income', label: t('txn.type.income') },
@@ -159,6 +234,22 @@ export default function AddTxn() {
                     keyboardType="decimal-pad"
                     error={errors.fee}
                   />
+                  {f.feeText.trim() !== '' && (
+                    <>
+                      <T v="label">{t('txn.fee.category')}</T>
+                      <Choice
+                        value={f.feeCategoryId ?? FEE_AUTO}
+                        onChange={(feeCategoryId) => set({ feeCategoryId })}
+                        options={[
+                          {
+                            value: FEE_AUTO,
+                            label: t(`category.default.${cfg.txn.transferFeeCategoryCode}` as MessageKey),
+                          },
+                          ...feeCats.map((c) => ({ value: c.id, label: c.name })),
+                        ]}
+                      />
+                    </>
+                  )}
                 </>
               ) : f.kind === 'refund' && f.refundOfId ? null : (
                 <>
@@ -190,6 +281,20 @@ export default function AddTxn() {
                 keyboardType="numbers-and-punctuation"
                 error={errors.date}
               />
+              <Choice
+                value={
+                  f.dateText === quickDateText('today', new Date())
+                    ? 'today'
+                    : f.dateText === quickDateText('yesterday', new Date())
+                      ? 'yesterday'
+                      : undefined
+                }
+                onChange={(v) => set({ dateText: quickDateText(v === 'today' ? 'today' : 'yesterday', new Date()) })}
+                options={[
+                  { value: 'today', label: t('txn.date.today') },
+                  { value: 'yesterday', label: t('txn.date.yesterday') },
+                ]}
+              />
               <Field
                 label={`${t('txn.note')} (${t('common.optional')})`}
                 value={f.note}
@@ -200,7 +305,20 @@ export default function AddTxn() {
                   {t(fail)}
                 </T>
               )}
-              <Button label={t('common.save')} onPress={() => save(feeCat)} />
+              {savedNote && (
+                <Card
+                  accessibilityRole="alert"
+                  style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+                >
+                  <T v="secondary">{t('txn.saved_inline')}</T>
+                  <Button
+                    kind="secondary"
+                    label={t('txn.view_list')}
+                    onPress={() => router.push('/(tabs)/activity')}
+                  />
+                </Card>
+              )}
+              <Button label={t('common.save')} onPress={save} />
             </>
           );
         }}

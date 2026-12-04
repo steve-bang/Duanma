@@ -3,7 +3,7 @@
  * Quy tắc: TXN-BR-0xx (xóa mềm, khôi phục), GBR (không xóa vĩnh viễn dữ liệu người dùng).
  * Phụ thuộc: useData, LedgerService, ui.
  */
-import { hasKey, t, type MessageKey } from '@pfm/i18n';
+import { hasKey, t, tf, type MessageKey } from '@pfm/i18n';
 import { domainErrorKey } from '@/logic/authErrors';
 import { Plus, Trash2 } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
@@ -22,7 +22,8 @@ export default function Activity() {
   const { state, reload } = useData();
   const th = useTheme();
   const router = useRouter();
-  const [undo, setUndo] = useState<string | null>(null);
+  /** Ngăn xếp giao dịch vừa xóa (mới nhất cuối); hoàn tác từng cái một, tối đa `cfg.txn.undoStackMax`. */
+  const [undo, setUndo] = useState<string[]>([]);
   const [filter, setFilterRaw] = useState<ActivityFilter>(EMPTY_FILTER);
   const [shownCount, setShownCount] = useState(cfg.activityPageSize);
   /** Đổi bộ lọc thì quay về trang đầu. */
@@ -44,6 +45,7 @@ export default function Activity() {
   const deleteNote = (id: string, isDebt: boolean) => {
     const notes: string[] = [];
     if (isDebt) notes.push(t('activity.delete_debt_note'));
+    if (ledger?.feesOf(id).length) notes.push(t('activity.delete_fee_note'));
     // D-09: cảnh báo (không chặn) nếu xóa làm tài khoản không cho âm xuống dưới 0.
     if (ledger?.negativeAfterDelete(id).length) notes.push(t('activity.delete_negative_note'));
     return notes.length ? notes.join('\n\n') : undefined;
@@ -57,11 +59,10 @@ export default function Activity() {
         onPress: () => {
           try {
             ledger?.deleteTxn(id, version);
-            setUndo(id);
+            setUndo((u) => [...u, id].slice(-Math.max(1, cfg.txn.undoStackMax)));
             setUndoErr(undefined);
             bump();
           } catch (e) {
-            setUndo(null);
             setUndoErr(domainErrorKey(e, hasKey));
           }
         },
@@ -78,18 +79,20 @@ export default function Activity() {
       <T v="pageTitle" accessibilityRole="header">
         {t('activity.title')}
       </T>
-      {undo && (
+      {undo.length > 0 && (
         <Card
           style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
         >
-          <T v="secondary">{undoErr ? t(undoErr) : t('txn.deleted')}</T>
+          <T v="secondary">
+            {undoErr ? t(undoErr) : undo.length > 1 ? tf('txn.deleted_n', { n: undo.length }) : t('txn.deleted')}
+          </T>
           <Button
             kind="secondary"
             label={t('common.undo')}
             onPress={() => {
               try {
-                ledger?.restoreTxn(undo);
-                setUndo(null);
+                ledger?.restoreTxn(undo[undo.length - 1]!);
+                setUndo((u) => u.slice(0, -1));
                 setUndoErr(undefined);
                 bump();
               } catch (e) {

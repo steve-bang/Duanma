@@ -142,7 +142,8 @@ export function validateNewTxn(t: Txn, ctx: LedgerCtx): void {
 }
 
 /**
- * Tạo giao dịch phí chuyển tiền thành Expense riêng (TXN-BR-014, TXN-EC-019).
+ * Tạo giao dịch phí chuyển tiền thành Expense riêng, gắn `feeOfId` với giao dịch chuyển (TXN-BR-014, TXN-EC-019).
+ * @param description mô tả hiển thị (do giao diện cung cấp theo ngôn ngữ; không viết cứng ở domain)
  * @returns giao dịch chi phí, hoặc null nếu phí bằng 0
  */
 export function buildTransferFee(
@@ -150,6 +151,7 @@ export function buildTransferFee(
   feeMinor: number,
   feeCategoryId: ID,
   newId: ID,
+  description?: string,
 ): Txn | null {
   if (feeMinor === 0) return null;
   return {
@@ -160,7 +162,8 @@ export function buildTransferFee(
     categoryId: feeCategoryId,
     amountMinor: feeMinor,
     date: transfer.date,
-    description: 'Phí chuyển tiền',
+    description,
+    feeOfId: transfer.id,
     version: 1,
     createdAt: transfer.createdAt,
     updatedAt: transfer.updatedAt,

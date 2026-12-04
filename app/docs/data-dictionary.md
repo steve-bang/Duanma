@@ -1,6 +1,6 @@
 # Từ điển dữ liệu
 
-SQLite cục bộ, phiên bản lược đồ hiện tại **v8** (`schema_version`). Cột chung (AUDIT): `version` (khóa lạc quan), `created_at`, `updated_at`, `deleted_at` (xóa mềm). Tiền: số nguyên đơn vị nhỏ nhất (cột `*_minor`). Ngày: `YYYY-MM-DD`; dấu thời gian: ISO UTC.
+SQLite cục bộ, phiên bản lược đồ hiện tại **v9** (`schema_version`). Cột chung (AUDIT): `version` (khóa lạc quan), `created_at`, `updated_at`, `deleted_at` (xóa mềm). Tiền: số nguyên đơn vị nhỏ nhất (cột `*_minor`). Ngày: `YYYY-MM-DD`; dấu thời gian: ISO UTC.
 
 ## Quy tắc chung
 - Mọi bảng người dùng có `user_id`; truy vấn luôn lọc theo người dùng hiện tại.
@@ -13,7 +13,7 @@ SQLite cục bộ, phiên bản lược đồ hiện tại **v8** (`schema_versi
 | `users` | v1 | `email` (duy nhất), `password_hash` (PBKDF2). Tài khoản bị xóa = ẩn danh hóa email, xóa băm (D-40) |
 | `accounts` | v1 | `name`, `kind`, `currency`, `opening_minor` (>= 0), `allow_negative`, `archived` |
 | `categories` | v1 | `type` (chi/thu), `is_default`, `archived`; `user_id` NULL = mặc định |
-| `transactions` | v1 | `type` (expense, income, transfer, adjustment, refund, debt_repayment), `account_id`, `to_account_id`, `category_id`, `amount_minor`, `to_amount_minor`, `delta_minor`, `refund_of_id`, `liability_id`, `txn_date`, `idempotency_key` (duy nhất theo người dùng), `recurring_rule_id`, `created_by/updated_by` |
+| `transactions` | v1 | `type` (expense, income, transfer, adjustment, refund, debt_repayment), `account_id`, `to_account_id`, `category_id`, `amount_minor`, `to_amount_minor`, `delta_minor`, `refund_of_id`, `liability_id`, `txn_date`, `idempotency_key` (duy nhất theo người dùng), `recurring_rule_id`, `fee_of_id` (v9: phí chuyển tiền trỏ tới giao dịch chuyển), `created_by/updated_by` |
 | `audit_log` | v1 | Nhật ký thay đổi giao dịch: trước/sau dạng JSON |
 | `fx_rates` | v1 | Tỷ giá `from`→`to` (chuỗi thập phân), `as_of`, `source` |
 | `budgets` | v2 | `month`, `amount_minor` (> 0), `scope_json` (tổng hoặc theo danh mục) |

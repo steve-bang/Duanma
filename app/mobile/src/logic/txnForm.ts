@@ -4,9 +4,9 @@
  * Phụ thuộc: @pfm/domain (kiểu), @pfm/config, ./format.
  */
 import type { AppConfig } from '@pfm/config';
-import { refundableRemaining, type Account, type Txn } from '@pfm/domain';
+import { refundableRemaining, type Account, type Category, type Txn } from '@pfm/domain';
 import type { MessageKey } from '@pfm/i18n';
-import { parseAmountInput, parseDateInput } from './format';
+import { amountToText, formatDate, localToday, parseAmountText, parseDateInput, type AmountParse } from './format';
 
 export type TxnKind = 'expense' | 'income' | 'transfer' | 'refund';
 export interface TxnFormState {
@@ -21,9 +21,14 @@ export interface TxnFormState {
   dateText: string;
   note: string;
   feeText: string;
+  /** Danh mục của phí chuyển tiền; bỏ trống hoặc `FEE_AUTO` = danh mục phí mặc định theo cấu hình. */
+  feeCategoryId?: string;
   /** Khóa chống ghi trùng sinh một lần khi mở màn; bấm Lưu nhiều lần vẫn một giao dịch. */
   idempotencyKey: string;
 }
+/** Giá trị đại diện "danh mục phí mặc định (tự tạo nếu chưa có)" trong ô chọn danh mục phí. */
+export const FEE_AUTO = '__fee_auto__';
+
 export type FormErrors = Partial<
   Record<'amount' | 'date' | 'account' | 'toAccount' | 'category' | 'fee', MessageKey>
 >;
@@ -53,12 +58,10 @@ export function validateTxnForm(
   const errors: FormErrors = {};
   const cur = currencyOfAccount(accounts, f.accountId, cfg);
   const exp = cfg.currencies.find((c) => c.code === cur)?.exponent ?? 0;
-  const amount = parseAmountInput(f.amountText, exp);
-  // Chuỗi toàn chữ số nhưng quá lớn để đọc an toàn → báo vượt giới hạn, không báo "bằng 0".
-  const overflow = amount === null && /^\d[\d.]{15,}$/.test(f.amountText.trim());
-  if (overflow) errors.amount = 'error.amount_too_large';
-  else if (amount === null || amount === 0) errors.amount = 'error.amount_zero';
-  else if (amount > cfg.maxAmountMinor) errors.amount = 'error.amount_too_large';
+  const parsed = parseAmountText(f.amountText, exp, cfg.txn.amountSuffixes);
+  const amount = parsed.ok ? parsed.minor : null;
+  const amountErr = amountError(parsed, cfg.maxAmountMinor);
+  if (amountErr) errors.amount = amountErr;
   const date = parseDateInput(f.dateText);
   if (!date) errors.date = 'error.date_invalid';
   if (!f.accountId) errors.account = 'error.account_missing';
@@ -73,10 +76,11 @@ export function validateTxnForm(
 
   let fee: { amountMinor: number; categoryId: string } | undefined;
   if (f.kind === 'transfer' && f.feeText.trim()) {
-    const fm = parseAmountInput(f.feeText, exp);
-    if (fm === null || !feeCategoryId)
-      errors.fee = fm === null ? 'error.amount_negative' : 'error.category_missing';
-    else if (fm > 0) fee = { amountMinor: fm, categoryId: feeCategoryId };
+    const fp = parseAmountText(f.feeText, exp, cfg.txn.amountSuffixes);
+    if (!fp.ok) errors.fee = fp.reason === 'overflow' ? 'error.amount_too_large' : 'error.amount_format';
+    else if (fp.minor > cfg.maxAmountMinor) errors.fee = 'error.amount_too_large';
+    else if (!feeCategoryId) errors.fee = 'error.category_missing';
+    else if (fp.minor > 0) fee = { amountMinor: fp.minor, categoryId: feeCategoryId };
   }
   if (Object.keys(errors).length > 0 || amount === null) return { ok: false, errors };
 
@@ -139,4 +143,90 @@ export function refundCandidates(
     .filter((x) => x.remainingMinor > 0)
     .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
     .slice(0, limit);
+}
+
+/** Lỗi số tiền để hiện dưới ô nhập: sai định dạng khác với bằng 0 và khác với quá lớn. */
+export function amountError(p: AmountParse, maxMinor: number): MessageKey | undefined {
+  if (!p.ok) {
+    if (p.reason === 'overflow') return 'error.amount_too_large';
+    return p.reason === 'empty' ? 'error.amount_zero' : 'error.amount_format';
+  }
+  if (p.minor === 0) return 'error.amount_zero';
+  return p.minor > maxMinor ? 'error.amount_too_large' : undefined;
+}
+
+/** Cách dùng một danh mục theo tên: dùng lại, khôi phục (đang lưu trữ) hoặc tạo mới. So tên không phân biệt hoa thường. */
+export function resolveNamedCategory(
+  cats: Pick<Category, 'id' | 'name' | 'type' | 'archived'>[],
+  name: string,
+  type: 'expense' | 'income',
+): { kind: 'use' | 'restore'; id: string } | { kind: 'create' } {
+  const n = name.trim().toLowerCase();
+  const same = cats.filter((c) => c.type === type && c.name.trim().toLowerCase() === n);
+  const live = same.find((c) => !c.archived);
+  if (live) return { kind: 'use', id: live.id };
+  const old = same[0];
+  return old ? { kind: 'restore', id: old.id } : { kind: 'create' };
+}
+
+/**
+ * Gợi ý tài khoản/danh mục khi mở form: lấy từ giao dịch gần nhất cùng loại còn dùng được;
+ * chưa có lịch sử mà chỉ có một tài khoản thì chọn luôn tài khoản đó. `txns` mới nhất trước.
+ */
+export function suggestDefaults(
+  txns: Txn[],
+  accounts: Pick<Account, 'id' | 'archived'>[],
+  cats: Pick<Category, 'id' | 'type' | 'archived'>[],
+  kind: TxnKind,
+): { accountId?: string; toAccountId?: string; categoryId?: string } {
+  const okAcc = (id: string | undefined) => !!id && accounts.some((a) => a.id === id && !a.archived);
+  const okCat = (id: string | undefined, type: string) =>
+    !!id && cats.some((c) => c.id === id && !c.archived && c.type === type);
+  const type = kind === 'refund' ? 'refund' : kind;
+  for (const x of txns) {
+    if (x.deletedAt || x.type !== type || x.feeOfId) continue;
+    if (x.type === 'transfer') {
+      if (okAcc(x.fromAccountId) && okAcc(x.toAccountId))
+        return { accountId: x.fromAccountId, toAccountId: x.toAccountId };
+      continue;
+    }
+    if (x.type === 'expense' || x.type === 'income') {
+      if (!okAcc(x.accountId)) continue;
+      return { accountId: x.accountId, ...(okCat(x.categoryId, x.type) ? { categoryId: x.categoryId } : {}) };
+    }
+    if (x.type === 'refund' && okAcc(x.accountId)) return { accountId: x.accountId };
+  }
+  const active = accounts.filter((a) => !a.archived);
+  return active.length === 1 && active[0] ? { accountId: active[0].id } : {};
+}
+
+/** Ngày nhanh cho ô ngày: hôm nay / hôm qua, dạng DD/MM/YYYY theo giờ địa phương. */
+export function quickDateText(which: 'today' | 'yesterday', now: Date): string {
+  const d = new Date(now.getTime());
+  if (which === 'yesterday') d.setDate(d.getDate() - 1);
+  return formatDate(localToday(d));
+}
+
+/** Biểu mẫu điền sẵn từ một giao dịch để nhân bản (ngày = hôm nay, khóa chống trùng mới). */
+export function duplicateForm(
+  x: Txn,
+  accounts: Account[],
+  cfg: AppConfig,
+  now: Date,
+  idempotencyKey: string,
+): TxnFormState | undefined {
+  if (x.type !== 'expense' && x.type !== 'income' && x.type !== 'transfer') return undefined;
+  const accId = x.type === 'transfer' ? x.fromAccountId : x.accountId;
+  const cur = currencyOfAccount(accounts, accId, cfg);
+  const exp = cfg.currencies.find((c) => c.code === cur)?.exponent ?? 0;
+  return {
+    kind: x.type,
+    amountText: amountToText(x.amountMinor, exp),
+    accountId: accId,
+    ...(x.type === 'transfer' ? { toAccountId: x.toAccountId } : { categoryId: x.categoryId }),
+    dateText: quickDateText('today', now),
+    note: x.description ?? '',
+    feeText: '',
+    idempotencyKey,
+  };
 }

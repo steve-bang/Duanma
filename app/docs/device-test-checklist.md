@@ -42,6 +42,11 @@ Chạy trên **ít nhất một iPhone và một Android thật** (thêm máy c�
 - [ ] Bộ lọc kỳ/tài khoản, chuyển biểu đồ/bảng, xem giao dịch theo danh mục, biểu đồ 6 tháng.
 
 ## Hoạt động chính
+- [ ] Thêm giao dịch: mở form → tài khoản/danh mục gần nhất đã chọn sẵn; gõ "50k" ra 50.000; nút Hôm nay/Hôm qua; lưu xong ở lại màn nhập với thông báo "Đã lưu".
+- [ ] Gõ danh mục mới, cố ý để thiếu số dư → báo lỗi, vào Danh mục không thấy danh mục vừa gõ; sửa lại số rồi lưu được.
+- [ ] Chuyển khoản có phí: phí vào đúng danh mục đã chọn; xóa giao dịch chuyển thì phí biến mất theo, hoàn tác thì cả hai quay lại.
+- [ ] Sửa khoản thu đã được tiêu hết xuống số nhỏ → hiện cảnh báo "Số dư sẽ xuống dưới 0".
+- [ ] Sửa giao dịch: đổi tài khoản; nút Nhân bản mở form điền sẵn; xóa hai giao dịch liên tiếp rồi hoàn tác từng cái.
 - [ ] Thêm/sửa/xóa/khôi phục giao dịch; chuyển khoản; điều chỉnh số dư; hoàn tiền.
 - [ ] Giao dịch định kỳ chạy khi mở app sau nhiều ngày; ngân sách cảnh báo 80%/100%.
 - [ ] Ngoại tệ và tỷ giá; trả nợ.

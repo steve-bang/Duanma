@@ -100,3 +100,13 @@ Ghi lại mọi chỗ lệch tài liệu BA/thiết kế hoặc phải chọn kh
 - Bước Danh mục: chip gồm cả danh mục đã lưu trữ; chọn lại thì khôi phục; chỉ ghi phần thay đổi. Màn tổng kết đếm danh mục chưa lưu trữ.
 - `Screen` bọc `KeyboardAvoidingView` (iOS padding; Android tự co cửa sổ) — **cần xác nhận trên máy thật**.
 - **Chưa làm** (không nằm trong yêu cầu): mục 1 (liên kết khôi phục trên onboarding cho thiết bị mới), 8 (nút Back Android), 9 ("Bỏ qua"/"Để sau" trùng lặp), 10 (đếm danh mục chưa tính 2 mục "Khác" bắt buộc), 11 (không sửa được tài khoản tạo trong onboarding).
+
+## D-62 — Sửa lỗi luồng thêm/sửa/xóa giao dịch (rà soát mục 1–9)
+- **Danh mục mới** ghi cùng transaction với giao dịch; dùng lại danh mục cùng tên (không phân biệt hoa thường), khôi phục nếu đang lưu trữ.
+- **Phí chuyển tiền**: ô chọn danh mục (mặc định theo `txn.transferFeeCategoryCode`, tự tạo nếu chưa có), mô tả lấy từ i18n (bỏ chuỗi viết cứng ở domain), **migration v9** thêm `transactions.fee_of_id` (chỉ thêm cột). Xóa/khôi phục giao dịch chuyển kéo theo phí; đổi ngày kéo theo ngày của phí. Phí tạo **trước** v9 không có liên kết nên không đi cùng (ứng dụng chưa phát hành, chấp nhận).
+- **Sửa khoản thu/chuyển**: `negativeAfterEdit` cảnh báo (không chặn) nếu tài khoản không cho âm xuống dưới 0, nhất quán D-09. Khoản chi vẫn bị domain chặn như cũ.
+- **Nhập số tiền**: `parseAmountText` thay logic cũ — dấu chấm chỉ hợp lệ khi đúng nhóm 3 chữ số ("1.5" trước đây thành 15, nay báo sai định dạng); hậu tố qua `txn.amountSuffixes`; lỗi định dạng có thông báo riêng `error.amount_format`.
+- **Nhập nhanh**: `txn.addAfterSave` mặc định `stay` (đổi hành vi cũ là chuyển sang danh sách); gợi ý tài khoản/danh mục từ giao dịch gần nhất; hộp thoại chặn được thay bằng thông báo trong màn.
+- **Sửa D-20**: được đổi tài khoản của khoản thu/chi trong cùng loại tiền (domain đã kiểm tra lại số dư); vẫn không đổi loại giao dịch, không đổi tài khoản của giao dịch chuyển.
+- **Hoàn tác xóa** nhiều bước (`txn.undoStackMax`); **xung đột phiên bản** khi sửa → tải lại + nạp lại biểu mẫu.
+- Chuỗi i18n mới đều `pending: true` (cần duyệt). Cần thử trên máy thật: luồng nhập nhanh, nút ngày nhanh.

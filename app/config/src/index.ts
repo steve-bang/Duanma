@@ -86,6 +86,17 @@ export interface AppConfig {
   login: { maxFailedAttempts: number; lockMinutes: number };
   /** Giao diện: thời gian tối đa (ms) giữ màn chờ để đợi font Inter; quá thời gian thì dùng font hệ thống. */
   ui: { fontWaitMs: number };
+  /** Nhập giao dịch (TXN-UI): hậu tố số tiền, danh mục phí chuyển tiền, hành vi sau khi lưu, số bước hoàn tác xóa. */
+  txn: {
+    /** Hậu tố nhân số khi nhập (ví dụ "50k" = 50.000); khóa viết thường, không dấu cách. */
+    amountSuffixes: Record<string, number>;
+    /** Mã danh mục (nhãn lấy từ i18n `category.default.<mã>`) dùng cho phí chuyển tiền khi người dùng chưa chọn. */
+    transferFeeCategoryCode: string;
+    /** `stay` = ở lại màn nhập kèm thông báo (ghi liên tiếp nhanh); `activity` = chuyển sang danh sách. */
+    addAfterSave: 'stay' | 'activity';
+    /** Số giao dịch vừa xóa có thể hoàn tác liên tiếp. */
+    undoStackMax: number;
+  };
   /** Số mật khẩu gần nhất không được dùng lại khi đặt/đổi mật khẩu (AUTH-BR-004). */
   passwordHistoryCount: number;
   plans: Record<PlanId, PlanLimits>;
@@ -140,6 +151,12 @@ export const defaultConfig: AppConfig = {
   login: { maxFailedAttempts: 5, lockMinutes: 15 },
   passwordHistoryCount: 3,
   ui: { fontWaitMs: 2500 },
+  txn: {
+    amountSuffixes: { k: 1_000, tr: 1_000_000, tỷ: 1_000_000_000, ty: 1_000_000_000 },
+    transferFeeCategoryCode: 'bank_fee',
+    addAfterSave: 'stay',
+    undoStackMax: 5,
+  },
   plans: {
     free: { maxRecurringRules: 5, maxFamilyMembers: 3, maxExportsPerMonth: 3 },
     premium: { maxRecurringRules: 50, maxFamilyMembers: 6, maxExportsPerMonth: null },
@@ -197,6 +214,7 @@ export function resolveConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     plans: { ...defaultConfig.plans, ...overrides.plans },
     rolePermissions: { ...defaultConfig.rolePermissions, ...overrides.rolePermissions },
     featureFlags: { ...defaultConfig.featureFlags, ...overrides.featureFlags },
+    txn: { ...defaultConfig.txn, ...overrides.txn },
     passwordReset: {
       ...defaultConfig.passwordReset,
       ...overrides.passwordReset,

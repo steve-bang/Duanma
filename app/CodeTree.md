@@ -49,7 +49,7 @@ Mỗi file một dòng: mục đích, hàm/thành phần chính, phụ thuộc.
 - mobile/scripts/gen-tokens.mjs — sinh src/theme/tokens.generated.ts từ ds/tokens.json (không sửa tay file sinh).
 - mobile/src/theme/index.tsx — useTheme: màu sáng/tối, khoảng cách, bo góc, kiểu chữ từ token; MIN_TOUCH = 44.
 - mobile/src/logic/format.ts — formatMoney, parseAmountInput, formatDate, localToday (thuần).
-- mobile/src/logic/txnForm.ts — validateTxnForm: kiểm tra biểu mẫu thêm giao dịch → đầu vào dịch vụ hoặc khóa lỗi i18n.
+- mobile/src/logic/txnForm.ts — validateTxnForm: kiểm tra biểu mẫu thêm giao dịch → đầu vào dịch vụ hoặc khóa lỗi i18n; amountError, resolveNamedCategory, suggestDefaults, quickDateText, duplicateForm (D-62). logic/format.ts: parseAmountText (hậu tố k/tr, lỗi định dạng), amountToText.
 - mobile/src/logic/txnRow.ts — describeTxn: dòng hiển thị giao dịch (số tiền có dấu, loại màu, mô tả).
 - mobile/src/logic/homeVm.ts — buildHome, buildCategoryBreakdown: số liệu Trang chủ/Báo cáo từ công thức domain.
 - mobile/src/logic/screenState.ts — ScreenState (loading/empty/error/offline/forbidden/ready), stateFromError, readyOrEmpty.

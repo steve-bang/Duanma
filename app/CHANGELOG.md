@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Fixed / Changed (luồng giao dịch, D-62)
+- Danh mục mới và giao dịch ghi trong một transaction (lưu lỗi không để lại danh mục; dùng lại danh mục cùng tên, khôi phục nếu đang lưu trữ).
+- Phí chuyển tiền: chọn được danh mục (mặc định "Phí ngân hàng" theo cấu hình), mô tả theo i18n, gắn với giao dịch chuyển (migration v9): xóa/khôi phục/đổi ngày đi cùng.
+- Sửa khoản thu/chuyển làm tài khoản không cho âm xuống dưới 0 thì hỏi lại; sửa được tài khoản (cùng loại tiền); màn sửa hiện tài khoản của giao dịch chuyển; nhân bản giao dịch; xung đột phiên bản tải lại và nạp lại biểu mẫu.
+- Số tiền: báo "không hợp lệ" riêng, nhận "50k/1,5tr/2tỷ" theo cấu hình, dấu chấm chỉ là phân tách nghìn đúng nhóm ("1.5" bị từ chối thay vì thành 15).
+- Nhập nhanh: gợi ý tài khoản/danh mục gần nhất, nút Hôm nay/Hôm qua, bỏ hộp thoại chặn, ở lại để ghi tiếp (cấu hình); hoàn tác xóa nhiều bước.
+
 ### Fixed (Onboarding, D-61)
 - Lỗi hiện đúng ô và được xóa khi đổi bước; quay lại Ngân sách/Giao dịch đầu thì sửa được; không tạo trùng giao dịch đầu sau khi tắt/mở app; danh mục đã lưu trữ chọn lại được; bàn phím không che ô nhập (iOS).
 

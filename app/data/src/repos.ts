@@ -196,13 +196,14 @@ export class Repos {
       t.createdAt,
       t.updatedAt,
       t.deletedAt ?? null,
+      t.feeOfId ?? null,
     ];
   }
   insertTxn(t: Txn): void {
     this.db.run(
       `INSERT INTO transactions (id,user_id,type,account_id,to_account_id,category_id,amount_minor,to_amount_minor,delta_minor,reason,liability_id,refund_of_id,
-        txn_date,description,idempotency_key,recurring_rule_id,created_by,updated_by,version,created_at,updated_at,deleted_at)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        txn_date,description,idempotency_key,recurring_rule_id,created_by,updated_by,version,created_at,updated_at,deleted_at,fee_of_id)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       this.txnParams(t),
     );
   }
@@ -320,6 +321,7 @@ export class Repos {
       description: so(r.description),
       idempotencyKey: so(r.idempotency_key),
       recurringRuleId: so(r.recurring_rule_id),
+      feeOfId: so(r.fee_of_id),
       createdBy: so(r.created_by),
       updatedBy: so(r.updated_by),
       ...audit(r),
