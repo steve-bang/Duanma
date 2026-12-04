@@ -106,6 +106,11 @@ Chạy trên **ít nhất một iPhone và một Android thật** (thêm máy c�
 - [ ] Màn Premium hiển thị số quy tắc đang dùng khớp với việc có tạo thêm được hay không.
 - [ ] Xuất CSV: mở bảng chia sẻ rồi đóng mà không gửi thì lượt xuất trong tháng không tăng; xuất xong thì tăng 1.
 
+## Dự báo (D-72)
+- [ ] Có quy tắc định kỳ chi hàng tháng đã ghi nhiều tháng: bật cả "định kỳ" và "chi tiêu trung bình", số dư cuối kỳ không thấp hơn hợp lý (khoản định kỳ không bị trừ hai lần).
+- [ ] Có một lần định kỳ đang chờ xác nhận: số dư dự báo ngày mai giảm/tăng đúng khoản đó; xác nhận xong thì dự báo không đổi thêm lần nữa.
+- [ ] Quy tắc tạm dừng: không còn xuất hiện trong dự báo.
+
 ## Hiệu năng và độ bền
 - [ ] Dữ liệu lớn (ví dụ 10.000 giao dịch): mở Hoạt động, Báo cáo, "Tải thêm" còn mượt.
 - [ ] Tắt mạng/chế độ máy bay: ứng dụng vẫn dùng bình thường (trừ gửi mã).

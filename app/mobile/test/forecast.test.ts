@@ -76,4 +76,34 @@ describe('dự báo (view model)', () => {
     expect(r.startBalanceMinor).toBe(0);
     expect(r.points).toHaveLength(30);
   });
+
+  it('chi tiêu trung bình không cộng lại khoản chi đã sinh từ quy tắc định kỳ đang hoạt động (tránh tính hai lần)', () => {
+    const base = { ...empty, accounts: [acc('a1')], rules: [rule({ amountMinor: 600, startDate: '2027-01-30' })] };
+    const flexible = [exp('1', '2026-10-05', 3000), exp('2', '2026-11-20', 600)];
+    const generated = { ...exp('3', '2026-11-10', 6000), recurringRuleId: 'r' } as unknown as Txn;
+    const withGen = buildForecast({ ...base, txns: [...flexible, generated] }, defaultOptions(cfg), '2026-12-04', cfg);
+    const without = buildForecast({ ...base, txns: flexible }, defaultOptions(cfg), '2026-12-04', cfg);
+    const change = (f: typeof withGen) => f.endBalanceMinor - f.startBalanceMinor; // khoản đã sinh làm đổi cả số dư đầu
+    expect(change(withGen)).toBe(change(without));
+    // Quy tắc đã tạm dừng thì không còn được dự báo riêng, nên khoản đã sinh vẫn tính vào trung bình.
+    const paused = buildForecast(
+      { ...base, rules: [rule({ status: 'paused' })], txns: [...flexible, generated] },
+      defaultOptions(cfg),
+      '2026-12-04',
+      cfg,
+    );
+    expect(change(paused)).toBeLessThan(change(without));
+  });
+
+  it('lần định kỳ đã đến hạn nhưng chờ xác nhận được tính vào ngày đầu dự báo (chưa nằm trong số dư)', () => {
+    const occ = (dueDate: string, status: string) =>
+      ({ ruleId: 'r', dueDate, status, snapshot: { kind: 'expense', amountMinor: 300, categoryId: 'c', accountId: 'a1', name: 'x' } }) as never;
+    const input = { ...empty, accounts: [acc('a1')], txns: [], rules: [], occurrences: [occ('2026-12-04', 'pending'), occ('2026-12-01', 'skipped'), occ('2026-11-01', 'recorded')] };
+    const r = buildForecast(input, { ...defaultOptions(cfg), avgSpend: false }, '2026-12-04', cfg);
+    expect(r.points[0]!.date).toBe('2026-12-05');
+    expect(r.points[0]!.balanceMinor).toBe(700);
+    expect(r.endBalanceMinor).toBe(700);
+    // Tắt nguồn định kỳ thì không tính.
+    expect(buildForecast(input, { ...defaultOptions(cfg), recurring: false, avgSpend: false }, '2026-12-04', cfg).endBalanceMinor).toBe(1000);
+  });
 });

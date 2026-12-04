@@ -18,6 +18,7 @@ import {
   type Budget,
   type Category,
   type FxRate,
+  type Occurrence,
   type RecurringRule,
   type Txn,
 } from '@pfm/domain';
@@ -73,6 +74,8 @@ export function buildForecast(
     budgets: Budget[];
     categories: Category[];
     rates: FxRate[];
+    /** Các lần định kỳ đã sinh (để tính các lần đang chờ xác nhận); bỏ trống = coi như không có. */
+    occurrences?: Occurrence[];
   },
   opts: ForecastOptions,
   today: string,
@@ -99,7 +102,13 @@ export function buildForecast(
     today,
     cfg,
   };
-  const spent = summarize(mine, { start: addDays(today, -windowDays + 1), end: today }, ctx);
+  // Chi tiêu trung bình chỉ gồm khoản chi LINH HOẠT: khoản chi sinh từ quy tắc định kỳ đang hoạt động đã được dự báo riêng
+  // (nguồn "định kỳ"), tính thêm vào trung bình sẽ bị cộng hai lần.
+  const activeRuleIds = new Set(input.rules.filter((r) => r.status === 'active').map((r) => r.id));
+  const flexible = opts.recurring
+    ? mine.filter((x) => !(x.recurringRuleId && activeRuleIds.has(x.recurringRuleId)))
+    : mine;
+  const spent = summarize(flexible, { start: addDays(today, -windowDays + 1), end: today }, ctx);
 
   const rows = buildBudgetRows(input.budgets, today.slice(0, 7), input.accounts, input.categories, input.txns, input.rates, today, cfg);
   const totalBudget = rows.find((r) => r.scopeNames === null);
@@ -109,12 +118,23 @@ export function buildForecast(
   const pooledRules = input.rules
     .filter((r) => baseIds.has(r.accountId))
     .map((r) => ({ ...r, accountId: '__total__' }));
+  // Lần định kỳ đã đến hạn nhưng đang chờ xác nhận: chưa nằm trong số dư, dự kiến ghi vào ngày đầu của dự báo.
+  const pendingBy = new Map<string, number>();
+  for (const o of input.occurrences ?? [])
+    if (o.status === 'pending' && o.dueDate <= today && baseIds.has(o.snapshot.accountId))
+      pendingBy.set(
+        o.snapshot.accountId,
+        (pendingBy.get(o.snapshot.accountId) ?? 0) +
+          (o.snapshot.kind === 'expense' ? -o.snapshot.amountMinor : o.snapshot.amountMinor),
+      );
+  const pendingTotal = [...pendingBy.values()].reduce((x, y) => x + y, 0);
   const res = forecastAccount(
     pooled,
     startBalanceMinor,
     pooledRules,
     {
       recurring: opts.recurring,
+      pendingRecurringMinor: pendingTotal,
       budgetRemainingMinor: opts.budget && totalBudget ? Math.max(0, totalBudget.progress.remainingMinor) : undefined,
       avgDailySpendMinor: opts.avgSpend ? Math.round(spent.expenseMinor / windowDays) : undefined,
       historyDays,
@@ -139,7 +159,15 @@ export function buildForecast(
   const accountWarnings: ForecastVm['accountWarnings'] = [];
   if (opts.recurring) {
     for (const a of base) {
-      const r = forecastAccount(a, bal.get(a.id) ?? 0, input.rules, { recurring: true }, today, horizonEnd, cfg);
+      const r = forecastAccount(
+        a,
+        bal.get(a.id) ?? 0,
+        input.rules,
+        { recurring: true, pendingRecurringMinor: pendingBy.get(a.id) ?? 0 },
+        today,
+        horizonEnd,
+        cfg,
+      );
       for (const w of r.negativeWarnings) accountWarnings.push({ ...w, name: a.name });
     }
   }

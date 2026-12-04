@@ -17,6 +17,11 @@ export interface ForecastSources {
   /** Chi tiêu trung bình mỗi ngày từ lịch sử (cần đủ dữ liệu, FCS-BR-004). */
   avgDailySpendMinor?: number;
   historyDays?: number;
+  /**
+   * Tổng ròng (có dấu) các lần định kỳ ĐÃ đến hạn nhưng chưa được ghi (đang chờ xác nhận): dự kiến sẽ ghi ngay ngày đầu của dự báo,
+   * vì chưa nằm trong số dư hiện tại. Chỉ áp khi `recurring` bật.
+   */
+  pendingRecurringMinor?: number;
 }
 
 export interface ForecastPoint {
@@ -53,6 +58,7 @@ export function forecastAccount(
 
   if (src.recurring) {
     assumptions.push('recurring');
+    if (src.pendingRecurringMinor) bump(addDays(today, 1), src.pendingRecurringMinor);
     for (const r of rules) {
       if (r.status !== 'active' || r.accountId !== account.id) continue;
       for (const d of dueDates(r, today, horizonEnd))

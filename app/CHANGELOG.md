@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed (Dự báo, D-72)
+- Dự báo không còn tính hai lần khoản định kỳ (chi tiêu trung bình chỉ gồm khoản chi linh hoạt) và tính cả lần định kỳ đang chờ xác nhận.
+
 ### Fixed (Giới hạn gói, D-71)
 - Hạn mức quy tắc định kỳ chỉ đếm quy tắc đang hoạt động và áp cả khi tiếp tục quy tắc đã tạm dừng; hủy chia sẻ khi xuất báo cáo không trừ lượt.
 
