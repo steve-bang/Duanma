@@ -95,7 +95,7 @@ Mỗi file một dòng: mục đích, hàm/thành phần chính, phụ thuộc.
 - mobile/src/logic/chart.ts — barLayout (hình học cột, hỗ trợ âm). mobile/src/components/ui.tsx: BarChart. mobile/test/chart.test.ts.
 - mobile/src/components/actionError.tsx — hook useActionError + ErrorNote (bắt lỗi thao tác, hiện thông báo)
 - mobile/app/(auth)/forgot.tsx — quên/đặt lại mật khẩu (email → mã → mật khẩu mới)
-- mobile/app/onboarding.tsx — Onboarding 6 bước; logic/onboardingVm.ts (bước, tiến độ), runtime/onboardingPref.ts (lưu tiến độ)
+- mobile/app/onboarding.tsx — Onboarding 6 bước; logic/onboardingVm.ts (bước, tiến độ), runtime/onboardingPref.ts (lưu tiến độ + refs chống trùng)
 - mobile/src/theme/fonts.ts, fontState.ts — nạp và ánh xạ font Inter
 - mobile/src/logic/periodReport.ts — báo cáo theo kỳ Tháng/Quý/Năm và theo tài khoản
 

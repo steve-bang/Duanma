@@ -14,6 +14,8 @@ Chạy trên **ít nhất một iPhone và một Android thật** (thêm máy c�
 - [ ] Máy màn hình nhỏ: các màn dài cuộn được, nút không bị cắt.
 
 ## Bàn phím và biểu mẫu
+- [ ] Onboarding (iOS/Android, máy nhỏ): bàn phím không che ô Tên/Số dư/Ngân sách/Số tiền và nút Lưu.
+- [ ] Onboarding: nhập sai rồi sang bước khác không còn thấy lỗi cũ; tắt app giữa bước Giao dịch đầu rồi mở lại, lưu lại không tạo giao dịch thứ hai.
 - [ ] Quên mật khẩu: bàn phím không che ô nhập/nút; số lần thử, đếm ngược cập nhật mỗi giây.
 - [ ] Ô nhập mã một lần: gợi ý mã từ SMS/email hoạt động (nếu có).
 - [ ] Nhập số tiền, ngày DD/MM/YYYY; dán nội dung dài vào ô khôi phục.

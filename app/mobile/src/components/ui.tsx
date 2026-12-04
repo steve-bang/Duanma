@@ -8,6 +8,8 @@ import { AlertCircle, Lock, WifiOff } from 'lucide-react-native';
 import React from 'react';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -55,6 +57,8 @@ export function Screen({
   const pad = padded ? { paddingHorizontal: th.s.s20 } : {};
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: th.c.canvas }}>
+      {/* Bàn phím không che ô nhập: iOS đẩy nội dung lên; Android đã tự co cửa sổ (adjustResize). */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       {scroll ? (
         <ScrollView
           contentContainerStyle={[{ paddingVertical: th.s.smd, gap: th.s.smd }, pad]}
@@ -65,6 +69,7 @@ export function Screen({
       ) : (
         <View style={[{ flex: 1 }, pad]}>{children}</View>
       )}
+      </KeyboardAvoidingView>
       {fab ? (
         <View pointerEvents="box-none" style={{ position: 'absolute', right: th.s.s20, bottom: th.s.s20 }}>
           {fab}

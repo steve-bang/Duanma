@@ -64,19 +64,94 @@ export interface OnboardingCategoryDefaults {
   preselected: string[];
   required: string[];
 }
+/**
+ * Chip danh mục ở ONB-03. Gồm cả danh mục đã lưu trữ (để chọn lại được khi quay lại bước này).
+ * `applied` = bước này đã được lưu một lần: lựa chọn ban đầu phản ánh đúng trạng thái đã lưu (đã lưu trữ = không chọn),
+ * chưa lưu thì theo mặc định cấu hình (ONB-BR-006).
+ */
 export function categoryChips(
   cats: CategoryPick[],
   d: OnboardingCategoryDefaults,
   labelOf: (code: string) => string,
+  applied = false,
 ): { chips: CategoryPick[]; initialSkipIds: string[] } {
   const key = (type: string, name: string) => `${type}:${name}`;
   const typeOf = (code: string) => (d.income.includes(code) ? 'income' : 'expense');
   const required = new Set(d.required.map((c) => key(typeOf(c), labelOf(c))));
   const pre = new Set(d.preselected.map((c) => key(typeOf(c), labelOf(c))));
-  const active = cats.filter((c) => !c.archived);
-  const chips = active.filter((c) => !(c.isDefault && required.has(key(c.type, c.name))));
-  const initialSkipIds = chips.filter((c) => c.isDefault && !pre.has(key(c.type, c.name))).map((c) => c.id);
+  const chips = cats.filter((c) => !(c.isDefault && required.has(key(c.type, c.name))));
+  const initialSkipIds = applied
+    ? chips.filter((c) => c.archived).map((c) => c.id)
+    : chips.filter((c) => c.isDefault && !pre.has(key(c.type, c.name))).map((c) => c.id);
   return { chips, initialSkipIds };
+}
+
+/** Thay đổi cần ghi để trạng thái lưu trữ khớp lựa chọn: bỏ chọn → lưu trữ, chọn lại → khôi phục; không đụng phần còn lại. */
+export function categoryChanges(
+  chips: Pick<CategoryPick, 'id' | 'archived'>[],
+  skipIds: string[],
+): { archive: string[]; restore: string[] } {
+  const skip = new Set(skipIds);
+  return {
+    archive: chips.filter((c) => skip.has(c.id) && !c.archived).map((c) => c.id),
+    restore: chips.filter((c) => !skip.has(c.id) && c.archived).map((c) => c.id),
+  };
+}
+
+/** Tham chiếu lưu bền của Onboarding (ngoài bước hiện tại), để mở lại app giữa chừng không ghi trùng hay mất lựa chọn. */
+export interface OnboardingRefs {
+  /** Bước danh mục đã được lưu ít nhất một lần. */
+  categoriesApplied?: boolean;
+  /** Số lần "thay" giao dịch đầu (đổi loại thu/chi); ghép vào khóa chống trùng. */
+  txnRev?: number;
+}
+
+/** Đọc giá trị lưu; hỏng hoặc không hợp lệ thì coi như chưa có. */
+export function parseRefs(raw: string | null): OnboardingRefs {
+  try {
+    const v: unknown = raw ? JSON.parse(raw) : null;
+    if (typeof v !== 'object' || v === null) return {};
+    const o = v as Record<string, unknown>;
+    const out: OnboardingRefs = {};
+    if (o.categoriesApplied === true) out.categoriesApplied = true;
+    if (typeof o.txnRev === 'number' && Number.isInteger(o.txnRev) && o.txnRev >= 0 && o.txnRev < 1000)
+      out.txnRev = o.txnRev;
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+/** Khóa chống trùng của giao dịch đầu: cố định theo người dùng và số lần thay, nên thử lại/mở lại app không tạo bản thứ hai. */
+export const firstTxnKey = (userId: string, rev: number): string => `onboarding:first-txn:${userId}:${rev}`;
+
+/** Việc cần làm khi bấm Lưu ở bước ngân sách: chưa có → tạo; đã có và đổi số → cập nhật; không đổi → chỉ đi tiếp. */
+export function budgetAction(existingMinor: number | undefined, inputMinor: number): 'create' | 'update' | 'none' {
+  if (existingMinor === undefined) return 'create';
+  return existingMinor === inputMinor ? 'none' : 'update';
+}
+
+export interface FirstTxnShape {
+  type: string;
+  amountMinor?: number;
+  categoryId?: string;
+  accountId?: string;
+}
+/**
+ * Việc cần làm khi bấm Lưu ở bước giao dịch đầu: chưa có → tạo; cùng loại mà đổi số/danh mục/tài khoản → sửa;
+ * đổi loại thu/chi → thay (xóa mềm bản cũ, tạo bản mới); không đổi → chỉ đi tiếp.
+ */
+export function txnAction(
+  existing: FirstTxnShape | undefined,
+  input: Required<FirstTxnShape>,
+): 'create' | 'edit' | 'replace' | 'none' {
+  if (!existing) return 'create';
+  if (existing.type !== input.type) return 'replace';
+  const same =
+    existing.amountMinor === input.amountMinor &&
+    existing.categoryId === input.categoryId &&
+    existing.accountId === input.accountId;
+  return same ? 'none' : 'edit';
 }
 
 /** Thanh tiến độ 4 đoạn cho ONB-02..05; trang giới thiệu và hoàn tất không có thanh. */

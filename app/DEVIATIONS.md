@@ -93,3 +93,10 @@ Ghi lại mọi chỗ lệch tài liệu BA/thiết kế hoặc phải chọn kh
 2. Đặt `EXPO_PUBLIC_RESET_DELIVERY_URL=https://…` trong môi trường build production (EAS secrets/env). Không đặt `EXPO_PUBLIC_ALLOW_LOCAL_RESET_CODE`.
 3. Thử trên bản build production: nhận được email, màn quên mật khẩu không hiện mã.
 
+
+## D-61 — Sửa lỗi luồng Onboarding (rà soát mục 2–7)
+- Lỗi hiện đúng ô nhập; đổi bước xóa lỗi cũ (`useActionError.clear`).
+- Quay lại bước Ngân sách/Giao dịch đầu: điền sẵn từ CSDL và **sửa** thay vì bỏ qua; đổi loại thu/chi = xóa mềm bản cũ + tạo bản mới. Giao dịch đầu dùng khóa chống trùng `onboarding:first-txn:<userId>:<rev>` (rev lưu bền ở SecureStore `pfm.onboarding.<userId>.refs`) nên tắt/mở app không tạo bản thứ hai.
+- Bước Danh mục: chip gồm cả danh mục đã lưu trữ; chọn lại thì khôi phục; chỉ ghi phần thay đổi. Màn tổng kết đếm danh mục chưa lưu trữ.
+- `Screen` bọc `KeyboardAvoidingView` (iOS padding; Android tự co cửa sổ) — **cần xác nhận trên máy thật**.
+- **Chưa làm** (không nằm trong yêu cầu): mục 1 (liên kết khôi phục trên onboarding cho thiết bị mới), 8 (nút Back Android), 9 ("Bỏ qua"/"Để sau" trùng lặp), 10 (đếm danh mục chưa tính 2 mục "Khác" bắt buộc), 11 (không sửa được tài khoản tạo trong onboarding).

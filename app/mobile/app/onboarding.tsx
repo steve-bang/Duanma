@@ -9,7 +9,7 @@ import { t, tf, type MessageKey } from '@pfm/i18n';
 import { codeLabel } from '@/logic/labels';
 import { formatMoney, localToday, parseAmountInput } from '@/logic/format';
 import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { ErrorNote, useActionError } from '@/components/actionError';
 import {
@@ -25,92 +25,186 @@ import {
   T,
 } from '@/components/ui';
 import {
+  budgetAction,
+  categoryChanges,
   categoryChips,
   dailyEstimate,
+  firstTxnKey,
   INTRO_SAMPLES,
   isOptionalStep,
   nextStep,
+  parseRefs,
   prevStep,
   SEGMENT_TOTAL,
   segmentIndex,
+  txnAction,
+  type OnboardingRefs,
 } from '@/logic/onboardingVm';
 import { useRuntime } from '@/runtime/AppRuntime';
+import { loadOnboardingRefs, saveOnboardingRefs } from '@/runtime/onboardingPref';
 import { MIN_TOUCH } from '@/theme';
+
+/** Lỗi theo từng ô nhập (hiện đúng dưới ô gây lỗi). */
+type Errs = Partial<Record<'name' | 'balance' | 'budget' | 'amount' | 'category', MessageKey>>;
 
 export default function Onboarding() {
   const router = useRouter();
-  const { cfg, ledger, plan, repos, onboarding, setOnboarding, bump } = useRuntime();
+  const { cfg, ledger, plan, repos, userId, onboarding, setOnboarding, bump } = useRuntime();
   const guard = useActionError();
   const step = typeof onboarding === 'number' ? onboarding : 0;
   const [page, setPage] = useState(0); // 3 trang giới thiệu (ONB-01)
   const [name, setName] = useState('');
   const [kind, setKind] = useState<'cash' | 'bank' | 'ewallet'>('cash');
   const [opening, setOpening] = useState('0');
-  const [fieldErr, setFieldErr] = useState<MessageKey>();
+  const [errs, setErrs] = useState<Errs>({});
+  const [refs, setRefs] = useState<OnboardingRefs>({});
+  const [refsReady, setRefsReady] = useState(false);
+  const prefilled = useRef(false);
   const [skip, setSkip] = useState<string[]>(); // danh mục bị bỏ chọn; chưa chạm = theo mặc định cấu hình
   const [budgetText, setBudgetText] = useState('');
   const [txnType, setTxnType] = useState<'expense' | 'income'>('expense');
   const [amount, setAmount] = useState('');
   const [catId, setCatId] = useState<string>();
   const [accId, setAccId] = useState<string>();
-  const [saved, setSaved] = useState({ budget: false, txn: false }); // tránh ghi lặp khi quay lại bước
 
   const accounts = repos?.listAccounts().filter((a) => !a.archived) ?? [];
-  const cats = repos?.listCategories().filter((c) => !c.archived) ?? [];
+  const cats = repos?.listCategories() ?? []; // gồm cả danh mục đã lưu trữ để chọn lại được
   const exp = cfg.currencies.find((c) => c.code === cfg.baseCurrency)?.exponent ?? 0;
   const ym = localToday(new Date()).slice(0, 7);
-  const { chips, initialSkipIds } = categoryChips(cats, cfg.defaultCategories, (c) => codeLabel('category.default', c));
+  const { chips, initialSkipIds } = categoryChips(
+    cats,
+    cfg.defaultCategories,
+    (c) => codeLabel('category.default', c),
+    refs.categoriesApplied === true,
+  );
   const skipIds = skip ?? initialSkipIds;
   const selectedChips = chips.filter((c) => !skipIds.includes(c.id));
-  const go = (i: number) => setOnboarding(i);
+  // Đổi bước thì xóa lỗi của bước trước (cả lỗi theo ô lẫn lỗi chung).
+  const go = (i: number) => {
+    setErrs({});
+    guard.clear();
+    setOnboarding(i);
+  };
   const next = () => go(nextStep(step));
   const m = (v: number) => formatMoney(v, cfg.baseCurrency, cfg);
   const toText = (minor: number) => String(minor / 10 ** exp).replace('.', ',');
+  const clearErr = (k: keyof Errs) => setErrs((e) => ({ ...e, [k]: undefined }));
+  const patchRefs = (p: Partial<OnboardingRefs>) => {
+    const n = { ...refs, ...p };
+    setRefs(n);
+    if (userId) void saveOnboardingRefs(userId, JSON.stringify(n));
+  };
+
+  // Dữ liệu đã ghi ở lần trước (kể cả trước khi tắt app): lấy từ CSDL, không dựa vào cờ trong bộ nhớ.
+  const existingBudget = repos?.listBudgets().find((b) => b.month === ym && b.scope === 'total');
+  const rev = refs.txnRev ?? 0;
+  const firstTxn = userId ? repos?.findTxnByKey(firstTxnKey(userId, rev)) : undefined;
+  const liveTxn = firstTxn && !firstTxn.deletedAt ? firstTxn : undefined;
+
+  useEffect(() => {
+    if (!userId) return;
+    let alive = true;
+    void loadOnboardingRefs(userId).then((raw) => {
+      if (!alive) return;
+      setRefs(parseRefs(raw));
+      setRefsReady(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [userId]);
+  // Điền sẵn các ô từ dữ liệu đã lưu, một lần sau khi đọc xong tham chiếu.
+  useEffect(() => {
+    if (!refsReady || prefilled.current || !repos) return;
+    prefilled.current = true;
+    if (existingBudget) setBudgetText(toText(existingBudget.amountMinor));
+    if (liveTxn?.type === 'expense' || liveTxn?.type === 'income') {
+      setTxnType(liveTxn.type);
+      setAmount(toText(liveTxn.amountMinor));
+      setCatId(liveTxn.categoryId);
+      setAccId(liveTxn.accountId);
+    }
+  }, [refsReady, repos]);
 
   const saveAccount = () => {
     if (accounts.length > 0) return next(); // đã tạo từ lần trước
     const v = parseAmountInput(opening, exp);
-    if (v === null) return setFieldErr('error.amount_negative');
-    if (!name.trim()) return setFieldErr('account.error.name');
-    setFieldErr(undefined);
+    const e: Errs = {};
+    if (!name.trim()) e.name = 'account.error.name';
+    if (v === null) e.balance = 'error.amount_negative';
+    if (e.name || e.balance || v === null) return setErrs(e);
+    setErrs({});
     if (guard.run(() => ledger?.createAccount({ name, kind, currency: cfg.baseCurrency, openingMinor: v }))) {
       bump();
       next();
     }
   };
   const saveCategories = () => {
-    // Danh mục bỏ chọn được lưu trữ (không xóa cứng); chọn lại sau ở màn Danh mục.
-    const ok = guard.run(() => skipIds.forEach((id) => ledger?.editCategory(id, { archived: true })));
+    // Bỏ chọn → lưu trữ (không xóa cứng); chọn lại → khôi phục. Chỉ ghi phần thay đổi nên lưu lặp là an toàn.
+    const { archive, restore } = categoryChanges(chips, skipIds);
+    const ok = guard.run(() => {
+      archive.forEach((id) => ledger?.editCategory(id, { archived: true }));
+      restore.forEach((id) => ledger?.editCategory(id, { archived: false }));
+    });
     if (ok) {
+      patchRefs({ categoriesApplied: true });
       bump();
       next();
     }
   };
   const budgetMinor = parseAmountInput(budgetText, exp);
   const saveBudget = () => {
-    if (saved.budget) return next();
-    if (budgetMinor === null || budgetMinor === 0) return setFieldErr('error.amount_zero');
-    setFieldErr(undefined);
-    const ok = guard.run(() => plan?.saveBudget({ month: ym, amountMinor: budgetMinor, scope: 'total' }));
+    if (budgetMinor === null || budgetMinor === 0) return setErrs({ budget: 'error.amount_zero' });
+    setErrs({});
+    const act = budgetAction(existingBudget?.amountMinor, budgetMinor);
+    if (act === 'none') return next();
+    const ok = guard.run(() =>
+      plan?.saveBudget({
+        ...(existingBudget ? { id: existingBudget.id } : {}),
+        month: existingBudget?.month ?? ym,
+        amountMinor: budgetMinor,
+        scope: 'total',
+      }),
+    );
     if (ok) {
-      setSaved((s) => ({ ...s, budget: true }));
       bump();
       next();
     }
   };
-  const txnCats = cats.filter((c) => c.type === txnType);
+  const txnCats = cats.filter((c) => !c.archived && c.type === txnType);
   const txnAccId = accId ?? accounts[0]?.id;
   const saveTxn = () => {
-    if (saved.txn) return next();
     const v = parseAmountInput(amount, exp);
-    if (v === null || v === 0) return setFieldErr('error.amount_zero');
-    if (!catId || !txnAccId) return setFieldErr('error.category_missing');
-    setFieldErr(undefined);
+    if (v === null || v === 0) return setErrs({ amount: 'error.amount_zero' });
+    if (!catId || !txnAccId) return setErrs({ category: 'error.category_missing' });
+    setErrs({});
+    if (!userId || !ledger || !repos) return;
+    const act = txnAction(liveTxn, { type: txnType, amountMinor: v, categoryId: catId, accountId: txnAccId });
+    if (act === 'none') return next();
+    let newRev = rev;
     const ok = guard.run(() =>
-      ledger?.createTxn({ type: txnType, accountId: txnAccId, categoryId: catId, amountMinor: v, date: localToday(new Date()) }),
+      repos.atomic(() => {
+        if (act === 'edit' && liveTxn) {
+          ledger.editTxn(liveTxn.id, { amountMinor: v, categoryId: catId, accountId: txnAccId }, liveTxn.version);
+          return;
+        }
+        // Đổi loại thu/chi: xóa mềm bản cũ rồi tạo bản mới với khóa mới (khóa cũ đã gắn với bản bị xóa).
+        if (act === 'replace' && liveTxn) {
+          ledger.deleteTxn(liveTxn.id, liveTxn.version);
+          newRev = rev + 1;
+        } else if (firstTxn?.deletedAt) newRev = rev + 1;
+        ledger.createTxn({
+          type: txnType,
+          accountId: txnAccId,
+          categoryId: catId,
+          amountMinor: v,
+          date: localToday(new Date()),
+          idempotencyKey: firstTxnKey(userId, newRev),
+        });
+      }),
     );
     if (ok) {
-      setSaved((s) => ({ ...s, txn: true }));
+      if (newRev !== rev) patchRefs({ txnRev: newRev });
       bump();
       next();
     }
@@ -184,13 +278,24 @@ export default function Onboarding() {
                   hint: t(`onboarding.account.kind.${k}.hint` as MessageKey),
                 }))}
               />
-              <Field label={t('account.name')} value={name} onChangeText={setName} />
+              <Field
+                label={t('account.name')}
+                value={name}
+                onChangeText={(v) => {
+                  setName(v);
+                  clearErr('name');
+                }}
+                error={errs.name}
+              />
               <Field
                 label={t('onboarding.account.balance')}
                 value={opening}
-                onChangeText={setOpening}
+                onChangeText={(v) => {
+                  setOpening(v);
+                  clearErr('balance');
+                }}
                 keyboardType="decimal-pad"
-                error={fieldErr}
+                error={errs.balance}
               />
               <T v="secondary" color="inkTertiary">{t('onboarding.account.note')}</T>
             </>
@@ -227,9 +332,12 @@ export default function Onboarding() {
           <Field
             label={t('onboarding.budget.field')}
             value={budgetText}
-            onChangeText={setBudgetText}
+            onChangeText={(v) => {
+              setBudgetText(v);
+              clearErr('budget');
+            }}
             keyboardType="decimal-pad"
-            error={fieldErr}
+            error={errs.budget}
           />
           <Choice
             label={t('onboarding.budget.field')}
@@ -266,9 +374,30 @@ export default function Onboarding() {
               { value: 'income', label: t('onboarding.txn.income') },
             ]}
           />
-          <Field label={t('txn.amount')} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" error={fieldErr} />
+          <Field
+            label={t('txn.amount')}
+            value={amount}
+            onChangeText={(v) => {
+              setAmount(v);
+              clearErr('amount');
+            }}
+            keyboardType="decimal-pad"
+            error={errs.amount}
+          />
           <T v="label">{t('txn.category')}</T>
-          <Choice value={catId} onChange={setCatId} options={txnCats.map((c) => ({ value: c.id, label: c.name }))} />
+          <Choice
+            value={catId}
+            onChange={(v) => {
+              setCatId(v);
+              clearErr('category');
+            }}
+            options={txnCats.map((c) => ({ value: c.id, label: c.name }))}
+          />
+          {errs.category && (
+            <T v="secondary" color="error" accessibilityLiveRegion="polite">
+              {t(errs.category)}
+            </T>
+          )}
           <T v="label">{t('txn.account')}</T>
           <Choice value={txnAccId} onChange={setAccId} options={accounts.map((a) => ({ value: a.id, label: a.name }))} />
           <ErrorNote error={guard.error} />
@@ -290,7 +419,7 @@ export default function Onboarding() {
               const txns = repos?.listTxns().length ?? 0;
               return [
                 ...(acc ? [{ label: tf('onboarding.done.account', { name: acc.name }), value: m(bal) }] : []),
-                { label: t('onboarding.done.categories'), value: String(chips.length) },
+                { label: t('onboarding.done.categories'), value: String(chips.filter((c) => !c.archived).length) },
                 ...(bud ? [{ label: t('onboarding.done.budget'), value: m(bud.amountMinor) }] : []),
                 ...(txns > 0 ? [{ label: t('onboarding.done.txns'), value: String(txns) }] : []),
               ];

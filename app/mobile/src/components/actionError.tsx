@@ -20,7 +20,8 @@ export function useActionError() {
       return false;
     }
   }, []);
-  return { error, run };
+  const clear = useCallback(() => setError(undefined), []);
+  return { error, run, clear };
 }
 
 /** Dòng thông báo lỗi (đọc được bởi trình đọc màn hình); không hiện gì khi không có lỗi. */

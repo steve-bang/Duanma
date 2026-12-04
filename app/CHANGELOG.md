@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed (Onboarding, D-61)
+- Lỗi hiện đúng ô và được xóa khi đổi bước; quay lại Ngân sách/Giao dịch đầu thì sửa được; không tạo trùng giao dịch đầu sau khi tắt/mở app; danh mục đã lưu trữ chọn lại được; bàn phím không che ô nhập (iOS).
+
 ### Added (tài liệu)
 - `docs/developer-guide.md`, `docs/deployment-guide.md`.
 - Thêm: CONTRIBUTING, SECURITY, PR template (`.github/`), NOTICE, incident-response, support-playbook, store-listing, environments, testing-strategy, accessibility, design-system, glossary, user-guide, backend-spec, migration-to-backend.

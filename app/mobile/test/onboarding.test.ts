@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { defaultConfig } from '@pfm/config';
 import {
+  budgetAction,
+  categoryChanges,
   categoryChips,
+  firstTxnKey,
+  parseRefs,
+  txnAction,
   dailyEstimate,
   daysInMonth,
   isOptionalStep,
@@ -58,9 +63,52 @@ describe('onboardingVm', () => {
     expect(chips.length - initialSkipIds.length).toBe(7);
     expect(initialSkipIds).toEqual(['expense:entertainment', 'expense:education', 'expense:travel', 'expense:gift', 'income:bonus']);
   });
-  it('danh mục đã lưu trữ không hiện thành chip', () => {
+  it('danh mục đã lưu trữ vẫn hiện thành chip để chọn lại (D-61)', () => {
     const d = defaultConfig.defaultCategories;
     const cats = [{ id: 'a', name: 'food', type: 'expense' as const, archived: true, isDefault: true }];
-    expect(categoryChips(cats, d, (c) => c).chips).toEqual([]);
+    expect(categoryChips(cats, d, (c) => c).chips).toHaveLength(1);
+  });
+
+  it('ONB-03: quay lại bước danh mục — danh mục đã lưu trữ vẫn hiện và giữ trạng thái không chọn', () => {
+    const d = defaultConfig.defaultCategories;
+    const label = (c: string) => c;
+    const mk = (code: string, type: 'expense' | 'income', archived: boolean) => ({ id: `${type}:${code}`, name: label(code), type, archived, isDefault: true });
+    const cats = [...d.expense.map((c) => mk(c, 'expense', c === 'travel')), ...d.income.map((c) => mk(c, 'income', false))];
+    const first = categoryChips(cats, d, label, false);
+    const again = categoryChips(cats, d, label, true);
+    expect(again.chips.some((c) => c.id === 'expense:travel')).toBe(true);
+    expect(again.initialSkipIds).toEqual(['expense:travel']);
+    expect(first.initialSkipIds).toContain('expense:education');
+  });
+  it('categoryChanges chỉ ghi phần thay đổi: bỏ chọn → lưu trữ, chọn lại → khôi phục', () => {
+    const chips = [
+      { id: 'a', archived: false },
+      { id: 'b', archived: true },
+      { id: 'c', archived: false },
+    ];
+    expect(categoryChanges(chips, ['a', 'b'])).toEqual({ archive: ['a'], restore: [] });
+    expect(categoryChanges(chips, ['a'])).toEqual({ archive: ['a'], restore: ['b'] });
+  });
+  it('parseRefs xử lý giá trị hỏng an toàn', () => {
+    expect(parseRefs(null)).toEqual({});
+    expect(parseRefs('xxx')).toEqual({});
+    expect(parseRefs('{"categoriesApplied":true,"txnRev":2}')).toEqual({ categoriesApplied: true, txnRev: 2 });
+    expect(parseRefs('{"txnRev":-1,"categoriesApplied":"x"}')).toEqual({});
+  });
+  it('khóa chống trùng ổn định theo người dùng và số lần thay', () => {
+    expect(firstTxnKey('u1', 0)).toBe(firstTxnKey('u1', 0));
+    expect(firstTxnKey('u1', 0)).not.toBe(firstTxnKey('u1', 1));
+  });
+  it('budgetAction: tạo / cập nhật / không đổi', () => {
+    expect(budgetAction(undefined, 100)).toBe('create');
+    expect(budgetAction(100, 200)).toBe('update');
+    expect(budgetAction(100, 100)).toBe('none');
+  });
+  it('txnAction: tạo / sửa / thay khi đổi loại / không đổi', () => {
+    const ex = { type: 'expense', amountMinor: 10, categoryId: 'c', accountId: 'a' };
+    expect(txnAction(undefined, { ...ex })).toBe('create');
+    expect(txnAction(ex, { ...ex })).toBe('none');
+    expect(txnAction(ex, { ...ex, amountMinor: 20 })).toBe('edit');
+    expect(txnAction(ex, { ...ex, type: 'income' })).toBe('replace');
   });
 });

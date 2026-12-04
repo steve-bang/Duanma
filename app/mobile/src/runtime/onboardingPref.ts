@@ -5,6 +5,7 @@
 import * as SecureStore from 'expo-secure-store';
 
 const key = (userId: string) => `pfm.onboarding.${userId}`;
+const refsKey = (userId: string) => `pfm.onboarding.${userId}.refs`;
 
 /** Đọc giá trị đã lưu; lỗi đọc coi như chưa có. */
 export async function loadOnboarding(userId: string): Promise<string | null> {
@@ -19,6 +20,24 @@ export async function loadOnboarding(userId: string): Promise<string | null> {
 export async function saveOnboarding(userId: string, state: number | 'done'): Promise<void> {
   try {
     await SecureStore.setItemAsync(key(userId), String(state));
+  } catch {
+    /* bỏ qua */
+  }
+}
+
+/** Đọc tham chiếu lưu bền (chuỗi JSON thô; parse ở logic/onboardingVm.parseRefs). */
+export async function loadOnboardingRefs(userId: string): Promise<string | null> {
+  try {
+    return await SecureStore.getItemAsync(refsKey(userId));
+  } catch {
+    return null;
+  }
+}
+
+/** Lưu tham chiếu; lỗi lưu không chặn giao diện. */
+export async function saveOnboardingRefs(userId: string, json: string): Promise<void> {
+  try {
+    await SecureStore.setItemAsync(refsKey(userId), json);
   } catch {
     /* bỏ qua */
   }
