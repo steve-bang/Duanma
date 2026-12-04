@@ -100,6 +100,12 @@ Chạy trên **ít nhất một iPhone và một Android thật** (thêm máy c�
 - [ ] Sửa tay tệp (số tiền âm, ngày sai) rồi khôi phục: báo "tệp bị hỏng", dữ liệu không đổi.
 - [ ] Chọn tệp không phải sao lưu (ảnh, văn bản tự do): báo đúng lỗi, không sập.
 
+## Giới hạn gói (D-71)
+- [ ] **Trước khi phát hành**: tắt cờ `premiumMock` (mặc định đang bật = mọi người dùng là Premium) hoặc nối thanh toán thật.
+- [ ] Gói Free (tắt `premiumMock`): tạo đủ số quy tắc định kỳ thì không tạo thêm; tạm dừng một quy tắc thì tạo thêm được; tiếp tục lại khi đã đủ thì báo "đạt giới hạn".
+- [ ] Màn Premium hiển thị số quy tắc đang dùng khớp với việc có tạo thêm được hay không.
+- [ ] Xuất CSV: mở bảng chia sẻ rồi đóng mà không gửi thì lượt xuất trong tháng không tăng; xuất xong thì tăng 1.
+
 ## Hiệu năng và độ bền
 - [ ] Dữ liệu lớn (ví dụ 10.000 giao dịch): mở Hoạt động, Báo cáo, "Tải thêm" còn mượt.
 - [ ] Tắt mạng/chế độ máy bay: ứng dụng vẫn dùng bình thường (trừ gửi mã).

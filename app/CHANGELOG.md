@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed (Giới hạn gói, D-71)
+- Hạn mức quy tắc định kỳ chỉ đếm quy tắc đang hoạt động và áp cả khi tiếp tục quy tắc đã tạm dừng; hủy chia sẻ khi xuất báo cáo không trừ lượt.
+
 ### Fixed (Sao lưu và Khôi phục, D-70)
 - Khôi phục kiểm tra nội dung tệp (giá trị hợp lệ, ngày thật, số tiền, tham chiếu chéo, tiền tệ, tên) và từ chối tệp quá lớn; tệp hỏng không còn ghi dữ liệu sai.
 

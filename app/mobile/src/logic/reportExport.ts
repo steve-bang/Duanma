@@ -114,3 +114,11 @@ export interface ExportQuota {
 export function exportQuota(limit: number | null, used: number): ExportQuota {
   return { limit, used, allowed: limit === null || used < limit };
 }
+
+/**
+ * Một lần xuất có tính vào hạn mức không: người dùng đóng bảng chia sẻ mà không gửi đi (`dismissedAction`) thì không bị trừ lượt.
+ * @param action kết quả `action` của `Share.share` (không có với PDF: coi như đã xuất)
+ */
+export function countsTowardQuota(action: string | undefined): boolean {
+  return action !== 'dismissedAction';
+}

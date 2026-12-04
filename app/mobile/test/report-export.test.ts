@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cfg, setup } from '../../data/test/helpers';
 import {
-  buildCsv, buildReportHtml, csvCell, exportQuota, exportRows, plainAmount, reportFileName,
+  buildCsv, buildReportHtml, countsTowardQuota, csvCell, exportQuota, exportRows, plainAmount, reportFileName,
 } from '../src/logic/reportExport';
 
 describe('xuất báo cáo (REP-07)', () => {
@@ -54,5 +54,13 @@ describe('xuất báo cáo (REP-07)', () => {
     expect(csv.split('\n')).toHaveLength(4);
     expect(csv).toContain('"Trưa, ""cơm"""');
     expect(exportRows(s.repos.listTxns(), s.repos.listAccounts(), s.repos.listCategories(), { start: '2026-12-01', end: '2026-12-31' }, cash.id, '—')).toEqual([]);
+  });
+});
+
+describe('lượt xuất không bị trừ khi hủy chia sẻ', () => {
+  it('chỉ bỏ qua khi người dùng đóng bảng chia sẻ', () => {
+    expect(countsTowardQuota('sharedAction')).toBe(true);
+    expect(countsTowardQuota(undefined)).toBe(true);
+    expect(countsTowardQuota('dismissedAction')).toBe(false);
   });
 });

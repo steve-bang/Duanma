@@ -743,11 +743,7 @@ export class RecurringService {
       validateRule(rule);
       if (rule.amountMinor > this.cfg.maxAmountMinor) throw new DomainError('amount_too_large');
       this.checkRefs(rule);
-      assertCanCreateRule(
-        this.repos.listRules().filter((r) => r.status !== 'ended').length,
-        currentPlan(this.cfg),
-        this.cfg,
-      );
+      assertCanCreateRule(this.activeRuleCount(), currentPlan(this.cfg), this.cfg);
       this.repos.saveRule(rule, this.clock.now().toISOString());
       return rule;
     });
@@ -778,12 +774,20 @@ export class RecurringService {
     });
   }
 
+  /** Số quy tắc đang hoạt động — đúng thứ tự hạn mức gói (REC-BR-009); tạm dừng/kết thúc không chiếm chỗ. */
+  private activeRuleCount(): number {
+    return this.repos.listRules().filter((r) => r.status === 'active').length;
+  }
+
   /** Tạm dừng / tiếp tục (không bù các lần đã lỡ, D-06) / kết thúc quy tắc. */
   setRuleStatus(id: ID, action: 'pause' | 'resume' | 'end'): RecurringRule {
     return this.repos.atomic(() => {
       const cur = this.repos.listRules().find((r) => r.id === id);
       if (!cur) throw new DomainError('invalid_input', 'rule');
       const today = this.clock.today?.() ?? this.clock.now().toISOString().slice(0, 10);
+      // Tiếp tục một quy tắc cũng là làm tăng số quy tắc đang chạy: không được lách hạn mức bằng cách tạm dừng rồi tạo thêm.
+      if (action === 'resume' && cur.status === 'paused')
+        assertCanCreateRule(this.activeRuleCount(), currentPlan(this.cfg), this.cfg);
       const next =
         action === 'pause'
           ? pauseRule(cur)

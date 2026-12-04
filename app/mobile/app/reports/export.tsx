@@ -17,6 +17,7 @@ import { localToday } from '@/logic/format';
 import { filterRange } from '@/logic/periodReport';
 import {
   buildCsv, buildReportHtml, exportQuota, exportRows, plainAmount, reportFileName, type ExportFormat,
+  countsTowardQuota,
 } from '@/logic/reportExport';
 import { useRuntime } from '@/runtime/AppRuntime';
 import { exportCount, recordExport } from '@/runtime/exportQuotaPref';
@@ -39,6 +40,10 @@ export default function ExportScreen() {
     setBusy(true);
     setMsg(undefined);
     try {
+      // Đọc lại bộ đếm mới nhất (không tin số đang hiển thị) trước khi xuất.
+      const fresh = await exportCount(userId, month);
+      setUsed(fresh);
+      if (!exportQuota(limit, fresh).allowed) return;
       const range = filterRange(c.f);
       const rows = exportRows(c.d.txns, c.d.accounts, c.d.categories, range, c.f.accountId, t('txn.no_category'));
       if (rows.length === 0) return void setMsg('reports.export.empty');
@@ -48,7 +53,11 @@ export default function ExportScreen() {
         t('reports.csv.note'), t('reports.col.amount'), t('reports.csv.currency'),
       ];
       if (format === 'csv') {
-        await Share.share({ title: reportFileName(range, 'csv'), message: buildCsv(headers, rows, typeLabel, cfg) });
+        const shared = await Share.share({
+          title: reportFileName(range, 'csv'),
+          message: buildCsv(headers, rows, typeLabel, cfg),
+        });
+        if (!countsTowardQuota(shared.action)) return;
       } else {
         const exp = (cur: string) => cfg.currencies.find((x) => x.code === cur)?.exponent ?? 0;
         const html = buildReportHtml(
