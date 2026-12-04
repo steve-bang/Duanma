@@ -183,3 +183,28 @@ describe('ngân sách: mức cảnh báo và form (D-63)', () => {
     expect(g.ok && g.input).toMatchObject({ targetMinor: 10_000_000, currentMinor: 1_500_000 });
   });
 });
+
+describe('chuyển khoản khác tiền tệ', () => {
+  const usd = { ...acc('u'), currency: 'USD' } as Account;
+  const vnd = acc('v');
+  const tr: TxnFormState = { ...base, kind: 'transfer', accountId: 'v', toAccountId: 'u', amountText: '2.500.000', categoryId: undefined };
+  it('bắt buộc nhập số tiền nhận, theo tiền tệ tài khoản nhận', () => {
+    const miss = validateTxnForm(tr, [vnd, usd], defaultConfig);
+    expect(miss.ok).toBe(false);
+    if (!miss.ok) expect(miss.errors.toAmount).toBeDefined();
+    const ok = validateTxnForm({ ...tr, toAmountText: '100' }, [vnd, usd], defaultConfig);
+    expect(ok.ok && ok.input).toMatchObject({ amountMinor: 2_500_000, toAmountMinor: 10_000 });
+  });
+  it('cùng tiền tệ không gửi số tiền nhận', () => {
+    const r = validateTxnForm({ ...tr, toAccountId: 'v2', toAmountText: '5' }, [vnd, acc('v2')], defaultConfig);
+    expect(r.ok && 'toAmountMinor' in r.input).toBe(false);
+  });
+  it('sửa giao dịch: cả số tiền nhận được vá; bỏ trống bị chặn', () => {
+    const x = { id: 't', type: 'transfer', fromAccountId: 'v', toAccountId: 'u', amountMinor: 2_500_000, toAmountMinor: 10_000, date: '2026-01-02', version: 1 } as unknown as Txn;
+    const f = initialEditForm(x, [vnd, usd], defaultConfig);
+    expect(f.toAmountText).toBe('100,00');
+    const r = buildEditPatch(x, { ...f, toAmountText: '101' }, [vnd, usd], defaultConfig);
+    expect(r.ok && r.patch).toEqual({ toAmountMinor: 10_100 });
+    expect(buildEditPatch(x, { ...f, toAmountText: '' }, [vnd, usd], defaultConfig).ok).toBe(false);
+  });
+});

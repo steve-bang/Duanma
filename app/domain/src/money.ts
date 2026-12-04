@@ -68,6 +68,23 @@ function parseRate(rate: string): [bigint, bigint] {
 }
 
 /**
+ * Quy đổi NGƯỢC: `m` là tiền ở `rate.to`, trả về số tiền tương ứng ở `rate.from` (làm tròn nửa lên).
+ * Ví dụ: 31.725.000 ₫ với tỷ giá USD→VND 25.380 ra 1.250,00 USD.
+ */
+export function convertInverse(m: Money, rate: FxRate, cfg: AppConfig): Money {
+  if (rate.to !== m.currency) throw new DomainError('currency_mismatch');
+  const [num, den] = parseRate(rate.rate);
+  const eFrom = exponentOf(rate.from, cfg);
+  const eTo = exponentOf(rate.to, cfg);
+  const n = BigInt(m.minor) * den * 10n ** BigInt(eFrom);
+  const d = num * 10n ** BigInt(eTo);
+  const sign = n < 0n ? -1n : 1n;
+  const abs = n < 0n ? -n : n;
+  const q = (abs * 2n + d) / (d * 2n);
+  return money(Number(sign * q), rate.from);
+}
+
+/**
  * Quy đổi tiền sang tiền tệ khác theo tỷ giá, làm tròn nửa lên (tránh sai số số thực).
  * Ví dụ: 1.250,00 USD × 25.380 = 31.725.000 ₫.
  */

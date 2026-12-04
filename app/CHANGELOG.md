@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Fixed (Sao lưu và Khôi phục, D-70)
+- Khôi phục kiểm tra nội dung tệp (giá trị hợp lệ, ngày thật, số tiền, tham chiếu chéo, tiền tệ, tên) và từ chối tệp quá lớn; tệp hỏng không còn ghi dữ liệu sai.
+
+### Fixed / Changed (Đa tiền tệ, Tỷ giá, D-69)
+- Chuyển khoản giữa tài khoản khác tiền tệ (nhập số tiền nhận, gợi ý theo tỷ giá, sửa được); nhập lại tỷ giá cùng ngày có hiệu lực; hỏi lại khi tỷ giá lệch bất thường; nhắc tỷ giá nhập tay đã cũ.
+
 ### Fixed / Changed (Danh mục, D-68)
 - Sửa/khôi phục giao dịch cũ không còn bị chặn khi danh mục hoặc tài khoản của nó đã lưu trữ; thông báo "danh mục đã lưu trữ" đúng nghĩa.
 - Danh mục mặc định ẩn/hiện được; xác nhận khi lưu trữ danh mục đang dùng ở định kỳ/ngân sách; khôi phục sao lưu không còn nhân đôi danh mục mặc định; giới hạn độ dài tên.

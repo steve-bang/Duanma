@@ -46,6 +46,8 @@ export interface AppConfig {
   budgetWarnThresholds: number[];
   /** Tỷ giá cũ hơn số ngày này bị coi là lỗi thời (CUR-BR-007). */
   fxStaleAfterDays: number;
+  /** Tỷ giá mới lệch quá bấy nhiêu phần trăm so với tỷ giá hiện tại thì hỏi lại trước khi lưu (bắt lỗi gõ nhầm). */
+  fxSuspiciousChangePct: number;
   /** Cần ít nhất số ngày dữ liệu này mới dự báo từ chi tiêu trung bình (FCS-BR-004). */
   forecastMinHistoryDays: number;
   /** Các tầm nhìn dự báo (số ngày) cho người dùng chọn; phần tử đầu là mặc định (FCS-BR-002). */
@@ -107,6 +109,8 @@ export interface AppConfig {
   passwordHistoryCount: number;
   /** Độ dài tối đa của tên tài khoản/danh mục (ký tự). */
   nameMaxLength: number;
+  /** Cỡ tối đa (ký tự) của tệp sao lưu khi khôi phục; lớn hơn bị từ chối để tránh treo máy. */
+  restoreMaxChars: number;
   plans: Record<PlanId, PlanLimits>;
   /** Bảng quyền theo vai trò (FAM-BR-003). */
   rolePermissions: Record<FamilyRole, FamilyAction[]>;
@@ -137,6 +141,7 @@ export const defaultConfig: AppConfig = {
   maxAmountMinor: 999_999_999_999_999,
   budgetWarnThresholds: [0.8, 1],
   fxStaleAfterDays: 7,
+  fxSuspiciousChangePct: 30,
   forecastMinHistoryDays: 30,
   forecastHorizonDays: [30, 60, 90],
   forecastHistoryWindowDays: 90,
@@ -161,6 +166,7 @@ export const defaultConfig: AppConfig = {
   security: { autoLockSeconds: 60 },
   passwordHistoryCount: 3,
   nameMaxLength: 40,
+  restoreMaxChars: 20_000_000,
   ui: { fontWaitMs: 2500 },
   recurring: { autoCatchUpMax: 31 },
   txn: {

@@ -248,7 +248,18 @@ export function AppRuntimeProvider({ children }: { children: React.ReactNode }) 
     bump: () => setVersion((v) => v + 1),
     restoreBackup(text, dryRun) {
       if (!repos || !userId) throw new DomainError('permission_denied');
-      const r = restoreUserData(db, repos, userId, parseBackup(text), new Date().toISOString(), dryRun);
+      const r = restoreUserData(
+        db,
+        repos,
+        userId,
+        parseBackup(text, cfg.restoreMaxChars),
+        new Date().toISOString(),
+        dryRun,
+        {
+          currencies: cfg.currencies.map((c) => c.code),
+          nameMaxLength: cfg.nameMaxLength,
+        },
+      );
       if (!dryRun) setVersion((v) => v + 1);
       return r;
     },

@@ -418,7 +418,7 @@ export class Repos {
   }
   listRates(): FxRate[] {
     return this.db
-      .all<Row>('SELECT * FROM fx_rates WHERE user_id=? ORDER BY as_of', [this.userId])
+      .all<Row>('SELECT * FROM fx_rates WHERE user_id=? ORDER BY as_of, rowid', [this.userId])
       .map((r) => ({
         from: s(r.from_currency),
         to: s(r.to_currency),

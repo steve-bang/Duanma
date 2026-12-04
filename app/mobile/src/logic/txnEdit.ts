@@ -17,8 +17,10 @@ export interface EditFormState {
   categoryId?: string;
   /** Tài khoản của giao dịch thu/chi (đổi được trong cùng loại tiền). */
   accountId?: string;
+  /** Số tiền nhận của chuyển khoản khác tiền tệ (theo tiền tệ tài khoản nhận). */
+  toAmountText?: string;
 }
-export type EditErrors = Partial<Record<'amount' | 'date' | 'category', MessageKey>>;
+export type EditErrors = Partial<Record<'amount' | 'date' | 'category' | 'toAmount', MessageKey>>;
 export type EditResult =
   | { ok: true; patch: Record<string, unknown> }
   | { ok: false; errors: EditErrors };
@@ -34,8 +36,15 @@ export function initialEditForm(x: Txn, accounts: Account[], cfg: AppConfig): Ed
     return { amountText: '', dateText: formatDate(x.date), note: '' };
   const accId = x.type === 'transfer' ? x.fromAccountId : x.accountId;
   const exp = cfg.currencies.find((c) => c.code === accounts.find((a) => a.id === accId)?.currency)?.exponent ?? 0;
+  const toExp =
+    x.type === 'transfer' && x.toAmountMinor !== undefined
+      ? (cfg.currencies.find((c) => c.code === accounts.find((a) => a.id === x.toAccountId)?.currency)?.exponent ?? 0)
+      : 0;
   return {
     amountText: amountToText(x.amountMinor, exp),
+    ...(x.type === 'transfer' && x.toAmountMinor !== undefined
+      ? { toAmountText: amountToText(x.toAmountMinor, toExp) }
+      : {}),
     accountId: x.type === 'transfer' ? undefined : x.accountId,
     dateText: formatDate(x.date),
     note: x.description ?? '',
@@ -56,10 +65,22 @@ export function buildEditPatch(x: Txn, f: EditFormState, accounts: Account[], cf
   const date = parseDateInput(f.dateText);
   if (!date) errors.date = 'error.date_invalid';
   if (x.type !== 'transfer' && !f.categoryId) errors.category = 'error.category_missing';
+  // Chuyển khoản khác tiền tệ: sửa được cả số tiền nhận (không để tỷ giá thực tế đổi ngầm khi chỉ sửa số tiền gửi).
+  let toAmount: number | undefined;
+  if (x.type === 'transfer' && x.toAmountMinor !== undefined) {
+    const toCur = accounts.find((a) => a.id === x.toAccountId)?.currency;
+    const toExp = cfg.currencies.find((c) => c.code === toCur)?.exponent ?? 0;
+    const tp = parseAmountText(f.toAmountText ?? '', toExp, cfg.txn.amountSuffixes);
+    const te = amountError(tp, cfg.maxAmountMinor);
+    if (te) errors.toAmount = te;
+    else if (tp.ok) toAmount = tp.minor;
+  }
   if (Object.keys(errors).length > 0 || amount === null || !date) return { ok: false, errors };
 
   const patch: Record<string, unknown> = {};
   if (amount !== x.amountMinor) patch.amountMinor = amount;
+  if (toAmount !== undefined && x.type === 'transfer' && toAmount !== x.toAmountMinor)
+    patch.toAmountMinor = toAmount;
   if (date !== x.date) patch.date = date;
   const note = f.note.trim() || undefined;
   if (note !== (x.description || undefined)) patch.description = note;

@@ -3,6 +3,17 @@ import { DomainError } from '@pfm/domain';
 import { exportUserData, parseBackup, PlanService, Repos, restoreUserData } from '../src';
 import { cfg, newId, setup } from './helpers';
 
+type Row = Record<string, unknown>;
+type Many = [Row, ...Row[]];
+type Doc = Record<
+  'accounts' | 'categories' | 'transactions' | 'goals' | 'goalContributions',
+  Many
+> &
+  Record<'budgets' | 'fxRates', Row[]>;
+const must = <T>(v: T | undefined): T => {
+  if (v === undefined) throw new Error('thiếu dữ liệu thử');
+  return v;
+};
 const M = 1_000_000;
 const NOW = '2026-12-04T05:00:00.000Z';
 const codeOf = (fn: () => unknown): string | undefined => {
@@ -132,5 +143,199 @@ describe('khôi phục từ bản sao lưu', () => {
     expect(codeOf(() => parseBackup('[]'))).toBe('not_backup');
     expect(codeOf(() => parseBackup('{"schema":99}'))).toBe('newer_version');
     expect(parseBackup('{"schema":1}').schema).toBe(1);
+  });
+});
+
+describe('kiểm tra nội dung tệp sao lưu (D-70)', () => {
+  const rules = { currencies: ['VND', 'USD'], nameMaxLength: 40 };
+  /** Sửa một bản sao của bản xuất rồi khôi phục vào máy trống; trả về mã lỗi hoặc undefined nếu được nhận. */
+  const tryMutated = (mut: (d: Doc) => void) => {
+    const { backup } = source();
+    const d = JSON.parse(JSON.stringify(backup));
+    mut(d);
+    const t = setup();
+    const before = JSON.stringify(exportUserData(t.repos, NOW));
+    const code = codeOf(() => restoreUserData(t.db, t.repos, 'u1', d, NOW, false, rules));
+    if (code) expect(JSON.stringify(exportUserData(t.repos, NOW))).toBe(before); // lỗi thì không đổi gì
+    return code;
+  };
+  const bad: [string, (d: Doc) => void][] = [
+    ['loại tài khoản lạ', (d) => (d.accounts[0].kind = 'foo')],
+    ['tiền tệ không hỗ trợ', (d) => (d.accounts[0].currency = 'ZZZ')],
+    ['số dư đầu kỳ âm', (d) => (d.accounts[0].openingMinor = -1)],
+    ['tên tài khoản trống', (d) => (d.accounts[0].name = '   ')],
+    ['tên tài khoản quá dài', (d) => (d.accounts[0].name = 'x'.repeat(41))],
+    ['loại danh mục lạ', (d) => (must(d.categories.find((c: Row) => c.userId)).type = 'transfer')],
+    ['giao dịch số tiền âm', (d) => (d.transactions[0].amountMinor = -5)],
+    ['giao dịch số tiền 0', (d) => (d.transactions[0].amountMinor = 0)],
+    ['giao dịch ngày không có thật', (d) => (d.transactions[0].date = '2026-02-31')],
+    ['giao dịch ngày là chữ', (d) => (d.transactions[0].date = 'hôm qua')],
+    ['giao dịch loại lạ', (d) => (d.transactions[0].type = 'gift')],
+    ['chi không có danh mục', (d) => delete d.transactions[0].categoryId],
+    [
+      'hoàn tiền trỏ giao dịch gốc không có',
+      (d) =>
+        d.transactions.push({ ...d.transactions[0], id: 'r1', type: 'refund', refundOfId: 'nope' }),
+    ],
+    ['phí trỏ giao dịch chính không có', (d) => (d.transactions[0].feeOfId = 'nope')],
+    [
+      'điều chỉnh delta 0',
+      (d) =>
+        d.transactions.push({
+          ...d.transactions[0],
+          id: 'a1',
+          type: 'adjustment',
+          deltaMinor: 0,
+          reason: 'x',
+        }),
+    ],
+    [
+      'trả nợ khoản nợ không có',
+      (d) =>
+        d.transactions.push({
+          ...d.transactions[0],
+          id: 'd1',
+          type: 'debt_repayment',
+          liabilityId: 'nope',
+        }),
+    ],
+    [
+      'chuyển khoản thiếu tài khoản nguồn',
+      (d) =>
+        d.transactions.push({
+          id: 'x1',
+          type: 'transfer',
+          toAccountId: d.accounts[0].id,
+          amountMinor: 1,
+          date: '2026-12-01',
+          createdAt: NOW,
+        }),
+    ],
+    ['mục tiêu trạng thái lạ', (d) => (d.goals[0].status = 'zzz')],
+    ['mục tiêu đích 0', (d) => (d.goals[0].targetMinor = 0)],
+    ['đóng góp mục tiêu số tiền âm', (d) => (d.goalContributions[0].amountMinor = -1)],
+    [
+      'ngân sách tháng sai',
+      (d) =>
+        d.budgets.push({ id: 'b1', month: '2026-13', amountMinor: 1, scope: { kind: 'total' } }),
+    ],
+    [
+      'tỷ giá không dương',
+      (d) =>
+        d.fxRates.push({ from: 'USD', to: 'VND', rate: '0', asOf: '2026-12-01', source: 'manual' }),
+    ],
+    [
+      'tỷ giá chữ',
+      (d) =>
+        d.fxRates.push({
+          from: 'USD',
+          to: 'VND',
+          rate: 'abc',
+          asOf: '2026-12-01',
+          source: 'manual',
+        }),
+    ],
+  ];
+  it.each(bad)('từ chối: %s', (_name, mut) => {
+    expect(tryMutated(mut)).toBe('corrupt');
+  });
+
+  it('chuyển khoản khác tiền tệ phải có số tiền nhận, cùng tiền tệ thì không được có', () => {
+    const s = setup();
+    const v = s.ledger.createAccount({
+      name: 'V',
+      kind: 'bank',
+      currency: 'VND',
+      openingMinor: 50 * M,
+    });
+    const u = s.ledger.createAccount({ name: 'U', kind: 'bank', currency: 'USD', openingMinor: 0 });
+    const w = s.ledger.createAccount({ name: 'W', kind: 'bank', currency: 'VND', openingMinor: 0 });
+    s.ledger.createTxn({
+      type: 'transfer',
+      fromAccountId: v.id,
+      toAccountId: u.id,
+      amountMinor: 2 * M,
+      toAmountMinor: 8000,
+      date: '2026-12-01',
+    });
+    s.ledger.createTxn({
+      type: 'transfer',
+      fromAccountId: v.id,
+      toAccountId: w.id,
+      amountMinor: M,
+      date: '2026-12-01',
+    });
+    const b = JSON.parse(JSON.stringify(exportUserData(s.repos, NOW)));
+    const t0 = setup();
+    expect(
+      restoreUserData(t0.db, t0.repos, 'u1', b, NOW, false, rules).counts.transactions.add,
+    ).toBe(2);
+    const noTo = JSON.parse(JSON.stringify(b));
+    delete must(noTo.transactions.find((x: Row) => x.toAmountMinor)).toAmountMinor;
+    const t1 = setup();
+    expect(codeOf(() => restoreUserData(t1.db, t1.repos, 'u1', noTo, NOW))).toBe('corrupt');
+    const extra = JSON.parse(JSON.stringify(b));
+    must(extra.transactions.find((x: Row) => x.toAccountId === w.id)).toAmountMinor = 5;
+    const t2 = setup();
+    expect(codeOf(() => restoreUserData(t2.db, t2.repos, 'u1', extra, NOW))).toBe('corrupt');
+  });
+
+  it('tệp quá lớn bị từ chối trước khi phân tích', () => {
+    expect(codeOf(() => parseBackup('{"schema":1}', 5))).toBe('too_large');
+    expect(parseBackup('{"schema":1}', 100).schema).toBe(1);
+  });
+
+  it('bản xuất thật có hoàn tiền, điều chỉnh, trả nợ kèm lãi, chuyển khoản vẫn khôi phục nguyên vẹn', () => {
+    const s = setup();
+    const a = s.ledger.createAccount({
+      name: 'A',
+      kind: 'bank',
+      currency: 'VND',
+      openingMinor: 20 * M,
+    });
+    const b = s.ledger.createAccount({ name: 'B', kind: 'cash', currency: 'VND', openingMinor: 0 });
+    const food = s.ledger.createCategory({ name: 'Ăn', type: 'expense' });
+    const fee = s.ledger.createCategory({ name: 'Phí', type: 'expense' });
+    const e = s.ledger.createTxn({
+      type: 'expense',
+      accountId: a.id,
+      categoryId: food.id,
+      amountMinor: 2 * M,
+      date: '2026-12-01',
+    });
+    s.ledger.createTxn({
+      type: 'refund',
+      accountId: a.id,
+      refundOfId: e.id,
+      amountMinor: M,
+      date: '2026-12-02',
+    } as never);
+    s.ledger.adjustBalance(a.id, 12 * M, 'kiểm kê');
+    s.ledger.createTxn({
+      type: 'transfer',
+      fromAccountId: a.id,
+      toAccountId: b.id,
+      amountMinor: M,
+      date: '2026-12-03',
+    });
+    s.repos.insertLiability({
+      id: 'l1',
+      userId: 'u1',
+      name: 'Vay',
+      type: 'other',
+      outstandingMinor: 5 * M,
+      currency: 'VND',
+      status: 'active',
+      version: 1,
+      createdAt: NOW,
+      updatedAt: NOW,
+      deletedAt: null,
+    });
+    s.ledger.repayDebt('l1', a.id, M, { amountMinor: 50_000, categoryId: fee.id });
+    const backup = JSON.parse(JSON.stringify(exportUserData(s.repos, NOW)));
+    const t = setup();
+    restoreUserData(t.db, t.repos, 'u1', parseBackup(JSON.stringify(backup)), NOW, false, rules);
+    expect(strip(exportUserData(t.repos, NOW))).toEqual(strip(backup));
+    expect(t.ledger.balances().get(a.id)).toBe(s.ledger.balances().get(a.id));
   });
 });

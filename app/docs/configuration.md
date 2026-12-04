@@ -9,6 +9,7 @@ Nguồn: `config/src/index.ts` (`defaultConfig`). Ghi đè một phần bằng `
 | `currencies` | VND(0), USD(2), EUR(2) | Tiền tệ hỗ trợ: mã, số chữ số thập phân, ký hiệu |
 | `maxAmountMinor` | 999.999.999.999.999 | Giới hạn số tiền một giao dịch/số dư |
 | `fxStaleAfterDays` | 7 | Tỷ giá cũ hơn số ngày này bị coi là lỗi thời |
+| `fxSuspiciousChangePct` | 30 | Tỷ giá mới lệch quá số % này so với tỷ giá hiện tại thì hỏi lại trước khi lưu |
 
 ## Ngân sách, mục tiêu, dự báo
 | Khóa | Mặc định | Ý nghĩa |
@@ -32,6 +33,7 @@ Nguồn: `config/src/index.ts` (`defaultConfig`). Ghi đè một phần bằng `
 | `recurring.autoCatchUpMax` | 31 | Số lần bị lỡ gần nhất được tự ghi khi mở lại app; lần cũ hơn chờ xác nhận |
 | `security.autoLockSeconds` | 60 | Số giây ở nền trước khi khóa lại app (0 = khóa ngay); chỉ khi đã bật khóa sinh trắc |
 | `nameMaxLength` | 40 | Độ dài tối đa của tên tài khoản và danh mục |
+| `restoreMaxChars` | 20000000 | Cỡ tối đa (ký tự) của tệp sao lưu khi khôi phục; lớn hơn bị từ chối |
 | `txn.amountSuffixes` | `k`=1.000, `tr`=1.000.000, `tỷ`/`ty`=1.000.000.000 | Hậu tố khi nhập số tiền ("50k", "1,5tr") |
 | `txn.transferFeeCategoryCode` | `bank_fee` | Danh mục phí chuyển tiền mặc định (nhãn `category.default.<mã>`, tự tạo nếu chưa có) |
 | `txn.addAfterSave` | `stay` | `stay`: ở lại màn nhập để ghi liên tiếp; `activity`: chuyển sang danh sách |

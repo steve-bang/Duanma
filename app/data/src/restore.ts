@@ -49,7 +49,16 @@ export interface RestoreSummary {
 }
 
 /** Mã lỗi khi tệp không dùng được; giao diện ánh xạ sang thông báo. */
-export type RestoreError = 'not_json' | 'not_backup' | 'newer_version' | 'corrupt' | 'conflict';
+export type RestoreError =
+  'not_json' | 'not_backup' | 'newer_version' | 'corrupt' | 'conflict' | 'too_large';
+
+/** Ràng buộc lấy từ cấu hình (không viết cứng): tệp vi phạm bị từ chối là `corrupt`. */
+export interface RestoreRules {
+  /** Mã tiền tệ được hỗ trợ; bỏ trống = không kiểm tra. */
+  currencies?: string[];
+  /** Độ dài tối đa tên tài khoản/danh mục; bỏ trống = không kiểm tra. */
+  nameMaxLength?: number;
+}
 
 type Rec = Record<string, unknown>;
 const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -63,9 +72,54 @@ const intOpt = (v: unknown): number | undefined =>
   v === undefined || v === null ? undefined : int(v);
 const strOpt = (v: unknown): string | undefined =>
   v === undefined || v === null ? undefined : str(v);
+const oneOf = <T extends string>(v: unknown, allowed: readonly T[]): T =>
+  typeof v === 'string' && (allowed as readonly string[]).includes(v) ? (v as T) : fail('corrupt');
+const nonNeg = (v: unknown): number => {
+  const n = int(v);
+  return n >= 0 ? n : fail('corrupt');
+};
+const pos = (v: unknown): number => {
+  const n = int(v);
+  return n > 0 ? n : fail('corrupt');
+};
+/** Ngày `YYYY-MM-DD` có thật (loại 2026-02-31, chữ tự do). */
+const day = (v: unknown): string => {
+  const x = str(v);
+  const d = new Date(`${x}T00:00:00Z`);
+  return /^\d{4}-\d{2}-\d{2}$/.test(x) &&
+    !Number.isNaN(d.getTime()) &&
+    d.toISOString().slice(0, 10) === x
+    ? x
+    : fail('corrupt');
+};
+const dayOpt = (v: unknown): string | undefined =>
+  v === undefined || v === null ? undefined : day(v);
+const month = (v: unknown): string => {
+  const x = str(v);
+  return /^\d{4}-(0[1-9]|1[0-2])$/.test(x) ? x : fail('corrupt');
+};
+const ACCOUNT_KINDS = ['cash', 'bank', 'ewallet'] as const;
+const CATEGORY_TYPES = ['income', 'expense'] as const;
+const GOAL_STATUS = ['active', 'paused', 'archived', 'completed'] as const;
+const LIAB_STATUS = ['active', 'settled'] as const;
+const LIAB_KIND = ['initial', 'update', 'repayment', 'reversal'] as const;
+const VAL_KIND = ['initial', 'update'] as const;
+const FREQ = ['day', 'week', 'month', 'year'] as const;
+const RULE_STATUS = ['active', 'paused', 'ended'] as const;
+const RULE_MODE = ['ask', 'auto'] as const;
+const OCC_STATUS = ['pending', 'recorded', 'auto_recorded', 'skipped'] as const;
+const TXN_TYPES = [
+  'expense',
+  'income',
+  'transfer',
+  'adjustment',
+  'refund',
+  'debt_repayment',
+] as const;
 
 /** Phân tích văn bản JSON của tệp sao lưu; ném `invalid_input` kèm mã `RestoreError`. */
-export function parseBackup(text: string): Rec {
+export function parseBackup(text: string, maxChars?: number): Rec {
+  if (maxChars !== undefined && text.length > maxChars) return fail('too_large');
   let v: unknown;
   try {
     v = JSON.parse(text);
@@ -119,7 +173,17 @@ export function restoreUserData(
   data: Rec,
   nowIso: string,
   dryRun = false,
+  rules: RestoreRules = {},
 ): RestoreSummary {
+  const cur = (v: unknown): string => {
+    const c = str(v);
+    return !rules.currencies || rules.currencies.includes(c) ? c : fail('corrupt');
+  };
+  const label = (v: unknown, max?: number): string => {
+    const c = str(v);
+    if (c.trim() === '' || (max !== undefined && c.trim().length > max)) fail('corrupt');
+    return c;
+  };
   const counts = Object.fromEntries(
     RESTORE_SECTIONS.map((k) => [k, { add: 0, skip: 0 }]),
   ) as RestoreSummary['counts'];
@@ -169,10 +233,10 @@ export function restoreUserData(
       (r): Account => ({
         id: str(r.id),
         userId,
-        name: str(r.name),
-        kind: str(r.kind) as Account['kind'],
-        currency: str(r.currency),
-        openingMinor: int(r.openingMinor),
+        name: label(r.name, rules.nameMaxLength),
+        kind: oneOf(r.kind, ACCOUNT_KINDS),
+        currency: cur(r.currency),
+        openingMinor: nonNeg(r.openingMinor),
         allowNegative: r.allowNegative === true,
         archived: r.archived === true,
         ...audit(r),
@@ -180,6 +244,13 @@ export function restoreUserData(
       (a) => repos.insertAccount(a),
     );
     const accOk = known('accounts', accIds);
+    const accCur = new Map(list(data, 'accounts').map((r) => [str(r.id), str(r.currency)]));
+    const currencyOf = (id: string): string =>
+      accCur.get(id) ??
+      db.all<{ currency: string }>('SELECT currency FROM accounts WHERE id=?', [id])[0]?.currency ??
+      fail('corrupt');
+    const txnIds = new Set(list(data, 'transactions').map((r) => str(r.id)));
+    const liabFile = new Set(list(data, 'liabilities').map((r) => str(r.id)));
 
     // Danh mục mặc định dùng chung (userId null) đã có sẵn trên máy: chỉ khôi phục danh mục riêng của người dùng.
     const catRows = list(data, 'categories').filter((r) => r.userId !== null);
@@ -218,8 +289,8 @@ export function restoreUserData(
       (r): Category => ({
         id: str(r.id),
         userId,
-        name: str(r.name),
-        type: str(r.type) as Category['type'],
+        name: label(r.name, rules.nameMaxLength),
+        type: oneOf(r.type, CATEGORY_TYPES),
         isDefault: r.isDefault === true,
         archived: r.archived === true,
         ...audit(r),
@@ -235,18 +306,60 @@ export function restoreUserData(
       (id) => exists('transactions', id),
       (r): Txn => {
         const t = { ...r, userId } as unknown as Txn;
-        const ty = str(r.type);
-        if (
-          !['expense', 'income', 'transfer', 'adjustment', 'refund', 'debt_repayment'].includes(ty)
-        )
-          fail('corrupt');
-        str(r.date);
+        const ty = oneOf(r.type, TXN_TYPES);
+        day(r.date);
         audit(r);
-        for (const k of ['accountId', 'toAccountId'] as const)
-          if (r[k] != null && !accOk(str(r[k]))) fail('corrupt');
-        if (r.categoryId != null && !catOk(str(r.categoryId))) fail('corrupt');
-        for (const k of ['amountMinor', 'toAmountMinor']) if (r[k] != null) int(r[k]);
-        if (r.deltaMinor != null) int(r.deltaMinor);
+        const acc = (k: string): string => {
+          const id = str(r[k]);
+          return accOk(id) ? id : fail('corrupt');
+        };
+        const txn = (k: string) => {
+          if (r[k] == null) return;
+          const id = str(r[k]);
+          if (!txnIds.has(id) && !exists('transactions', id)) fail('corrupt');
+        };
+        const catRef = (required: boolean) => {
+          if (r.categoryId == null) return required ? fail('corrupt') : undefined;
+          if (!catOk(str(r.categoryId))) fail('corrupt');
+        };
+        switch (ty) {
+          case 'expense':
+          case 'income':
+            acc('accountId');
+            catRef(true);
+            pos(r.amountMinor);
+            break;
+          case 'transfer': {
+            const from = acc('fromAccountId');
+            const to = acc('toAccountId');
+            if (from === to) fail('corrupt');
+            pos(r.amountMinor);
+            // Khác tiền tệ thì bắt buộc có số tiền nhận; cùng tiền tệ thì không được có (CUR-BR-006).
+            const cross = currencyOf(from) !== currencyOf(to);
+            if (cross !== (r.toAmountMinor != null)) fail('corrupt');
+            if (r.toAmountMinor != null) pos(r.toAmountMinor);
+            break;
+          }
+          case 'refund':
+            acc('accountId');
+            pos(r.amountMinor);
+            txn('refundOfId');
+            catRef(r.refundOfId == null);
+            break;
+          case 'adjustment':
+            acc('accountId');
+            if (int(r.deltaMinor) === 0) fail('corrupt');
+            label(r.reason);
+            break;
+          case 'debt_repayment': {
+            acc('accountId');
+            pos(r.amountMinor);
+            const lid = str(r.liabilityId);
+            if (!liabFile.has(lid) && !exists('liabilities', lid)) fail('corrupt');
+            break;
+          }
+        }
+        txn('feeOfId');
         if (r.idempotencyKey != null) {
           const dup = db.all(
             'SELECT 1 FROM transactions WHERE user_id=? AND idempotency_key=? AND id<>?',
@@ -268,8 +381,8 @@ export function restoreUserData(
         if (!isRec(r.scope)) fail('corrupt');
         return {
           id: str(r.id),
-          month: str(r.month),
-          amountMinor: int(r.amountMinor),
+          month: month(r.month),
+          amountMinor: nonNeg(r.amountMinor),
           scope: r.scope as unknown as Budget['scope'],
         };
       },
@@ -283,12 +396,14 @@ export function restoreUserData(
       (id) => exists('goals', id),
       (r): Goal => ({
         id: str(r.id),
-        name: str(r.name),
-        targetMinor: int(r.targetMinor),
-        currentMinor: int(r.currentMinor),
-        targetDate: strOpt(r.targetDate),
-        status: str(r.status) as Goal['status'],
-        milestonesPct: Array.isArray(r.milestonesPct) ? r.milestonesPct.map(int) : [],
+        name: label(r.name),
+        targetMinor: pos(r.targetMinor),
+        currentMinor: nonNeg(r.currentMinor),
+        targetDate: dayOpt(r.targetDate),
+        status: oneOf(r.status, GOAL_STATUS),
+        milestonesPct: Array.isArray(r.milestonesPct)
+          ? r.milestonesPct.map((m) => (nonNeg(m) <= 100 ? nonNeg(m) : fail('corrupt')))
+          : [],
       }),
       (g) => repos.insertGoal(g, nowIso),
     );
@@ -303,8 +418,8 @@ export function restoreUserData(
         return {
           id: str(r.id),
           goalId: str(r.goalId),
-          date: str(r.date),
-          amountMinor: int(r.amountMinor),
+          date: day(r.date),
+          amountMinor: pos(r.amountMinor),
           voidedAt: strOpt(r.voidedAt) ?? null,
         };
       },
@@ -323,11 +438,11 @@ export function restoreUserData(
       (r): Asset => ({
         id: str(r.id),
         userId,
-        name: str(r.name),
+        name: label(r.name),
         type: str(r.type),
-        valueMinor: int(r.valueMinor),
-        currency: str(r.currency),
-        acquiredOn: strOpt(r.acquiredOn),
+        valueMinor: nonNeg(r.valueMinor),
+        currency: cur(r.currency),
+        acquiredOn: dayOpt(r.acquiredOn),
         owned: r.owned !== false,
         ...audit(r),
       }),
@@ -344,10 +459,10 @@ export function restoreUserData(
         return {
           id: str(r.id),
           assetId: str(r.assetId),
-          asOf: str(r.asOf),
-          valueMinor: int(r.valueMinor),
+          asOf: day(r.asOf),
+          valueMinor: nonNeg(r.valueMinor),
           note: strOpt(r.note),
-          kind: str(r.kind) as AssetValuation['kind'],
+          kind: oneOf(r.kind, VAL_KIND),
           voidedAt: strOpt(r.voidedAt) ?? null,
         };
       },
@@ -366,13 +481,13 @@ export function restoreUserData(
       (r): Liability => ({
         id: str(r.id),
         userId,
-        name: str(r.name),
+        name: label(r.name),
         type: str(r.type),
-        outstandingMinor: int(r.outstandingMinor),
-        currency: str(r.currency),
+        outstandingMinor: nonNeg(r.outstandingMinor),
+        currency: cur(r.currency),
         annualRatePct: typeof r.annualRatePct === 'number' ? r.annualRatePct : undefined,
-        dueDate: strOpt(r.dueDate),
-        status: str(r.status) as Liability['status'],
+        dueDate: dayOpt(r.dueDate),
+        status: oneOf(r.status, LIAB_STATUS),
         archived: r.archived === true,
         ...audit(r),
       }),
@@ -392,9 +507,9 @@ export function restoreUserData(
         return {
           id: str(r.id),
           liabilityId: str(r.liabilityId),
-          asOf: str(r.asOf),
-          outstandingMinor: int(r.outstandingMinor),
-          kind: str(r.kind) as LiabilityChange['kind'],
+          asOf: day(r.asOf),
+          outstandingMinor: nonNeg(r.outstandingMinor),
+          kind: oneOf(r.kind, LIAB_KIND),
           reason: strOpt(r.reason),
           voidedAt: strOpt(r.voidedAt) ?? null,
         };
@@ -416,18 +531,18 @@ export function restoreUserData(
         return {
           id: str(r.id),
           userId,
-          name: str(r.name),
-          kind: str(r.kind) as RecurringRule['kind'],
-          amountMinor: int(r.amountMinor),
-          categoryId: str(r.categoryId),
+          name: label(r.name),
+          kind: oneOf(r.kind, CATEGORY_TYPES),
+          amountMinor: pos(r.amountMinor),
+          categoryId: catOk(str(r.categoryId)) ? str(r.categoryId) : fail('corrupt'),
           accountId: str(r.accountId),
-          frequency: str(r.frequency) as RecurringRule['frequency'],
-          interval: int(r.interval),
-          startDate: str(r.startDate),
-          endDate: strOpt(r.endDate),
-          mode: str(r.mode) as RecurringRule['mode'],
-          status: str(r.status) as RecurringRule['status'],
-          processedThrough: strOpt(r.processedThrough) ?? null,
+          frequency: oneOf(r.frequency, FREQ),
+          interval: pos(r.interval),
+          startDate: day(r.startDate),
+          endDate: dayOpt(r.endDate),
+          mode: oneOf(r.mode, RULE_MODE),
+          status: oneOf(r.status, RULE_STATUS),
+          processedThrough: dayOpt(r.processedThrough) ?? null,
         };
       },
       (r) => repos.saveRule(r, nowIso),
@@ -435,7 +550,7 @@ export function restoreUserData(
     const ruleOk = known('recurringRules', ruleIds);
     for (const r of list(data, 'recurringOccurrences')) {
       const ruleId = str(r.ruleId);
-      const dueDate = str(r.dueDate);
+      const dueDate = day(r.dueDate);
       if (!ruleOk(ruleId) || !isRec(r.snapshot)) fail('corrupt');
       const has = db.all('SELECT 1 FROM recurring_occurrences WHERE rule_id=? AND due_date=?', [
         ruleId,
@@ -448,7 +563,7 @@ export function restoreUserData(
           repos.saveOccurrence({
             ruleId,
             dueDate,
-            status: str(r.status) as Occurrence['status'],
+            status: oneOf(r.status, OCC_STATUS),
             snapshot: r.snapshot as unknown as Occurrence['snapshot'],
             failure: strOpt(r.failure),
             txnId: strOpt(r.txnId),
@@ -462,11 +577,12 @@ export function restoreUserData(
     let i = 0;
     for (const r of list(data, 'fxRates')) {
       const rate: FxRate = {
-        from: str(r.from),
-        to: str(r.to),
-        rate: str(r.rate),
-        asOf: str(r.asOf),
-        source: str(r.source) as FxRate['source'],
+        from: cur(r.from),
+        to: cur(r.to),
+        rate:
+          /^\d+(\.\d+)?$/.test(str(r.rate)) && Number(r.rate) > 0 ? str(r.rate) : fail('corrupt'),
+        asOf: day(r.asOf),
+        source: oneOf(r.source, ['auto', 'manual'] as const),
       };
       const key = [rate.from, rate.to, rate.asOf, rate.source, rate.rate].join('|');
       if (haveRates.has(key)) counts.fxRates.skip++;

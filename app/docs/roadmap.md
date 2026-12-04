@@ -29,6 +29,7 @@ Xác thực đầy đủ (khóa tạm, lịch sử mật khẩu, quên mật kh�
 | Remote config để đổi cấu hình không cần build lại | Cờ `premiumMock`, URL OTP |
 | Loại tài khoản "Thẻ tín dụng" riêng: hạn mức, ngày sao kê, ngày đến hạn thanh toán, nhắc trả | Hiện chỉ là tài khoản ngân hàng bật "cho phép âm" (D-67); **chưa làm, chờ quyết định sản phẩm** |
 | Gộp danh mục (chuyển giao dịch, định kỳ, ngân sách từ danh mục A sang B) | D-68; **chưa làm, chờ quyết định sản phẩm** |
+| Quy đổi theo tỷ giá tại ngày giao dịch (báo cáo kỳ cũ ổn định khi đổi tỷ giá); dự báo gồm cả ngoại tệ | D-69; **chưa làm, chờ quyết định sản phẩm** |
 
 ## P2 — Cần backend
 | Việc | Ghi chú |

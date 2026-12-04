@@ -55,7 +55,8 @@ describe('biểu mẫu giao dịch', () => {
   it('chuyển khoản: cùng tài khoản, khác tiền tệ, có phí', () => {
     const t: TxnFormState = { ...base, kind: 'transfer', toAccountId: 'A', categoryId: undefined };
     expect(validateTxnForm(t, accounts, cfg)).toMatchObject({ ok: false, errors: { toAccount: 'error.transfer_same_account' } });
-    expect(validateTxnForm({ ...t, toAccountId: 'W' }, accounts, cfg)).toMatchObject({ ok: false, errors: { toAccount: 'error.currency_mismatch' } });
+    // Khác tiền tệ: không còn bị chặn, nhưng bắt buộc nhập số tiền nhận (D-69).
+    expect(validateTxnForm({ ...t, toAccountId: 'W' }, accounts, cfg)).toMatchObject({ ok: false, errors: { toAmount: 'error.amount_zero' } });
     expect(validateTxnForm({ ...t, toAccountId: 'B', feeText: '1.000' }, accounts, cfg, 'fee')).toMatchObject({ ok: true, fee: { amountMinor: 1_000, categoryId: 'fee' } });
   });
   it('số tiền vượt giới hạn cấu hình', () => {

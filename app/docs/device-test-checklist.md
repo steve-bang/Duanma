@@ -86,6 +86,20 @@ Chạy trên **ít nhất một iPhone và một Android thật** (thêm máy c�
 - [ ] Máy mới: đăng ký, khôi phục sao lưu → danh mục không bị nhân đôi.
 - [ ] Nhập tên danh mục/tài khoản dài hơn 40 ký tự: ô nhập chặn ở 40.
 
+## Đa tiền tệ và tỷ giá (D-69)
+- [ ] Có tài khoản VND và USD: Chuyển khoản VND → USD hiện ô "Số tiền nhận (USD)"; nút gợi ý chỉ hiện khi đã nhập tỷ giá; để trống bị chặn; lưu xong hai số dư đúng.
+- [ ] Sửa giao dịch chuyển khoản khác tiền tệ: sửa được cả số tiền gửi và số tiền nhận.
+- [ ] Màn Tỷ giá: nhập 25.000 rồi nhập lại 25.500 ngay trong ngày: tỷ giá hiện tại là 25.500; nhập 2.500 (lệch bất thường) thì hỏi lại.
+- [ ] Tỷ giá nhập tay quá 7 ngày: có dòng nhắc kiểm tra lại.
+- [ ] Ô chọn tài khoản có kèm (USD) khi có nhiều loại tiền.
+
+## Sao lưu và khôi phục (D-70)
+- [ ] Cài đặt → Xuất dữ liệu: bảng chia sẻ mở được; lưu vào Tệp/Drive, mở lại thấy JSON đủ nhóm dữ liệu.
+- [ ] Khôi phục trên máy/tài khoản trống từ tệp vừa xuất: số dư, giao dịch (kể cả hoàn tiền, trả nợ, chuyển khoản khác tiền tệ) khớp máy cũ.
+- [ ] Khôi phục lần hai cùng tệp: "không có gì mới", không nhân đôi.
+- [ ] Sửa tay tệp (số tiền âm, ngày sai) rồi khôi phục: báo "tệp bị hỏng", dữ liệu không đổi.
+- [ ] Chọn tệp không phải sao lưu (ảnh, văn bản tự do): báo đúng lỗi, không sập.
+
 ## Hiệu năng và độ bền
 - [ ] Dữ liệu lớn (ví dụ 10.000 giao dịch): mở Hoạt động, Báo cáo, "Tải thêm" còn mượt.
 - [ ] Tắt mạng/chế độ máy bay: ứng dụng vẫn dùng bình thường (trừ gửi mã).

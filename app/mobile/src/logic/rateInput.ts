@@ -18,3 +18,11 @@ export function formatRate(rate: string): string {
   const [i = '', f] = rate.split('.');
   return `${i.replace(/\B(?=(\d{3})+(?!\d))/g, '.')}${f ? `,${f}` : ''}`;
 }
+
+/** Tỷ giá mới lệch quá `pct` phần trăm so với tỷ giá trước (nếu có) — nên hỏi lại để bắt lỗi gõ nhầm (ví dụ thiếu một số 0). */
+export function suspiciousRateChange(prev: string | undefined, next: string, pct: number): boolean {
+  const p = Number(prev);
+  const n = Number(next);
+  if (!prev || !(p > 0) || !(n > 0)) return false;
+  return (Math.abs(n - p) / p) * 100 > pct;
+}

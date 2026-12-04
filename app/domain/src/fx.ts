@@ -5,7 +5,7 @@
  */
 import type { AppConfig } from '@pfm/config';
 import { diffDays, type ISODate } from './dates';
-import { convert, type FxRate, type Money } from './money';
+import { convert, convertInverse, type FxRate, type Money } from './money';
 
 export interface FxNote {
   currency: string;
@@ -19,9 +19,39 @@ export function findRate(
   to: string,
   today: ISODate,
 ): FxRate | undefined {
-  return rates
-    .filter((r) => r.from === from && r.to === to && r.asOf <= today)
-    .sort((a, b) => (a.asOf < b.asOf ? 1 : -1))[0];
+  // Ngày hiệu lực mới nhất thắng; cùng ngày thì bản nhập SAU thắng (thứ tự trong `rates` là thứ tự nhập), để sửa tỷ giá nhập nhầm trong ngày có hiệu lực.
+  let best: FxRate | undefined;
+  for (const r of rates)
+    if (r.from === from && r.to === to && r.asOf <= today && (!best || r.asOf >= best.asOf))
+      best = r;
+  return best;
+}
+
+/**
+ * Gợi ý số tiền nhận khi chuyển giữa hai tài khoản khác tiền tệ, theo tỷ giá hiện có (qua tiền tệ gốc).
+ * @returns số đơn vị nhỏ nhất của `to`, hoặc null nếu thiếu tỷ giá (người dùng tự nhập)
+ */
+export function suggestCrossAmount(
+  minor: number,
+  from: string,
+  to: string,
+  rates: FxRate[],
+  today: ISODate,
+  cfg: AppConfig,
+): number | null {
+  if (from === to) return minor;
+  const base = cfg.baseCurrency;
+  let inBase: number;
+  if (from === base) inBase = minor;
+  else {
+    const r = findRate(rates, from, base, today);
+    if (!r) return null;
+    inBase = convert({ minor, currency: from }, r, cfg).minor;
+  }
+  if (to === base) return inBase;
+  const rt = findRate(rates, to, base, today);
+  if (!rt) return null;
+  return convertInverse({ minor: inBase, currency: base }, rt, cfg).minor;
 }
 
 /** Tỷ giá nhập tay giữ đến khi người dùng đổi, nên không bao giờ coi là lỗi thời (CUR-BR-003). */

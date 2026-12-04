@@ -111,6 +111,17 @@ export default function EditTxn() {
                 keyboardType="decimal-pad"
                 error={errors.amount}
               />
+              {x.type === 'transfer' && x.toAmountMinor !== undefined && (
+                <Field
+                  label={tf('txn.to_amount', {
+                    cur: d.accounts.find((a) => a.id === x.toAccountId)?.currency ?? '',
+                  })}
+                  value={f.toAmountText ?? ''}
+                  onChangeText={(v) => set({ toAmountText: v })}
+                  keyboardType="decimal-pad"
+                  error={errors.toAmount}
+                />
+              )}
               {x.type !== 'transfer' && (
                 <>
                   <T v="label">{t('txn.category')}</T>

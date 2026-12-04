@@ -21,6 +21,12 @@ const vi = {
   'error.currency_mismatch': { text: 'Hai tài khoản phải cùng loại tiền tệ', pending: false },
   'error.category_missing': { text: 'Vui lòng chọn danh mục', pending: false },
   'error.account_missing': { text: 'Không tìm thấy tài khoản', pending: false },
+  'txn.to_amount': { text: 'Số tiền nhận ({cur})', pending: true },
+  'txn.to_amount.help': {
+    text: 'Hai tài khoản khác tiền tệ: nhập số tiền thực nhận (tỷ giá do bạn chốt).',
+    pending: true,
+  },
+  'txn.to_amount.use': { text: 'Dùng số gợi ý theo tỷ giá hiện tại: {amount}', pending: true },
   'error.category_archived': {
     text: 'Danh mục đã lưu trữ, hãy bỏ lưu trữ hoặc chọn danh mục khác',
     pending: true,
@@ -169,6 +175,14 @@ const vi = {
   'rates.help': {
     text: 'Nhập số tiền tệ gốc tương ứng 1 đơn vị ngoại tệ. Tỷ giá nhập tay giữ nguyên đến khi bạn đổi.',
     pending: false,
+  },
+  'rates.suspicious': {
+    text: 'Tỷ giá mới lệch hơn {pct}% so với tỷ giá hiện tại ({cur}). Bạn có chắc đã nhập đúng?',
+    pending: true,
+  },
+  'rates.manual_old': {
+    text: 'Tỷ giá nhập tay cách đây {n} ngày, hãy kiểm tra lại cho sát thực tế.',
+    pending: true,
   },
   'rates.current': { text: 'Hiện tại', pending: false },
   'rates.none': {
@@ -650,6 +664,10 @@ const vi = {
   },
   'restore.error.conflict': {
     text: 'Tệp chứa dữ liệu thuộc tài khoản khác trên máy này, chưa có gì được thay đổi.',
+    pending: true,
+  },
+  'restore.error.too_large': {
+    text: 'Tệp sao lưu quá lớn để khôi phục trên máy này, chưa có gì được thay đổi.',
     pending: true,
   },
   'restore.section.accounts': { text: 'Tài khoản', pending: true },

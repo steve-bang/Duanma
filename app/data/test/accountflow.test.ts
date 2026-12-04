@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DomainError } from '@pfm/domain';
+import { DomainError, findRate } from '@pfm/domain';
 import { FamilyService } from '../src';
 import { cfg, newId, setup } from './helpers';
 
@@ -104,5 +104,48 @@ describe('quản lý tài khoản', () => {
     expect(ledger.archiveImpact(a.id).shared).toBe(false);
     expect(code(() => fam.setAccountShared(a.id, true))).toBe('account_archived');
     expect(repos.listAccounts().find((x) => x.id === a.id)!.archived).toBe(true);
+  });
+
+  it('chuyển khoản khác tiền tệ lưu số tiền nhận; sửa số tiền gửi không làm đổi ngầm số tiền nhận; thiếu số tiền nhận bị từ chối', () => {
+    const { ledger, repos } = setup();
+    const v = ledger.createAccount({
+      name: 'VND',
+      kind: 'bank',
+      currency: 'VND',
+      openingMinor: 50_000_000,
+    });
+    const u = ledger.createAccount({ name: 'USD', kind: 'bank', currency: 'USD', openingMinor: 0 });
+    expect(
+      code(() =>
+        ledger.createTxn({
+          type: 'transfer',
+          fromAccountId: v.id,
+          toAccountId: u.id,
+          amountMinor: 2_500_000,
+          date: '2026-12-01',
+        }),
+      ),
+    ).toBe('currency_mismatch');
+    const t = ledger.createTxn({
+      type: 'transfer',
+      fromAccountId: v.id,
+      toAccountId: u.id,
+      amountMinor: 2_500_000,
+      toAmountMinor: 10_000,
+      date: '2026-12-01',
+    });
+    expect(ledger.balances().get(v.id)).toBe(47_500_000);
+    expect(ledger.balances().get(u.id)).toBe(10_000);
+    const e = ledger.editTxn(t.id, { amountMinor: 2_600_000, toAmountMinor: 10_400 }, t.version);
+    expect(e).toMatchObject({ amountMinor: 2_600_000, toAmountMinor: 10_400 });
+    expect(ledger.balances().get(u.id)).toBe(10_400);
+    expect(repos.listTxns()).toHaveLength(1);
+  });
+  it('nhập lại tỷ giá trong cùng ngày có hiệu lực ngay (bản nhập sau thắng)', () => {
+    const { ledger, repos, clk } = setup();
+    ledger.setManualRate('USD', '2538');
+    ledger.setManualRate('USD', '25380');
+    const today = clk.now().toISOString().slice(0, 10);
+    expect(findRate(repos.listRates(), 'USD', 'VND', today)?.rate).toBe('25380');
   });
 });

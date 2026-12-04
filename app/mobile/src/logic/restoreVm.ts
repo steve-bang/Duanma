@@ -12,6 +12,7 @@ export function restoreErrorKey(e: unknown): MessageKey {
     if (e.message.includes('not_json') || e.message.includes('not_backup'))
       return 'restore.error.not_backup';
     if (e.message.includes('newer_version')) return 'restore.error.newer';
+    if (e.message.includes('too_large')) return 'restore.error.too_large';
     if (e.message.includes('conflict')) return 'restore.error.conflict';
     if (e.message.includes('corrupt')) return 'restore.error.corrupt';
   }

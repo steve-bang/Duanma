@@ -6,15 +6,16 @@
  * Phụ thuộc: useData, logic/txnForm, ui.
  */
 import { t, tf, hasKey, type MessageKey } from '@pfm/i18n';
-import { uuidv7 } from '@pfm/domain';
+import { suggestCrossAmount, uuidv7 } from '@pfm/domain';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Crypto from 'expo-crypto';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import { domainErrorKey } from '@/logic/authErrors';
 import { buildBudgetRows, newlyCrossed } from '@/logic/planVm';
-import { formatDate, formatMoney, localToday } from '@/logic/format';
+import { amountToText, formatDate, formatMoney, localToday, parseAmountText } from '@/logic/format';
 import {
+  currencyOfAccount,
   duplicateForm,
   FEE_AUTO,
   quickDateText,
@@ -176,7 +177,12 @@ export default function AddTxn() {
           );
           const cands = f.kind === 'refund' ? refundCandidates(d.txns) : [];
           const feeCats = d.categories.filter((c) => !c.archived && c.type === 'expense');
-          const accOpts = accounts.map((a) => ({ value: a.id, label: a.name }));
+          // Nhiều loại tiền: ghi kèm tiền tệ trong tên tài khoản để chọn đúng.
+          const multiCur = new Set(accounts.map((a) => a.currency)).size > 1;
+          const accOpts = accounts.map((a) => ({
+            value: a.id,
+            label: multiCur ? `${a.name} (${a.currency})` : a.name,
+          }));
           if (accounts.length === 0)
             return (
               <>
@@ -256,6 +262,35 @@ export default function AddTxn() {
                       {t(errors.toAccount)}
                     </T>
                   )}
+                  {(() => {
+                    const fromCur = currencyOfAccount(d.accounts, f.accountId, cfg);
+                    const toCur = f.toAccountId ? currencyOfAccount(d.accounts, f.toAccountId, cfg) : fromCur;
+                    if (fromCur === toCur) return null;
+                    const exp = (c: string) => cfg.currencies.find((x) => x.code === c)?.exponent ?? 0;
+                    const amt = parseAmountText(f.amountText, exp(fromCur), cfg.txn.amountSuffixes);
+                    const sug = amt.ok
+                      ? suggestCrossAmount(amt.minor, fromCur, toCur, d.rates, localToday(new Date()), cfg)
+                      : null;
+                    return (
+                      <>
+                        <Field
+                          label={tf('txn.to_amount', { cur: toCur })}
+                          value={f.toAmountText ?? ''}
+                          onChangeText={(v) => set({ toAmountText: v })}
+                          keyboardType="decimal-pad"
+                          help={t('txn.to_amount.help')}
+                          error={errors.toAmount}
+                        />
+                        {sug !== null && sug > 0 && (
+                          <Button
+                            kind="secondary"
+                            label={tf('txn.to_amount.use', { amount: formatMoney(sug, toCur, cfg) })}
+                            onPress={() => set({ toAmountText: amountToText(sug, exp(toCur)) })}
+                          />
+                        )}
+                      </>
+                    );
+                  })()}
                   <Field
                     label={`${t('txn.fee')} (${t('common.optional')})`}
                     value={f.feeText}

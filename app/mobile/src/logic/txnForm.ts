@@ -21,6 +21,8 @@ export interface TxnFormState {
   dateText: string;
   note: string;
   feeText: string;
+  /** Số tiền nhận (theo tiền tệ tài khoản nhận) khi chuyển giữa hai tài khoản khác tiền tệ. */
+  toAmountText?: string;
   /** Danh mục của phí chuyển tiền; bỏ trống hoặc `FEE_AUTO` = danh mục phí mặc định theo cấu hình. */
   feeCategoryId?: string;
   /** Khóa chống ghi trùng sinh một lần khi mở màn; bấm Lưu nhiều lần vẫn một giao dịch. */
@@ -30,7 +32,7 @@ export interface TxnFormState {
 export const FEE_AUTO = '__fee_auto__';
 
 export type FormErrors = Partial<
-  Record<'amount' | 'date' | 'account' | 'toAccount' | 'category' | 'fee', MessageKey>
+  Record<'amount' | 'date' | 'account' | 'toAccount' | 'toAmount' | 'category' | 'fee', MessageKey>
 >;
 export type FormResult =
   | { ok: true; input: Record<string, unknown>; fee?: { amountMinor: number; categoryId: string } }
@@ -62,14 +64,22 @@ export function validateTxnForm(
   const amount = parsed.ok ? parsed.minor : null;
   const amountErr = amountError(parsed, cfg.maxAmountMinor);
   if (amountErr) errors.amount = amountErr;
+  let toAmount: number | undefined;
   const date = parseDateInput(f.dateText);
   if (!date) errors.date = 'error.date_invalid';
   if (!f.accountId) errors.account = 'error.account_missing';
   if (f.kind === 'transfer') {
     if (!f.toAccountId) errors.toAccount = 'error.account_missing';
     else if (f.toAccountId === f.accountId) errors.toAccount = 'error.transfer_same_account';
-    else if (currencyOfAccount(accounts, f.toAccountId, cfg) !== cur)
-      errors.toAccount = 'error.currency_mismatch';
+    else if (currencyOfAccount(accounts, f.toAccountId, cfg) !== cur) {
+      // Khác tiền tệ: bắt buộc nhập số tiền nhận (tỷ giá thực tế do người dùng chốt, không đoán).
+      const toCur = currencyOfAccount(accounts, f.toAccountId, cfg);
+      const toExp = cfg.currencies.find((c) => c.code === toCur)?.exponent ?? 0;
+      const tp = parseAmountText(f.toAmountText ?? '', toExp, cfg.txn.amountSuffixes);
+      const te = amountError(tp, cfg.maxAmountMinor);
+      if (te) errors.toAmount = te;
+      else if (tp.ok) toAmount = tp.minor;
+    }
   } else if (f.kind === 'refund') {
     if (!f.refundOfId && !f.categoryId) errors.category = 'error.category_missing';
   } else if (!f.categoryId) errors.category = 'error.category_missing';
@@ -97,6 +107,7 @@ export function validateTxnForm(
         fromAccountId: f.accountId,
         toAccountId: f.toAccountId,
         amountMinor: amount,
+        ...(toAmount !== undefined ? { toAmountMinor: toAmount } : {}),
         ...common,
       },
       fee,
