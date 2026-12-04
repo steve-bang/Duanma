@@ -13,8 +13,8 @@ Mô tả hành vi **hiện tại** của sản phẩm và các quyết định c
 Ứng dụng hiện **không** có phân tích sử dụng, quảng cáo, hay gửi dữ liệu tài chính ra ngoài. Nếu thêm (analytics, crash report) phải cập nhật tài liệu này và chính sách quyền riêng tư.
 
 ## Quyền của người dùng
-- **Truy cập/di chuyển:** Cài đặt → Xuất dữ liệu (JSON, có cả bản ghi đã xóa mềm).
-- **Khôi phục:** Cài đặt → Khôi phục từ bản sao lưu (gộp, không ghi đè).
+- **Truy cập/di chuyển:** Cài đặt → Hiển thị, bảo mật và dữ liệu → Xuất dữ liệu (JSON, có cả bản ghi đã xóa mềm).
+- **Khôi phục:** Cài đặt → Hiển thị, bảo mật và dữ liệu → Khôi phục từ bản sao lưu (gộp, không ghi đè).
 - **Sửa/xóa giao dịch:** xóa mềm, khôi phục được.
 - **Xóa tài khoản:** thực chất là vô hiệu hóa (D-40): ẩn danh hóa email (`deleted+<id>@deleted.invalid`), xóa băm mật khẩu, rời nhóm gia đình/dừng chia sẻ. Chủ nhóm còn thành viên khác phải chuyển quyền trước. **Dữ liệu tài chính vẫn nằm trên máy**, không xóa cứng.
 

@@ -6,7 +6,7 @@ Bản nháp nội dung hỗ trợ; cần duyệt giọng văn và cập nhật k
 Trên chính điện thoại của bạn. Hiện tại ứng dụng chưa đồng bộ lên máy chủ, vì vậy hãy sao lưu thường xuyên.
 
 **Đổi điện thoại hoặc cài lại thì sao?**
-Vào Cài đặt → Xuất dữ liệu của tôi để lưu tệp sao lưu. Trên máy mới, đăng ký rồi vào Cài đặt → Khôi phục từ bản sao lưu và chọn tệp đó.
+Vào Cài đặt → Hiển thị, bảo mật và dữ liệu → Xuất dữ liệu của tôi để lưu tệp sao lưu. Trên máy mới, đăng ký rồi vào Cài đặt → Hiển thị, bảo mật và dữ liệu → Khôi phục từ bản sao lưu và chọn tệp đó.
 
 **Khôi phục có ghi đè dữ liệu hiện có không?**
 Không. Ứng dụng chỉ thêm những gì còn thiếu, giữ nguyên dữ liệu đang có. Khôi phục nhiều lần cũng không bị nhân đôi.

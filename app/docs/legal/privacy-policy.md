@@ -28,7 +28,7 @@ Cung cấp chức năng quản lý tài chính cá nhân; bảo mật tài kho�
 - Theo yêu cầu hợp pháp của cơ quan có thẩm quyền: **[CẦN ĐIỀN: quy trình]**.
 
 ## 6. Quyền của bạn
-Bạn có quyền truy cập, xuất, sửa, xóa/vô hiệu hóa và rút lại sự đồng ý theo quy định pháp luật bảo vệ dữ liệu cá nhân Việt Nam. Trong ứng dụng: **Cài đặt → Xuất dữ liệu của tôi**, **Khôi phục từ bản sao lưu**, **Xóa tài khoản**. Để thực hiện quyền khác, liên hệ **[CẦN ĐIỀN]**.
+Bạn có quyền truy cập, xuất, sửa, xóa/vô hiệu hóa và rút lại sự đồng ý theo quy định pháp luật bảo vệ dữ liệu cá nhân Việt Nam. Trong ứng dụng: **Cài đặt → Hiển thị, bảo mật và dữ liệu → Xuất dữ liệu của tôi**, **Khôi phục từ bản sao lưu**, **Xóa tài khoản**. Để thực hiện quyền khác, liên hệ **[CẦN ĐIỀN]**.
 
 ## 7. Xóa tài khoản và thời gian lưu giữ
 Khi bạn xóa tài khoản, tài khoản bị vô hiệu hóa và email được ẩn danh. Dữ liệu tài chính nằm trên thiết bị của bạn; bạn có thể gỡ ứng dụng để xóa dữ liệu trên máy. **[CẦN ĐIỀN: thời hạn xóa vĩnh viễn khi có máy chủ]**

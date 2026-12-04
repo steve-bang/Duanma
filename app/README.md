@@ -37,6 +37,18 @@ Phải xanh trước khi commit. Cổng này gồm kiểm tra kiểu, lint, đ�
 | [docs/traceability.md](docs/traceability.md) | Truy vết yêu cầu → màn hình → mã → test |
 | [docs/roadmap.md](docs/roadmap.md) | Việc đã xong, đang chờ, tồn đọng |
 | [docs/faq.md](docs/faq.md) | Câu hỏi thường gặp của người dùng |
+| [docs/incident-response.md](docs/incident-response.md) | Quy trình xử lý sự cố |
+| [docs/support-playbook.md](docs/support-playbook.md) | Cẩm nang hỗ trợ người dùng |
+| [docs/store-listing.md](docs/store-listing.md) | Hồ sơ đăng cửa hàng ứng dụng |
+| [docs/environments.md](docs/environments.md) | Môi trường, biến, sổ đăng ký bí mật |
+| [docs/testing-strategy.md](docs/testing-strategy.md) | Chiến lược kiểm thử |
+| [docs/accessibility.md](docs/accessibility.md) | Trợ năng |
+| [docs/design-system.md](docs/design-system.md) | Token và thành phần giao diện |
+| [docs/glossary.md](docs/glossary.md) | Thuật ngữ |
+| [docs/user-guide.md](docs/user-guide.md) | Hướng dẫn sử dụng |
+| [docs/backend-spec.md](docs/backend-spec.md), [docs/migration-to-backend.md](docs/migration-to-backend.md) | Đề xuất backend và chuyển dữ liệu |
+| [NOTICE.md](NOTICE.md) | Thư viện bên thứ ba, giấy phép |
+| [../.github/CONTRIBUTING.md](../.github/CONTRIBUTING.md), [../.github/SECURITY.md](../.github/SECURITY.md) | Đóng góp; báo lỗ hổng |
 | [docs/legal/](docs/legal/) | Bản nháp chính sách quyền riêng tư, điều khoản (cần luật sư duyệt) |
 | [DEVIATIONS.md](DEVIATIONS.md) | Giả định và chỗ lệch cần duyệt (D-01…) |
 | [CHANGELOG.md](CHANGELOG.md), [CodeTree.md](CodeTree.md) | Thay đổi; danh sách file |
