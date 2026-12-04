@@ -99,7 +99,7 @@ describe('mục tiêu', () => {
     plan.contribute(g.id, 400_000);
     expect(ledger.balances().get(a.id)).toBe(1_000_000); // GBR-012
     plan.setGoalStatus(g.id, 'pause');
-    expect(code(() => plan.contribute(g.id, 1))).toBe('invalid_input');
+    expect(code(() => plan.contribute(g.id, 1))).toBe('goal_paused');
     plan.setGoalStatus(g.id, 'resume');
     expect(plan.contribute(g.id, 600_000).status).toBe('completed');
     expect(repos.listGoals()[0]!.currentMinor).toBe(1_000_000);
@@ -111,12 +111,12 @@ describe('mục tiêu', () => {
     expect(code(() => plan.createGoal({ name: 'x', targetMinor: 0 }))).toBe('amount_zero');
     expect(
       code(() => plan.createGoal({ name: 'x', targetMinor: 5, targetDate: '2026-01-01' })),
-    ).toBe('future_date');
+    ).toBe('target_date_past');
     const g = plan.createGoal({ name: 'x', targetMinor: 5, targetDate: '2027-01-01' });
     expect(code(() => plan.contribute(g.id, 1, '2026-12-31'))).toBe('future_date');
     expect(code(() => plan.contribute(g.id, 0))).toBe('amount_zero');
     expect(plan.setGoalStatus(g.id, 'archive').status).toBe('archived');
-    expect(code(() => plan.contribute(g.id, 1))).toBe('invalid_input');
+    expect(code(() => plan.contribute(g.id, 1))).toBe('goal_archived');
     expect(plan.setGoalStatus(g.id, 'restore').status).toBe('active');
     expect(code(() => plan.setGoalStatus(g.id, 'resume'))).toBe('invalid_input');
   });

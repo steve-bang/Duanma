@@ -151,8 +151,7 @@ export class PlanService {
       milestonesPct: input.milestonesPct ?? [...this.cfg.goalMilestonesPct],
     };
     validateGoal(g);
-    if (g.targetDate && g.targetDate < this.today())
-      throw new DomainError('future_date', 'target_date');
+    if (g.targetDate && g.targetDate < this.today()) throw new DomainError('target_date_past');
     if (g.currentMinor >= g.targetMinor) g.status = 'completed';
     this.repos.insertGoal(g, this.nowIso());
     return g;
@@ -168,7 +167,7 @@ export class PlanService {
     return this.repos.atomic(() => {
       const g = this.repos.listGoals().find((x) => x.id === goalId);
       if (!g) throw new DomainError('invalid_input', 'goal');
-      if (g.status === 'paused') throw new DomainError('invalid_input', 'paused goal');
+      if (g.status === 'paused') throw new DomainError('goal_paused');
       const next = contribute(g, amountMinor);
       this.repos.saveContribution(next, { goalId, date, amountMinor }, this.newId(), this.nowIso());
       return next;
@@ -193,6 +192,34 @@ export class PlanService {
         status: g.status === 'completed' && cur < g.targetMinor ? 'active' : g.status,
       };
       this.repos.voidContribution(contributionId, next, this.nowIso());
+      return next;
+    });
+  }
+
+  /**
+   * Sửa tên, số tiền mục tiêu và hạn (`targetDate: null` = bỏ hạn). Số đã có và lịch sử đóng góp không đổi.
+   * Đổi số tiền mục tiêu thì cập nhật trạng thái: đạt/vượt → Completed, chưa đạt → Active (mục tiêu tạm dừng giữ nguyên).
+   * Hạn chỉ bị kiểm tra "không ở quá khứ" khi người dùng đổi hạn.
+   */
+  editGoal(
+    goalId: ID,
+    patch: { name?: string; targetMinor?: number; targetDate?: string | null },
+  ): Goal {
+    return this.repos.atomic(() => {
+      const g = this.repos.listGoals().find((x) => x.id === goalId);
+      if (!g) throw new DomainError('invalid_input', 'goal');
+      if (g.status === 'archived') throw new DomainError('goal_archived');
+      const targetMinor = patch.targetMinor ?? g.targetMinor;
+      if (targetMinor > this.cfg.maxAmountMinor) throw new DomainError('amount_too_large');
+      const targetDate =
+        patch.targetDate === undefined ? g.targetDate : (patch.targetDate ?? undefined);
+      if (patch.targetDate && patch.targetDate !== g.targetDate && patch.targetDate < this.today())
+        throw new DomainError('target_date_past');
+      const next: Goal = { ...g, name: (patch.name ?? g.name).trim(), targetMinor, targetDate };
+      validateGoal(next);
+      if (next.status !== 'paused')
+        next.status = next.currentMinor >= next.targetMinor ? 'completed' : 'active';
+      this.repos.updateGoalFields(next, this.nowIso());
       return next;
     });
   }

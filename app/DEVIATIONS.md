@@ -120,3 +120,10 @@ Ghi lại mọi chỗ lệch tài liệu BA/thiết kế hoặc phải chọn kh
 - **Sao chép tháng trước** (`PlanService.copyBudgets`, không tạo trùng); ngân sách vẫn theo tháng lịch, không tự gia hạn.
 - Hoàn tiền vào tháng khác tháng gốc làm giảm chi của tháng hoàn (theo ngày giao dịch, nhất quán báo cáo) — có thể ra số âm; giữ nguyên.
 - Chuỗi i18n mới `pending: true`.
+
+## D-64 — Rà soát Định kỳ, Nợ, Mục tiêu, Tài sản
+- **Định kỳ**: thêm `recurring.autoCatchUpMax` (31). Khi bị lỡ nhiều hơn, chỉ các lần gần nhất được tự ghi; lần cũ hơn thành "chờ xác nhận" với mã `catch_up_limit` (không ghi hàng loạt âm thầm, không mất dữ liệu). Quy tắc tự `ended` khi `endDate <= hôm nay` và đã xử lý hết. `run()` bỏ qua quy tắc không có gì đến hạn (trước đây tính số dư toàn bộ giao dịch cho mỗi quy tắc ở mỗi lần nạp dữ liệu). Thêm `skipAllPending`. Ngày cuối tháng (29–31), tạm dừng/tiếp tục (không bù, D-06), không sinh trùng đã có test sẵn và được giữ nguyên.
+- **Nợ**: `feeOfId` mở rộng nghĩa thành "khoản chi phụ đi kèm" (phí chuyển tiền hoặc tiền lãi trả nợ). Xóa/khôi phục khoản trả kéo theo lãi. `editTxn` từ chối đổi số tiền/tài khoản của khoản trả nợ (giao diện vốn đã không cho). Lãi trả nợ ghi **trước** v9 không có liên kết nên không đi cùng. Mã lỗi mới `repayment_exceeds_debt`.
+- **Mục tiêu**: thêm `editGoal` (trước đây không sửa được tên/số tiền/hạn). Mã lỗi mới `target_date_past` (trước đây báo nhầm bằng `future_date`), `goal_paused`, `goal_archived`.
+- **Tài sản**: không đổi. Ghi nhận: "ngừng sở hữu" tài sản không tạo giao dịch tiền thu về; người dùng tự ghi thu nhập/điều chỉnh nếu bán.
+- Chuỗi i18n mới `pending: true`.

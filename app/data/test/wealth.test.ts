@@ -304,7 +304,7 @@ describe('xóa/khôi phục giao dịch trả nợ đồng bộ dư nợ', () =>
     const t = repayTxn(s);
     s.ledger.deleteTxn(t.id, t.version); // dư nợ 1000
     s.w.adjustOutstanding(s.l.id, 300, 'Sao kê'); // giảm còn 300 < 600
-    expect(code(() => s.ledger.restoreTxn(t.id))).toBe('invalid_input');
+    expect(code(() => s.ledger.restoreTxn(t.id))).toBe('repayment_exceeds_debt');
     expect(s.repos.listLiabilities()[0]!.outstandingMinor).toBe(300);
     expect(s.repos.getTxn(t.id)!.deletedAt).not.toBeNull(); // giao dịch vẫn ở trạng thái đã xóa (giao dịch DB hoàn tác)
   });

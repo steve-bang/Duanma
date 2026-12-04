@@ -51,7 +51,7 @@ export function goalProgress(g: Goal): { pct: number; overMinor: number; reached
  */
 export function contribute(g: Goal, amountMinor: number): Goal {
   if (!Number.isInteger(amountMinor) || amountMinor <= 0) throw new DomainError('amount_zero');
-  if (g.status === 'archived') throw new DomainError('invalid_input', 'archived goal');
+  if (g.status === 'archived') throw new DomainError('goal_archived');
   const cur = g.currentMinor + amountMinor;
   return { ...g, currentMinor: cur, status: cur >= g.targetMinor ? 'completed' : g.status };
 }

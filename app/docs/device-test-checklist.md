@@ -42,6 +42,9 @@ Chạy trên **ít nhất một iPhone và một Android thật** (thêm máy c�
 - [ ] Bộ lọc kỳ/tài khoản, chuyển biểu đồ/bảng, xem giao dịch theo danh mục, biểu đồ 6 tháng.
 
 ## Hoạt động chính
+- [ ] Định kỳ: tạo quy tắc hằng ngày bắt đầu từ vài ngày trước (chế độ hỏi) → có đủ số lần chờ, "Bỏ qua tất cả" dọn được; quy tắc có ngày kết thúc đã qua hiển thị "Đã kết thúc".
+- [ ] Nợ: trả nợ kèm tiền lãi, xóa khoản trả → số dư tài khoản và dư nợ quay về như trước; hoàn tác thì cả hai quay lại.
+- [ ] Mục tiêu: sửa số tiền mục tiêu xuống dưới số đã có → thành "Hoàn thành"; sửa lên lại → "Đang thực hiện".
 - [ ] Ngân sách: đặt tháng này, ghi chi vượt 80% rồi 100% → có thông báo ngay; Trang chủ hiện thẻ "Ngân sách cần chú ý"; chi đúng bằng hạn mức hiện "Đã dùng hết".
 - [ ] Sang tháng mới (hoặc chuyển tháng trên màn Ngân sách) → có nút "Sao chép ngân sách từ tháng trước".
 - [ ] Lưu trữ một danh mục đang có trong ngân sách → vẫn sửa được hạn mức. Đổi múi giờ máy sang nước khác → ngày/tháng vẫn theo giờ Việt Nam.

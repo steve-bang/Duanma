@@ -24,7 +24,12 @@ export type ErrorCode =
   | 'rate_missing'
   | 'limit_reached'
   | 'duplicate_budget'
-  | 'duplicate_name';
+  | 'duplicate_name'
+  | 'repayment_exceeds_debt'
+  | 'target_date_past'
+  | 'goal_paused'
+  | 'goal_archived'
+  | 'catch_up_limit';
 
 /** Lỗi nghiệp vụ có mã ổn định để UI dịch. */
 export class DomainError extends Error {

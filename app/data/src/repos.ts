@@ -436,6 +436,14 @@ export class Repos {
     );
     if (r.changes === 0) throw new DomainError('invalid_input', 'goal');
   }
+  /** Cập nhật tên, mục tiêu, hạn và trạng thái của mục tiêu (không đụng số đã có). */
+  updateGoalFields(g: Goal, nowIso: string): void {
+    const r = this.db.run(
+      'UPDATE goals SET name=?,target_minor=?,target_date=?,status=?,version=version+1,updated_at=? WHERE id=? AND user_id=? AND deleted_at IS NULL',
+      [g.name, g.targetMinor, g.targetDate ?? null, g.status, nowIso, g.id, this.userId],
+    );
+    if (r.changes === 0) throw new DomainError('invalid_input', 'goal');
+  }
   insertAsset(a: Asset): void {
     this.db.run(
       `INSERT INTO assets (id,user_id,name,type,value_minor,currency,acquired_on,owned,version,created_at,updated_at,deleted_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,

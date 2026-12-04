@@ -1,29 +1,48 @@
 /**
- * Mục đích: tạo mục tiêu (tên, số tiền mục tiêu, số đã có, hạn tùy chọn DD/MM/YYYY).
+ * Mục đích: tạo hoặc sửa (?id=) mục tiêu (tên, số tiền mục tiêu, số đã có khi tạo, hạn tùy chọn DD/MM/YYYY).
+ * Sửa không đổi số đã có và lịch sử đóng góp; đổi số tiền mục tiêu thì trạng thái tự cập nhật (D-64).
  * Quy tắc: GOAL-BR-003..005; mốc mặc định lấy từ cấu hình; tiền tệ gốc từ cấu hình.
  * Phụ thuộc: logic/planForm, PlanService, ui.
  */
 import { hasKey, t, type MessageKey } from '@pfm/i18n';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { domainErrorKey } from '@/logic/authErrors';
+import { amountToText, formatDate } from '@/logic/format';
 import { validateGoalForm, type GoalFormState } from '@/logic/planForm';
 import { Button, Field, Screen, T } from '@/components/ui';
 import { useRuntime } from '@/runtime/AppRuntime';
 
 export default function NewGoal() {
   const router = useRouter();
-  const { cfg, plan, bump } = useRuntime();
-  const [f, setF] = useState<GoalFormState>({ name: '', targetText: '', currentText: '', dateText: '' });
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { cfg, plan, repos, bump } = useRuntime();
+  const exp = cfg.currencies.find((c) => c.code === cfg.baseCurrency)?.exponent ?? 0;
+  const [f, setF] = useState<GoalFormState>(() => {
+    const cur = id ? repos?.listGoals().find((g) => g.id === id) : undefined;
+    return {
+      name: cur?.name ?? '',
+      targetText: cur ? amountToText(cur.targetMinor, exp) : '',
+      currentText: '',
+      dateText: cur?.targetDate ? formatDate(cur.targetDate) : '',
+    };
+  });
   const [errors, setErrors] = useState<Partial<Record<'name' | 'target' | 'current' | 'date', MessageKey>>>({});
   const [fail, setFail] = useState<MessageKey>();
   const set = (p: Partial<GoalFormState>) => setF({ ...f, ...p });
   const save = () => {
-    const r = validateGoalForm(f, cfg);
+    // Khi sửa, số đã có không nhập lại: dùng 0 để qua kiểm tra, không đưa vào bản vá.
+    const r = validateGoalForm(id ? { ...f, currentText: '' } : f, cfg);
     setErrors(r.ok ? {} : r.errors);
     if (!r.ok) return;
     try {
-      plan?.createGoal(r.input);
+      if (id)
+        plan?.editGoal(id, {
+          name: r.input.name,
+          targetMinor: r.input.targetMinor,
+          targetDate: r.input.targetDate ?? null,
+        });
+      else plan?.createGoal(r.input);
       bump();
       router.back();
     } catch (e) {
@@ -33,11 +52,18 @@ export default function NewGoal() {
   return (
     <Screen>
       <T v="pageTitle" accessibilityRole="header">
-        {t('goal.new')}
+        {id ? t('goal.edit') : t('goal.new')}
       </T>
+      {id && (
+        <T v="secondary" color="inkSecondary">
+          {t('goal.edit.note')}
+        </T>
+      )}
       <Field label={t('goal.name')} value={f.name} onChangeText={(v) => set({ name: v })} error={errors.name} />
       <Field label={t('goal.target')} value={f.targetText} onChangeText={(v) => set({ targetText: v })} keyboardType="decimal-pad" error={errors.target} />
-      <Field label={`${t('goal.current')} (${t('common.optional')})`} value={f.currentText} onChangeText={(v) => set({ currentText: v })} keyboardType="decimal-pad" error={errors.current} />
+      {!id && (
+        <Field label={`${t('goal.current')} (${t('common.optional')})`} value={f.currentText} onChangeText={(v) => set({ currentText: v })} keyboardType="decimal-pad" error={errors.current} />
+      )}
       <Field
         label={`${t('goal.date')} (${t('common.optional')})`}
         value={f.dateText}

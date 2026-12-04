@@ -29,6 +29,7 @@ Nguồn: `config/src/index.ts` (`defaultConfig`). Ghi đè một phần bằng `
 | `activityPageSize` | 50 | Số giao dịch mỗi lần ở Giao dịch trước khi "Tải thêm" |
 | `ui.fontWaitMs` | 2500 | Thời gian tối đa chờ font Inter rồi dùng font hệ thống |
 | `timezone` | `Asia/Ho_Chi_Minh` | Múi giờ IANA quyết định "hôm nay" và ranh giới ngày/tháng (không theo múi giờ của máy) |
+| `recurring.autoCatchUpMax` | 31 | Số lần bị lỡ gần nhất được tự ghi khi mở lại app; lần cũ hơn chờ xác nhận |
 | `txn.amountSuffixes` | `k`=1.000, `tr`=1.000.000, `tỷ`/`ty`=1.000.000.000 | Hậu tố khi nhập số tiền ("50k", "1,5tr") |
 | `txn.transferFeeCategoryCode` | `bank_fee` | Danh mục phí chuyển tiền mặc định (nhãn `category.default.<mã>`, tự tạo nếu chưa có) |
 | `txn.addAfterSave` | `stay` | `stay`: ở lại màn nhập để ghi liên tiếp; `activity`: chuyển sang danh sách |

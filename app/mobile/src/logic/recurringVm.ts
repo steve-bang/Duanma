@@ -6,7 +6,8 @@
 import type { AppConfig } from '@pfm/config';
 import { dueDateAt, type Account, type Category, type Frequency, type Occurrence, type RecurringRule } from '@pfm/domain';
 import type { MessageKey } from '@pfm/i18n';
-import { parseAmountInput, parseDateInput } from './format';
+import { parseAmountText, parseDateInput } from './format';
+import { amountError } from './txnForm';
 
 export interface RuleRow {
   rule: RecurringRule;
@@ -69,9 +70,10 @@ export function validateRuleForm(f: RuleFormState, accounts: Account[], categori
   const acc = accounts.find((a) => a.id === f.accountId);
   if (!f.name.trim()) errors.name = 'error.name_required';
   if (!acc) errors.account = 'error.account_missing';
-  const amount = parseAmountInput(f.amountText, cfg.currencies.find((c) => c.code === acc?.currency)?.exponent ?? 0);
-  if (amount === null || amount === 0) errors.amount = 'error.amount_zero';
-  else if (amount > cfg.maxAmountMinor) errors.amount = 'error.amount_too_large';
+  const parsed = parseAmountText(f.amountText, cfg.currencies.find((c) => c.code === acc?.currency)?.exponent ?? 0, cfg.txn.amountSuffixes);
+  const amount = parsed.ok ? parsed.minor : null;
+  const amountErr = amountError(parsed, cfg.maxAmountMinor);
+  if (amountErr) errors.amount = amountErr;
   const cat = categories.find((c) => c.id === f.categoryId);
   if (!cat || cat.type !== f.kind) errors.category = 'error.category_missing';
   const interval = /^\d{1,4}$/.test(f.intervalText.trim()) ? Number(f.intervalText.trim()) : 0;

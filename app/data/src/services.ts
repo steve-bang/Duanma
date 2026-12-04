@@ -12,6 +12,7 @@ import {
   assertCanCreateRule,
   confirmOccurrence,
   DomainError,
+  dueDates,
   editRule,
   endRule,
   pauseRule,
@@ -269,6 +270,9 @@ export class LedgerService {
     return this.repos.atomic(() => {
       const cur = this.repos.getTxn(id);
       if (!cur || cur.deletedAt) throw new DomainError('invalid_input', 'txn');
+      // Khoản trả nợ gắn với dư nợ của khoản nợ: chỉ xóa/khôi phục (có đồng bộ), không sửa số tiền hay tài khoản.
+      if (cur.type === 'debt_repayment' && ('amountMinor' in patch || 'accountId' in patch))
+        throw new DomainError('invalid_input', 'debt_repayment_not_editable');
       const next = applyEdit(cur, patch as never, expectedVersion, this.nowIso()) as Txn;
       next.updatedBy = this.repos.userId;
       // Bỏ qua kiểm tra ngày tương lai khi chỉ sửa chữ mô tả để không chặn giao dịch lịch sử.
@@ -287,7 +291,7 @@ export class LedgerService {
     });
   }
 
-  /** Các khoản phí chuyển tiền (chưa xóa) đi kèm một giao dịch chuyển. */
+  /** Các khoản chi phụ (phí chuyển tiền, tiền lãi trả nợ) chưa xóa đi kèm một giao dịch chính. */
   feesOf(transferId: ID): Txn[] {
     return this.repos.listTxns().filter((x) => x.feeOfId === transferId);
   }
@@ -339,7 +343,7 @@ export class LedgerService {
       if (!cur || cur.deletedAt) throw new DomainError('invalid_input', 'txn');
       this.repos.updateTxn(softDelete(cur, this.nowIso()), expectedVersion);
       // Xóa giao dịch chuyển thì xóa luôn phí đi kèm (không để lại khoản chi mồ côi).
-      if (cur.type === 'transfer')
+      if (cur.type === 'transfer' || cur.type === 'debt_repayment')
         for (const fee of this.feesOf(id))
           this.repos.updateTxn(softDelete(fee, this.nowIso()), fee.version);
       if (cur.type === 'debt_repayment') this.syncDebtAfterRepaymentChange(cur, 'deleted');
@@ -360,7 +364,7 @@ export class LedgerService {
       change === 'deleted'
         ? l.outstandingMinor + t.amountMinor
         : l.outstandingMinor - t.amountMinor;
-    if (out < 0) throw new DomainError('invalid_input', 'exceeds debt');
+    if (out < 0) throw new DomainError('repayment_exceeds_debt');
     if (out > this.cfg.maxAmountMinor) throw new DomainError('amount_too_large');
     const now = this.nowIso();
     this.repos.updateLiability(
@@ -399,7 +403,7 @@ export class LedgerService {
       } as Txn;
       validateNewTxn(restored, this.ctx(id));
       this.repos.updateTxn(restored, cur.version);
-      if (restored.type === 'transfer') {
+      if (restored.type === 'transfer' || restored.type === 'debt_repayment') {
         const deletedFees = this.repos
           .listTxns({}, true)
           .filter((x) => x.feeOfId === id && x.deletedAt);
@@ -457,13 +461,14 @@ export class LedgerService {
       if (!acc) throw new DomainError('account_missing');
       if (acc.currency !== l.currency) throw new DomainError('currency_mismatch');
       const next = applyPrincipalPayment(l, principalMinor, this.nowIso());
-      this.createTxn({
+      const repayment = this.createTxn({
         type: 'debt_repayment',
         accountId,
         liabilityId,
         amountMinor: principalMinor,
         date: this.today(),
       });
+      // Tiền lãi gắn với khoản trả: xóa/khôi phục khoản trả thì lãi đi cùng, không để lại khoản chi mồ côi.
       if (interest && interest.amountMinor > 0)
         this.createTxn({
           type: 'expense',
@@ -472,6 +477,7 @@ export class LedgerService {
           amountMinor: interest.amountMinor,
           date: this.today(),
           description: l.name,
+          feeOfId: repayment.id,
         });
       this.repos.updateLiability(next, l.version);
       this.repos.insertLiabilityChange(
@@ -508,6 +514,13 @@ export class RecurringService {
     const all: Occurrence[] = [];
     const recorded: Txn[] = [];
     for (const rule of this.repos.listRules()) {
+      // Không có gì đến hạn thì khỏi tính số dư toàn bộ giao dịch (run() chạy mỗi lần nạp dữ liệu).
+      const finished = rule.endDate !== undefined && rule.endDate <= today;
+      if (
+        rule.status !== 'active' ||
+        (!finished && dueDates(rule, rule.processedThrough, today).length === 0)
+      )
+        continue;
       this.repos.atomic(() => {
         const accounts = this.repos.listAccounts();
         const txns = this.repos.listTxns();
@@ -561,6 +574,17 @@ export class RecurringService {
       this.repos.insertTxn({ ...r.txn, userId: this.repos.userId });
       this.repos.saveOccurrence(r.occurrence);
       return r.txn;
+    });
+  }
+
+  /** Bỏ qua tất cả các lần đang chờ của một quy tắc (dọn khi bị lỡ nhiều lần). @returns số lần đã bỏ qua */
+  skipAllPending(ruleId: ID): number {
+    return this.repos.atomic(() => {
+      const pending = this.repos
+        .listOccurrences()
+        .filter((o) => o.ruleId === ruleId && o.status === 'pending');
+      for (const o of pending) this.repos.saveOccurrence(skipOccurrence(o));
+      return pending.length;
     });
   }
 

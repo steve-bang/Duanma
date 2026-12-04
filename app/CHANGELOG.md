@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed / Changed (Định kỳ, Nợ, Mục tiêu, D-64)
+- Định kỳ: quy tắc có ngày kết thúc tự chuyển "Đã kết thúc" (không còn chiếm giới hạn gói); bị lỡ quá lâu chỉ tự ghi 31 lần gần nhất, các lần cũ chờ xác nhận; nút "Bỏ qua tất cả"; xử lý định kỳ nhẹ hơn mỗi lần nạp dữ liệu; nhập "5tr/200k" ở biểu mẫu và ô xác nhận.
+- Nợ: tiền lãi trả nợ gắn với khoản trả — xóa/khôi phục khoản trả thì lãi đi cùng; không sửa số tiền/tài khoản của khoản trả; khôi phục vượt dư nợ có thông báo rõ.
+- Mục tiêu: sửa được tên, số tiền, hạn (trạng thái tự cập nhật); thông báo lỗi đúng nghĩa cho hạn ở quá khứ, mục tiêu tạm dừng/đã lưu trữ.
+
 ### Fixed / Changed (Ngân sách, D-63)
 - Múi giờ cấu hình `timezone` (mặc định Asia/Ho_Chi_Minh): "hôm nay" và ranh giới tháng của ngân sách/báo cáo không còn phụ thuộc múi giờ của máy.
 - Sửa được ngân sách có danh mục đã lưu trữ (danh mục hiện kèm nhãn "đã lưu trữ" để bỏ chọn); mức mới "Đã dùng hết hạn mức" (đúng bằng hạn mức), "vượt" chỉ khi chi quá.

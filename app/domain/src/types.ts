@@ -50,7 +50,7 @@ interface TxnBase extends Audit {
   /** Người tạo / sửa (chế độ Gia đình, FAM-BR-006). */
   createdBy?: ID;
   updatedBy?: ID;
-  /** Phí chuyển tiền: id giao dịch chuyển mà khoản chi này đi kèm; xóa/khôi phục/đổi ngày theo giao dịch chuyển. */
+  /** Khoản chi phụ đi kèm một giao dịch chính (phí chuyển tiền → giao dịch chuyển; tiền lãi → khoản trả nợ): xóa/khôi phục theo giao dịch chính, đổi ngày theo giao dịch chuyển. */
   feeOfId?: ID;
 }
 

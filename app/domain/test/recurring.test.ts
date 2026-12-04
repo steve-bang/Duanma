@@ -182,3 +182,33 @@ describe('xác nhận, bỏ qua, sửa', () => {
     ).not.toThrow();
   });
 });
+
+describe('bị lỡ lâu và kết thúc (D-64)', () => {
+  it('tự ghi chỉ cho các lần gần nhất; lần cũ hơn chờ xác nhận với mã catch_up_limit', () => {
+    const small = { ...cfg, recurring: { autoCatchUpMax: 2 } };
+    const r = rule({ mode: 'auto', frequency: 'day', startDate: '2026-12-01', amountMinor: 1_000 });
+    const out = processDue(r, '2026-12-05', { ...ctxFor(1_000_000), cfg: small }, nid, NOW);
+    expect(out.occurrences.map((o) => [o.dueDate, o.status, o.failure])).toEqual([
+      ['2026-12-01', 'pending', 'catch_up_limit'],
+      ['2026-12-02', 'pending', 'catch_up_limit'],
+      ['2026-12-03', 'pending', 'catch_up_limit'],
+      ['2026-12-04', 'auto_recorded', undefined],
+      ['2026-12-05', 'auto_recorded', undefined],
+    ]);
+    expect(out.txns).toHaveLength(2);
+  });
+  it('chế độ hỏi không bị giới hạn: mọi lần đều chờ xác nhận', () => {
+    const small = { ...cfg, recurring: { autoCatchUpMax: 1 } };
+    const r = rule({ frequency: 'day', startDate: '2026-12-01' });
+    const out = processDue(r, '2026-12-03', { ...ctxFor(0), cfg: small }, nid, NOW);
+    expect(out.occurrences.map((o) => o.status)).toEqual(['pending', 'pending', 'pending']);
+    expect(out.occurrences.every((o) => o.failure === undefined)).toBe(true);
+  });
+  it('qua ngày kết thúc và đã xử lý hết thì tự chuyển Ended; chưa tới thì vẫn Active', () => {
+    const r = rule({ frequency: 'day', startDate: '2026-12-01', endDate: '2026-12-03' });
+    expect(processDue(r, '2026-12-02', ctxFor(0), nid, NOW).rule.status).toBe('active');
+    const done = processDue(r, '2026-12-03', ctxFor(0), nid, NOW);
+    expect(done.rule.status).toBe('ended');
+    expect(done.occurrences).toHaveLength(3);
+  });
+});

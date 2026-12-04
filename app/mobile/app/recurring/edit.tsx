@@ -7,7 +7,7 @@ import { hasKey, t, type MessageKey } from '@pfm/i18n';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { domainErrorKey } from '@/logic/authErrors';
-import { formatDate, localToday, parseDateInput } from '@/logic/format';
+import { amountToText, formatDate, localToday, parseDateInput } from '@/logic/format';
 import { codeLabel } from '@/logic/labels';
 import { validateRuleForm, type RuleFormState } from '@/logic/recurringVm';
 import { Button, Choice, Field, Screen, StateView, T } from '@/components/ui';
@@ -33,7 +33,7 @@ export default function RecurringEdit() {
           const exp = cfg.currencies.find((c) => c.code === d.accounts.find((a) => a.id === cur?.accountId)?.currency)?.exponent ?? 0;
           const f: RuleFormState = form ?? {
             name: cur?.name ?? '', kind: cur?.kind ?? 'expense',
-            amountText: cur ? String(cur.amountMinor / 10 ** exp).replace('.', ',') : '',
+            amountText: cur ? amountToText(cur.amountMinor, exp) : '',
             accountId: cur?.accountId, categoryId: cur?.categoryId, frequency: cur?.frequency ?? 'month',
             intervalText: String(cur?.interval ?? 1), startText: formatDate(cur?.startDate ?? today),
             endText: cur?.endDate ? formatDate(cur.endDate) : '', mode: cur?.mode ?? 'ask',

@@ -88,6 +88,8 @@ export function dueDates(r: RecurringRule, after: ISODate | null, upTo: ISODate)
 /**
  * Xử lý các lần đến hạn tới `today`: chế độ 'auto' thử ghi ngay, lỗi thì giữ chờ xử lý và nêu lý do;
  * chế độ 'ask' sinh lần chờ xác nhận. Quy tắc tạm dừng/kết thúc không sinh lần mới.
+ * Bị lỡ quá lâu: chỉ `cfg.recurring.autoCatchUpMax` lần gần nhất được tự ghi, các lần cũ hơn chờ xác nhận
+ * (mã `catch_up_limit`) để không ghi hàng loạt âm thầm. Qua ngày kết thúc và đã xử lý hết thì quy tắc tự chuyển Ended.
  * @returns các lần mới, giao dịch tự ghi, và quy tắc đã cập nhật mốc xử lý
  */
 export function processDue(
@@ -101,7 +103,9 @@ export function processDue(
   const occurrences: Occurrence[] = [];
   const txns: Txn[] = [];
   const balances = new Map(ctx.balances ?? []);
-  for (const d of dueDates(r, r.processedThrough, today)) {
+  const dues = dueDates(r, r.processedThrough, today);
+  const autoFrom = dues.length - Math.max(0, ctx.cfg.recurring.autoCatchUpMax);
+  for (const [i, d] of dues.entries()) {
     const snapshot = {
       kind: r.kind,
       amountMinor: r.amountMinor,
@@ -110,7 +114,9 @@ export function processDue(
       name: r.name,
     };
     const occ: Occurrence = { ruleId: r.id, dueDate: d, status: 'pending', snapshot };
-    if (r.mode === 'auto') {
+    if (r.mode === 'auto' && i < autoFrom) {
+      occ.failure = 'catch_up_limit';
+    } else if (r.mode === 'auto') {
       const t = buildTxn(r, occ, newTxnId(), nowIso);
       try {
         validateNewTxn(t, { ...ctx, balances, today });
@@ -125,7 +131,12 @@ export function processDue(
     }
     occurrences.push(occ);
   }
-  return { occurrences, txns, rule: { ...r, processedThrough: today } };
+  const finished = r.endDate !== undefined && r.endDate <= today;
+  return {
+    occurrences,
+    txns,
+    rule: { ...r, processedThrough: today, status: finished ? 'ended' : r.status },
+  };
 }
 
 /** Dựng giao dịch từ một lần đến hạn, gắn nhãn "từ định kỳ" qua recurringRuleId (REC-BR-004). */

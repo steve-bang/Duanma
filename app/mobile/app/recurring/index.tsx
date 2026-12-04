@@ -3,12 +3,13 @@
  * Quy tắc: REC-BR-003/005/008/010 (hỏi trước khi ghi, snapshot, lỗi giữ chờ xử lý kèm lý do), REC-BR-009 (giới hạn gói), D-06.
  * Phụ thuộc: logic/recurringVm, RecurringService, useData, ui.
  */
-import { hasKey, t, type MessageKey } from '@pfm/i18n';
+import { hasKey, t, tf, type MessageKey } from '@pfm/i18n';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { domainErrorKey } from '@/logic/authErrors';
-import { formatDate, formatMoney, localToday, parseAmountInput } from '@/logic/format';
+import { formatDate, formatMoney, localToday, parseAmountText } from '@/logic/format';
+import { amountError } from '@/logic/txnForm';
 import { codeLabel } from '@/logic/labels';
 import { buildPending, buildRuleRows } from '@/logic/recurringVm';
 import { Button, Card, Field, Screen, StateView, T } from '@/components/ui';
@@ -40,9 +41,10 @@ export default function Recurring() {
             let override: number | undefined;
             if ((amount[key] ?? '').trim()) {
               const exp = cfg.currencies.find((c) => c.code === d.accounts.find((a) => a.id === accId)?.currency)?.exponent ?? 0;
-              const v = parseAmountInput(amount[key] ?? '', exp);
-              if (v === null || v === 0) return setErr({ ...err, [key]: 'error.amount_zero' });
-              override = v;
+              const p = parseAmountText(amount[key] ?? '', exp, cfg.txn.amountSuffixes);
+              const bad = amountError(p, cfg.maxAmountMinor);
+              if (bad || !p.ok) return setErr({ ...err, [key]: bad ?? 'error.amount_format' });
+              override = p.minor;
             }
             try {
               recurring?.confirm(ruleId, due, override);
@@ -66,6 +68,29 @@ export default function Recurring() {
           return (
             <>
               {pending.length > 0 && <T v="sectionTitle">{t('recurring.pending')}</T>}
+              {[...new Set(pending.map((p) => p.occurrence.ruleId))].map((ruleId) => {
+                const rows = pending.filter((p) => p.occurrence.ruleId === ruleId);
+                if (rows.length < 2) return null;
+                return (
+                  <Button
+                    key={`skipall-${ruleId}`}
+                    kind="secondary"
+                    label={tf('recurring.skip_all', { n: rows.length, name: rows[0]?.ruleName ?? '' })}
+                    onPress={() =>
+                      Alert.alert(tf('recurring.skip_all', { n: rows.length, name: rows[0]?.ruleName ?? '' }), undefined, [
+                        { text: t('common.cancel'), style: 'cancel' },
+                        {
+                          text: t('recurring.skip'),
+                          style: 'destructive',
+                          onPress: () => {
+                            if (guard.run(() => recurring?.skipAllPending(ruleId))) bump();
+                          },
+                        },
+                      ])
+                    }
+                  />
+                );
+              })}
               {pending.map(({ occurrence: o, ruleName, failure }) => {
                 const key = `${o.ruleId}|${o.dueDate}`;
                 return (

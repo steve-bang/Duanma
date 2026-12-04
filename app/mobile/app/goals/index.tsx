@@ -136,6 +136,13 @@ export default function Goals() {
                           )}
                         </View>
                       ))}
+                    {g.status !== 'archived' && (
+                      <Button
+                        kind="secondary"
+                        label={t('goal.edit')}
+                        onPress={() => router.push({ pathname: '/goals/new', params: { id: g.id } })}
+                      />
+                    )}
                     <View style={{ flexDirection: 'row', gap: th.s.ssm }}>
                       {g.status === 'active' && (
                         <View style={{ flex: 1 }}>

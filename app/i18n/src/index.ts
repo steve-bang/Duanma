@@ -675,6 +675,26 @@ const vi = {
   'category.default.salary': { text: 'Lương', pending: false },
   'category.default.bonus': { text: 'Thưởng', pending: false },
   'category.default.other_income': { text: 'Khác', pending: false },
+  'recurring.skip_all': { text: 'Bỏ qua tất cả {n} lần của {name}', pending: true },
+  'error.catch_up_limit': {
+    text: 'Bị lỡ quá nhiều lần nên không tự ghi, hãy xác nhận hoặc bỏ qua từng lần',
+    pending: true,
+  },
+  'error.repayment_exceeds_debt': {
+    text: 'Khôi phục khoản trả này sẽ vượt dư nợ hiện tại',
+    pending: true,
+  },
+  'error.target_date_past': { text: 'Hạn mục tiêu không được ở quá khứ', pending: true },
+  'error.goal_paused': {
+    text: 'Mục tiêu đang tạm dừng, hãy tiếp tục trước khi đóng góp',
+    pending: true,
+  },
+  'error.goal_archived': { text: 'Mục tiêu đã lưu trữ, hãy khôi phục trước', pending: true },
+  'goal.edit': { text: 'Sửa mục tiêu', pending: true },
+  'goal.edit.note': {
+    text: 'Đổi số tiền mục tiêu sẽ cập nhật trạng thái: đạt/vượt thì hoàn thành, chưa đạt thì tiếp tục.',
+    pending: true,
+  },
   'budget.level.reached': { text: 'Đã dùng hết hạn mức', pending: true },
   'budget.fx_note': {
     text: 'Có khoản chi ngoại tệ thiếu hoặc dùng tỷ giá cũ nên số liệu chỉ là ước tính.',
@@ -701,7 +721,7 @@ const vi = {
   'txn.duplicate': { text: 'Nhân bản giao dịch', pending: true },
   'txn.edit.account': { text: 'Tài khoản', pending: true },
   'txn.edit.transfer_accounts': { text: 'Từ {from} → {to}', pending: true },
-  'activity.delete_fee_note': { text: 'Phí chuyển tiền đi kèm cũng sẽ bị xóa.', pending: true },
+  'activity.delete_fee_note': { text: 'Khoản phí hoặc lãi đi kèm cũng sẽ bị xóa.', pending: true },
   'txn.edit.negative_title': { text: 'Số dư sẽ xuống dưới 0', pending: true },
   'txn.edit.negative_body': {
     text: 'Sửa như vậy sẽ làm số dư một tài khoản không cho âm xuống dưới 0. Bạn vẫn muốn lưu?',

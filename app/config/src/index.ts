@@ -88,6 +88,8 @@ export interface AppConfig {
   login: { maxFailedAttempts: number; lockMinutes: number };
   /** Giao diện: thời gian tối đa (ms) giữ màn chờ để đợi font Inter; quá thời gian thì dùng font hệ thống. */
   ui: { fontWaitMs: number };
+  /** Giao dịch định kỳ: số lần bị lỡ tối đa (gần nhất) được tự ghi trong một lần xử lý; các lần cũ hơn chờ người dùng xác nhận. */
+  recurring: { autoCatchUpMax: number };
   /** Nhập giao dịch (TXN-UI): hậu tố số tiền, danh mục phí chuyển tiền, hành vi sau khi lưu, số bước hoàn tác xóa. */
   txn: {
     /** Hậu tố nhân số khi nhập (ví dụ "50k" = 50.000); khóa viết thường, không dấu cách. */
@@ -154,6 +156,7 @@ export const defaultConfig: AppConfig = {
   login: { maxFailedAttempts: 5, lockMinutes: 15 },
   passwordHistoryCount: 3,
   ui: { fontWaitMs: 2500 },
+  recurring: { autoCatchUpMax: 31 },
   txn: {
     amountSuffixes: { k: 1_000, tr: 1_000_000, tỷ: 1_000_000_000, ty: 1_000_000_000 },
     transferFeeCategoryCode: 'bank_fee',
@@ -218,6 +221,7 @@ export function resolveConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     rolePermissions: { ...defaultConfig.rolePermissions, ...overrides.rolePermissions },
     featureFlags: { ...defaultConfig.featureFlags, ...overrides.featureFlags },
     txn: { ...defaultConfig.txn, ...overrides.txn },
+    recurring: { ...defaultConfig.recurring, ...overrides.recurring },
     passwordReset: {
       ...defaultConfig.passwordReset,
       ...overrides.passwordReset,
