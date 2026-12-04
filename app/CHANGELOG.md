@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed / Changed (Quản lý tài khoản, D-67)
+- Lưu trữ tài khoản có hộp xác nhận nêu số dư còn lại, định kỳ đang dùng, chia sẻ gia đình; lưu trữ tự dừng chia sẻ gia đình.
+- Sửa số dư ban đầu khi chưa có giao dịch; tài khoản cho phép âm (thẻ tín dụng) nhập/điều chỉnh số dư âm; chặn tên tài khoản trùng; màn Thêm giao dịch hướng dẫn khi chưa có tài khoản.
+
 ### Fixed / Changed (Báo cáo, Quyền riêng tư, D-66)
 - Báo cáo: khối "Cầu nối số dư" (đầu kỳ + ròng + khác = cuối kỳ); dòng "Hoàn tiền vượt chi" để bảng danh mục luôn cộng ra Tổng chi; xóa khoản chi xóa luôn khoản hoàn liên kết (khôi phục đi cùng).
 - Ẩn số dư áp dụng ở mọi màn có số dư (Tài khoản, Tài sản & nợ, Dự báo, Báo cáo, tài khoản gia đình); xóa tài khoản dọn dấu vết xác thực, nhắc xuất dữ liệu trước.

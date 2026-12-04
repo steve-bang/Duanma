@@ -73,6 +73,12 @@ Chạy trên **ít nhất một iPhone và một Android thật** (thêm máy c�
 - [ ] Bật "Ẩn số dư": Tài khoản, Chi tiết tài khoản, Tài sản & nợ, Dự báo, số dư trong Báo cáo đều hiện chấm.
 - [ ] Xóa tài khoản: lời nhắc nói rõ dữ liệu vẫn nằm trên thiết bị; đăng nhập lại bằng email cũ không vào được tài khoản đã xóa.
 
+## Quản lý tài khoản (D-67)
+- [ ] Lưu trữ tài khoản còn số dư/đang dùng cho định kỳ/đang chia sẻ: hộp xác nhận nêu đủ; Tổng số dư giảm, tài sản ròng không đổi.
+- [ ] Tài khoản mới chưa có giao dịch: sửa được số dư ban đầu; sau khi có giao dịch hiện lời nhắc dùng "Điều chỉnh số dư".
+- [ ] Thẻ tín dụng: bật "Cho phép số dư âm", tạo với -5.000.000 → số dư đúng, có khoản điều chỉnh trong Hoạt động; điều chỉnh về -2.000.000 được.
+- [ ] Tạo hai tài khoản cùng tên: báo "Tên này đã được dùng". Lưu trữ hết tài khoản rồi mở Thêm giao dịch: có nút Thêm tài khoản.
+
 ## Hiệu năng và độ bền
 - [ ] Dữ liệu lớn (ví dụ 10.000 giao dịch): mở Hoạt động, Báo cáo, "Tải thêm" còn mượt.
 - [ ] Tắt mạng/chế độ máy bay: ứng dụng vẫn dùng bình thường (trừ gửi mã).

@@ -3,7 +3,9 @@ import { t } from '@pfm/i18n';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Switch, View } from 'react-native';
-import { parseAmountInput } from '@/logic/format';
+import { hasKey } from '@pfm/i18n';
+import { domainErrorKey } from '@/logic/authErrors';
+import { parseAmountInput, parseSignedAmountInput } from '@/logic/format';
 import { Button, Choice, Field, Screen, T } from '@/components/ui';
 import { useRuntime } from '@/runtime/AppRuntime';
 
@@ -18,16 +20,21 @@ export default function NewAccount() {
   const [currency, setCurrency] = useState(cfg.baseCurrency);
   const exp = cfg.currencies.find((c) => c.code === currency)?.exponent ?? 0;
   const save = () => {
-    const amount = parseAmountInput(opening, exp);
+    const amount = neg ? parseSignedAmountInput(opening, exp) : parseAmountInput(opening, exp);
     if (amount === null) return setErr('error.amount_negative');
     if (!name.trim()) return setErr('account.error.name');
-    ledger?.createAccount({
-      name,
-      kind,
-      currency,
-      openingMinor: amount,
-      allowNegative: neg,
-    });
+    try {
+      ledger?.createAccount({
+        name,
+        kind,
+        currency,
+        openingMinor: amount,
+        allowNegative: neg,
+        openingReason: t('account.opening_reason'),
+      });
+    } catch (e) {
+      return setErr(domainErrorKey(e, hasKey));
+    }
     bump();
     router.back();
   };
@@ -58,6 +65,7 @@ export default function NewAccount() {
         value={opening}
         onChangeText={setOpening}
         keyboardType="decimal-pad"
+        help={neg ? t('account.opening.negative_hint') : undefined}
         error={err}
       />
       <View

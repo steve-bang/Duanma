@@ -146,3 +146,12 @@ Ghi lại mọi chỗ lệch tài liệu BA/thiết kế hoặc phải chọn kh
 - **Xóa tài khoản**: thêm dọn dấu vết xác thực (lịch sử băm mật khẩu, mã đặt lại, bộ đếm đăng nhập sai); dữ liệu tài chính vẫn chỉ xóa mềm theo quy tắc chung nên **vẫn nằm trên thiết bị** — lời nhắc trong màn xóa nay nói rõ và khuyên xuất dữ liệu trước. Việc xóa hẳn (quyền xóa dữ liệu theo quy định bảo vệ dữ liệu cá nhân) là quyết định cần Sang/pháp lý: nếu cần sẽ làm dạng cấu hình thời hạn lưu giữ, mặc định tắt.
 - **Ghi nhận, không đổi**: xuất dữ liệu qua hộp chia sẻ gửi cả JSON dạng văn bản (dữ liệu rất lớn có thể vượt giới hạn của hệ điều hành; báo lỗi chung); chưa chặn chụp màn hình trên Android (chỉ có lớp che khi app xuống nền).
 - Chuỗi i18n mới/đổi `pending: true`.
+
+## D-67 — Rà soát Quản lý tài khoản
+- **Lưu trữ tài khoản còn số dư**: số dư rời khỏi "Tổng số dư" ở Trang chủ nhưng vẫn nằm trong tài sản ròng (đúng thiết kế) — trước đây người dùng không được báo. Nay có hộp xác nhận nêu rõ số dư còn lại, số giao dịch định kỳ đang dùng tài khoản (sẽ không ghi được, chỉ báo lỗi khi đến hạn) và việc dừng chia sẻ (`LedgerService.archiveImpact`). Không chặn lưu trữ.
+- **Tài khoản chia sẻ gia đình bị lưu trữ**: trước đây người khác vẫn thấy số dư. Nay lưu trữ tự dừng chia sẻ (đánh dấu `unshared_at`), bỏ lưu trữ không tự chia sẻ lại, và không chia sẻ được tài khoản đã lưu trữ (`account_archived`).
+- **Số dư ban đầu**: sửa được khi tài khoản chưa có giao dịch nào (kể cả chuyển đến/đi); sau đó khóa và dùng "Điều chỉnh số dư" (có lý do, hiện ở báo cáo mục "Khác" — D-66). `updateAccount` ghi thêm `opening_minor`.
+- **Thẻ tín dụng/số dư âm**: ràng buộc DB `opening_minor >= 0` giữ nguyên (không đổi lược đồ). Tài khoản cho phép âm nhập được số dư âm: tạo với 0 rồi ghi một khoản điều chỉnh có lý do "Số dư ban đầu (âm)" trong cùng giao dịch DB. Điều chỉnh số dư cũng nhận số âm khi tài khoản cho phép âm (trước đây không có cách đặt thẻ về mức nợ). Không thêm loại tài khoản "thẻ tín dụng" riêng, không có hạn mức/ngày sao kê — là tính năng mới, cần quyết định sản phẩm. Đã ghi vào [roadmap.md](docs/roadmap.md) (P1), chưa làm.
+- **Tên tài khoản không trùng** (không phân biệt hoa thường) với tài khoản chưa lưu trữ, khi tạo, đổi tên và bỏ lưu trữ.
+- **Không có tài khoản hoạt động**: màn Thêm giao dịch nay hướng dẫn thêm tài khoản thay vì hiện biểu mẫu không dùng được.
+- Chuỗi i18n mới `pending: true`.

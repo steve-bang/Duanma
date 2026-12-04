@@ -79,30 +79,57 @@ export class LedgerService {
     };
   }
 
-  /** Tạo tài khoản; số dư ban đầu >= 0 (ràng buộc cả ở DB). */
+  /** Tên tài khoản không trùng (không phân biệt hoa thường) với tài khoản khác chưa lưu trữ. */
+  private assertUniqueAccountName(name: string, exceptId?: ID): void {
+    const n = name.trim().toLowerCase();
+    if (
+      this.repos
+        .listAccounts()
+        .some((a) => a.id !== exceptId && !a.archived && a.name.trim().toLowerCase() === n)
+    )
+      throw new DomainError('duplicate_name');
+  }
+
+  /**
+   * Tạo tài khoản. Số dư ban đầu >= 0 (ràng buộc ở DB); tài khoản cho phép âm (ví dụ thẻ tín dụng đang nợ) có thể nhập số âm:
+   * khi đó tạo với số dư 0 rồi ghi một khoản điều chỉnh có lý do `openingReason` (mặc định "opening") để số dư đúng và truy vết được.
+   */
   createAccount(
     input: Pick<Account, 'name' | 'kind' | 'currency' | 'openingMinor'> & {
       allowNegative?: boolean;
+      openingReason?: string;
     },
   ): Account {
     if (!input.name.trim()) throw new DomainError('invalid_input', 'name');
-    if (!Number.isInteger(input.openingMinor) || input.openingMinor < 0)
-      throw new DomainError('amount_negative');
+    if (!Number.isInteger(input.openingMinor)) throw new DomainError('amount_negative');
+    if (input.openingMinor < 0 && !input.allowNegative) throw new DomainError('amount_negative');
+    this.assertUniqueAccountName(input.name);
     const now = this.nowIso();
+    const debt = input.openingMinor < 0 ? input.openingMinor : 0;
     const a: Account = {
       id: this.newId(),
       userId: this.repos.userId,
       name: input.name.trim(),
       kind: input.kind,
       currency: input.currency,
-      openingMinor: input.openingMinor,
+      openingMinor: Math.max(0, input.openingMinor),
       allowNegative: input.allowNegative ?? false,
       archived: false,
       version: 1,
       createdAt: now,
       updatedAt: now,
     };
-    this.repos.insertAccount(a);
+    this.repos.atomic(() => {
+      this.repos.insertAccount(a);
+      if (debt !== 0)
+        this.createTxn({
+          type: 'adjustment',
+          accountId: a.id,
+          deltaMinor: debt,
+          reason: input.openingReason ?? 'opening',
+          date: this.today(),
+        });
+    });
     return a;
   }
 
@@ -123,11 +150,40 @@ export class LedgerService {
     );
   }
 
-  /** Lưu trữ / bỏ lưu trữ tài khoản; lịch sử giữ nguyên (ACC-BR-008..010, 013). */
+  /**
+   * Hệ quả của việc lưu trữ một tài khoản, để giao diện cảnh báo trước: số dư còn lại (rời khỏi "Tổng số dư" nhưng vẫn nằm trong
+   * tài sản ròng), số quy tắc định kỳ đang chạy dùng tài khoản này (sẽ không ghi được nữa), và có đang chia sẻ cho gia đình không.
+   */
+  archiveImpact(id: ID): { balanceMinor: number; activeRules: number; shared: boolean } {
+    return {
+      balanceMinor: this.balances().get(id) ?? 0,
+      activeRules: this.repos.listRules().filter((r) => r.accountId === id && r.status === 'active')
+        .length,
+      shared: this.repos.isAccountShared(id),
+    };
+  }
+
+  /**
+   * Lưu trữ / bỏ lưu trữ tài khoản; lịch sử giữ nguyên (ACC-BR-008..010, 013). Lưu trữ thì dừng chia sẻ gia đình
+   * (người khác không còn thấy số dư của tài khoản đã ẩn); bỏ lưu trữ không tự chia sẻ lại. Bỏ lưu trữ không được trùng tên.
+   */
   setAccountArchived(id: ID, archived: boolean): void {
     const a = this.repos.listAccounts().find((x) => x.id === id);
     if (!a) throw new DomainError('account_missing');
-    this.repos.updateAccount({ ...a, archived, updatedAt: this.nowIso() }, a.version);
+    if (!archived) this.assertUniqueAccountName(a.name, a.id);
+    this.repos.atomic(() => {
+      this.repos.updateAccount({ ...a, archived, updatedAt: this.nowIso() }, a.version);
+      if (archived) this.repos.stopSharingAccount(id, this.nowIso());
+    });
+  }
+
+  /** Tài khoản đã có giao dịch (kể cả chuyển đến/đi) hay chưa — quyết định có sửa được số dư ban đầu không. */
+  accountHasTxns(id: ID): boolean {
+    return this.repos
+      .listTxns()
+      .some((t) =>
+        t.type === 'transfer' ? t.fromAccountId === id || t.toAccountId === id : t.accountId === id,
+      );
   }
 
   /** Tên danh mục không trùng (không phân biệt hoa thường) trong cùng loại, chỉ xét danh mục chưa lưu trữ. */
@@ -160,15 +216,26 @@ export class LedgerService {
   }
 
   /** Sửa tên tài khoản hoặc cho phép số dư âm; không tắt "cho phép âm" khi số dư đang âm (ACC-BR). */
-  editAccount(id: ID, patch: { name?: string; allowNegative?: boolean }): Account {
+  editAccount(
+    id: ID,
+    patch: { name?: string; allowNegative?: boolean; openingMinor?: number },
+  ): Account {
     const a = this.repos.listAccounts().find((x) => x.id === id);
     if (!a) throw new DomainError('account_missing');
     const name = (patch.name ?? a.name).trim();
     if (!name) throw new DomainError('invalid_input', 'name');
+    if (!a.archived) this.assertUniqueAccountName(name, id);
+    // Số dư ban đầu chỉ sửa được khi chưa có giao dịch nào; sau đó dùng điều chỉnh số dư (có lý do, truy vết được).
+    const openingMinor = patch.openingMinor ?? a.openingMinor;
+    if (openingMinor !== a.openingMinor) {
+      if (!Number.isInteger(openingMinor) || openingMinor < 0)
+        throw new DomainError('amount_negative');
+      if (this.accountHasTxns(id)) throw new DomainError('invalid_input', 'opening_locked');
+    }
     const allowNegative = patch.allowNegative ?? a.allowNegative;
-    if (!allowNegative && (this.balances().get(id) ?? 0) < 0)
-      throw new DomainError('insufficient_balance');
-    const next = { ...a, name, allowNegative, updatedAt: this.nowIso() };
+    const balance = (this.balances().get(id) ?? 0) - a.openingMinor + openingMinor;
+    if (!allowNegative && balance < 0) throw new DomainError('insufficient_balance');
+    const next = { ...a, name, openingMinor, allowNegative, updatedAt: this.nowIso() };
     this.repos.updateAccount(next, a.version);
     return next;
   }

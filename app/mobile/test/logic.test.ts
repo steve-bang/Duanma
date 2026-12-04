@@ -108,3 +108,14 @@ describe('tỷ giá nhập tay', () => {
     expect(formatRate('25380.5')).toBe('25.380,5');
   });
 });
+
+describe('nhập số dư có dấu âm', () => {
+  it('chấp nhận dấu - hoặc −, giữ nguyên quy tắc định dạng', async () => {
+    const { parseSignedAmountInput } = await import('../src/logic/format');
+    expect(parseSignedAmountInput('-5.000.000', 0)).toBe(-5_000_000);
+    expect(parseSignedAmountInput('−1.250,5', 2)).toBe(-125_050);
+    expect(parseSignedAmountInput('2.000', 0)).toBe(2000);
+    expect(parseSignedAmountInput('-0', 0)).toBe(0);
+    expect(parseSignedAmountInput('abc', 0)).toBeNull();
+  });
+});

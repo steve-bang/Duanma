@@ -73,6 +73,14 @@ export function parseAmountInput(text: string, exponent: number): number | null 
   return r.ok ? r.minor : null;
 }
 
+/** Như `parseAmountInput` nhưng chấp nhận dấu âm đứng đầu ("-5.000.000" hoặc "−5.000.000") — cho số dư của tài khoản cho phép âm. */
+export function parseSignedAmountInput(text: string, exponent: number): number | null {
+  const s = text.trim();
+  const neg = /^[-−]/.test(s);
+  const v = parseAmountInput(neg ? s.slice(1) : s, exponent);
+  return v === null ? null : neg && v !== 0 ? -v : v;
+}
+
 /** Số đơn vị nhỏ nhất → chuỗi nhập lại được ("1.500.000" hoặc "1.250,50"). */
 export function amountToText(minor: number, exponent: number): string {
   const digits = String(minor).padStart(exponent + 1, '0');

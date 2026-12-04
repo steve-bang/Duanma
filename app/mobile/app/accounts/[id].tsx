@@ -8,9 +8,9 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { useHideBalances } from '@/runtime/privacyPref';
 import { Switch, View } from 'react-native';
-import { allBalances } from '@pfm/domain';
+import { allBalances, DomainError } from '@pfm/domain';
 import { domainErrorKey } from '@/logic/authErrors';
-import { formatMoney, parseAmountInput } from '@/logic/format';
+import { amountToText, formatMoney, parseAmountInput, parseSignedAmountInput } from '@/logic/format';
 import { Button, Card, Field, Screen, StateView, T } from '@/components/ui';
 import { useData, useRuntime } from '@/runtime/AppRuntime';
 
@@ -21,6 +21,7 @@ export default function EditAccount() {
   const hide = useHideBalances();
   const { state, reload } = useData();
   const [name, setName] = useState<string>();
+  const [opening, setOpening] = useState<string>();
   const [neg, setNeg] = useState<boolean>();
   const [target, setTarget] = useState('');
   const [reason, setReason] = useState('');
@@ -49,6 +50,18 @@ export default function EditAccount() {
           return (
             <>
               <Field label={t('account.name')} value={name ?? a.name} onChangeText={setName} />
+              {ledger?.accountHasTxns(a.id) ? (
+                <T v="secondary" color="inkSecondary">
+                  {t('account.opening.locked')}
+                </T>
+              ) : (
+                <Field
+                  label={t('account.opening')}
+                  value={opening ?? amountToText(a.openingMinor, exp)}
+                  onChangeText={setOpening}
+                  keyboardType="decimal-pad"
+                />
+              )}
               <View
                 style={{ flexDirection: 'row', justifyContent: 'space-between', minHeight: 44, alignItems: 'center' }}
               >
@@ -63,7 +76,13 @@ export default function EditAccount() {
                 label={t('common.save')}
                 onPress={() =>
                   guard(() => {
-                    ledger?.editAccount(a.id, { name: name ?? a.name, allowNegative: neg ?? a.allowNegative });
+                    const op = opening === undefined ? undefined : parseAmountInput(opening, exp);
+                    if (op === null) throw new DomainError('amount_negative');
+                    ledger?.editAccount(a.id, {
+                      name: name ?? a.name,
+                      allowNegative: neg ?? a.allowNegative,
+                      openingMinor: op,
+                    });
                     router.back();
                   })
                 }
@@ -86,7 +105,9 @@ export default function EditAccount() {
                   kind="secondary"
                   label={t('account.adjust.apply')}
                   onPress={() => {
-                    const v = parseAmountInput(target, exp);
+                    const v = (neg ?? a.allowNegative)
+                      ? parseSignedAmountInput(target, exp)
+                      : parseAmountInput(target, exp);
                     if (v === null) return setErr('error.amount_negative');
                     if (!reason.trim()) return setErr('account.adjust.reason_required');
                     guard(() => {

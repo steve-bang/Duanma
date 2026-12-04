@@ -177,6 +177,13 @@ export default function AddTxn() {
           const cands = f.kind === 'refund' ? refundCandidates(d.txns) : [];
           const feeCats = d.categories.filter((c) => !c.archived && c.type === 'expense');
           const accOpts = accounts.map((a) => ({ value: a.id, label: a.name }));
+          if (accounts.length === 0)
+            return (
+              <>
+                <T color="inkSecondary">{t('txn.no_account')}</T>
+                <Button label={t('txn.no_account.cta')} onPress={() => router.push('/accounts/new')} />
+              </>
+            );
           return (
             <>
               <Choice<TxnKind>

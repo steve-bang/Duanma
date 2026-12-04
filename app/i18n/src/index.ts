@@ -96,6 +96,33 @@ const vi = {
   'account.kind.ewallet': { text: 'Ví điện tử', pending: false },
   'account.opening': { text: 'Số dư ban đầu', pending: false },
   'account.allow_negative': { text: 'Cho phép số dư âm', pending: false },
+  'account.archive.confirm': { text: 'Lưu trữ tài khoản này?', pending: true },
+  'account.archive.balance': {
+    text: 'Số dư còn lại {amount} sẽ không tính vào Tổng số dư nữa (vẫn nằm trong tài sản ròng).',
+    pending: true,
+  },
+  'account.archive.rules': {
+    text: '{n} giao dịch định kỳ đang dùng tài khoản này sẽ không ghi được cho đến khi bạn bỏ lưu trữ hoặc đổi tài khoản.',
+    pending: true,
+  },
+  'account.archive.shared': {
+    text: 'Tài khoản đang chia sẻ cho gia đình sẽ dừng chia sẻ.',
+    pending: true,
+  },
+  'account.opening_reason': { text: 'Số dư ban đầu (âm)', pending: true },
+  'account.opening.negative_hint': {
+    text: 'Tài khoản cho phép âm có thể nhập số âm, ví dụ -5.000.000 cho thẻ tín dụng đang nợ.',
+    pending: true,
+  },
+  'account.opening.locked': {
+    text: 'Đã có giao dịch nên không sửa được số dư ban đầu. Dùng "Điều chỉnh số dư" bên dưới (có ghi lý do).',
+    pending: true,
+  },
+  'txn.no_account': {
+    text: 'Bạn cần ít nhất một tài khoản đang hoạt động để ghi giao dịch.',
+    pending: true,
+  },
+  'txn.no_account.cta': { text: 'Thêm tài khoản', pending: true },
   'account.archived': { text: 'Đã lưu trữ', pending: false },
   'account.list': { text: 'Tài khoản', pending: false },
   'txn.add': { text: 'Thêm giao dịch', pending: false },

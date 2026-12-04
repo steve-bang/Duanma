@@ -87,11 +87,30 @@ export class Repos {
       }));
   }
   /** Cập nhật tài khoản có kiểm tra phiên bản; sai phiên bản → version_conflict. */
+  /** Tài khoản đang được chia sẻ cho nhóm gia đình không. */
+  isAccountShared(accountId: string): boolean {
+    return (
+      this.db.all(
+        'SELECT 1 FROM family_shared_accounts WHERE account_id=? AND unshared_at IS NULL',
+        [accountId],
+      ).length > 0
+    );
+  }
+
+  /** Dừng chia sẻ một tài khoản (đánh dấu unshared_at, không xóa). */
+  stopSharingAccount(accountId: string, nowIso: string): void {
+    this.db.run(
+      'UPDATE family_shared_accounts SET unshared_at=? WHERE account_id=? AND unshared_at IS NULL',
+      [nowIso, accountId],
+    );
+  }
+
   updateAccount(a: Account, expectedVersion: number): void {
     const r = this.db.run(
-      `UPDATE accounts SET name=?,allow_negative=?,archived=?,version=version+1,updated_at=? WHERE id=? AND user_id=? AND version=?`,
+      `UPDATE accounts SET name=?,opening_minor=?,allow_negative=?,archived=?,version=version+1,updated_at=? WHERE id=? AND user_id=? AND version=?`,
       [
         a.name,
+        a.openingMinor,
         a.allowNegative ? 1 : 0,
         a.archived ? 1 : 0,
         a.updatedAt,

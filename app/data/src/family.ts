@@ -359,11 +359,12 @@ export class FamilyService {
    */
   setAccountShared(accountId: ID, shared: boolean): void {
     const m = this.requireMine();
-    const acc = this.db.all<{ user_id: string }>(
-      'SELECT user_id FROM accounts WHERE id=? AND deleted_at IS NULL',
+    const acc = this.db.all<{ user_id: string; archived: number }>(
+      'SELECT user_id,archived FROM accounts WHERE id=? AND deleted_at IS NULL',
       [accountId],
     )[0];
     if (!acc) throw new DomainError('account_missing');
+    if (shared && acc.archived) throw new DomainError('account_archived');
     const now = this.nowIso();
     if (shared) {
       assertCan(m.role, 'create_txn', this.cfg);
