@@ -13,7 +13,7 @@ describe('biểu mẫu ngân sách/mục tiêu', () => {
   it('mục tiêu: tên, mục tiêu, ngày tùy chọn', () => {
     expect(validateGoalForm({ name: ' Xe ', targetText: '10.000.000', currentText: '', dateText: '' }, cfg)).toEqual({ ok: true, input: { name: 'Xe', targetMinor: 10_000_000, currentMinor: 0, targetDate: undefined } });
     expect(validateGoalForm({ name: 'Xe', targetText: '5', currentText: '1', dateText: '31/12/2027' }, cfg)).toMatchObject({ ok: true, input: { targetDate: '2027-12-31' } });
-    expect(validateGoalForm({ name: '', targetText: 'x', currentText: '-1', dateText: '99/9/2027' }, cfg)).toEqual({ ok: false, errors: { name: 'goal.error.name', target: 'error.amount_zero', current: 'error.amount_negative', date: 'error.date_invalid' } });
+    expect(validateGoalForm({ name: '', targetText: 'x', currentText: '-1', dateText: '99/9/2027' }, cfg)).toEqual({ ok: false, errors: { name: 'goal.error.name', target: 'error.amount_format', current: 'error.amount_format', date: 'error.date_invalid' } });
     expect(validateContribution('0', cfg)).toEqual({ ok: false, error: 'error.amount_zero' });
     expect(validateContribution('50.000', cfg)).toEqual({ ok: true, amountMinor: 50_000 });
   });

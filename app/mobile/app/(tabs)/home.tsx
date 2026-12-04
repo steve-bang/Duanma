@@ -3,13 +3,14 @@
  * Quy tắc: DASH-BR-001..010 (số liệu dùng công thức chung), CUR-BR-007 (ghi chú tỷ giá).
  * Phụ thuộc: useData, buildHome, ui.
  */
-import { t } from '@pfm/i18n';
+import { t, tf } from '@pfm/i18n';
 import { useRouter } from 'expo-router';
 import { Eye, EyeOff, Plus } from 'lucide-react-native';
 import React, { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 import { buildHome } from '@/logic/homeVm';
 import { buildPending } from '@/logic/recurringVm';
+import { budgetAlerts, buildBudgetRows } from '@/logic/planVm';
 import { formatMoney, localToday } from '@/logic/format';
 import { readyOrEmpty } from '@/logic/screenState';
 import { Card, Fab, IconButton, MoneyText, Screen, StateView, T } from '@/components/ui';
@@ -50,6 +51,10 @@ export default function HomeScreen() {
       >
         {(d) => {
           const pendingCount = buildPending(d.rules, d.occurrences).length;
+          const today = localToday(new Date());
+          const alerts = budgetAlerts(
+            buildBudgetRows(d.budgets, today.slice(0, 7), d.accounts, d.categories, d.txns, d.rates, today, cfg),
+          ).slice(0, 3);
           const h = buildHome(
             d.accounts,
             d.txns,
@@ -96,6 +101,26 @@ export default function HomeScreen() {
                 <Row label={t('home.expense')} text={m(h.expenseMinor)} kind="expense" />
                 <Row label={t('home.net')} text={m(h.netMinor)} />
               </Card>
+              {alerts.length > 0 && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('budget.alert.title')}
+                  onPress={() => router.push('/(tabs)/budgets')}
+                  style={{ minHeight: 44 }}
+                >
+                  <Card style={{ gap: th.s.ssm }}>
+                    <T v="cardTitle">{t('budget.alert.title')}</T>
+                    {alerts.map((r) => (
+                      <T key={r.budget.id} v="secondary" color={r.level === 'over' ? 'error' : 'warning'}>
+                        {`${tf('budget.alert.crossed', {
+                          name: r.scopeNames ? r.scopeNames.join(', ') : t('budget.alert.total'),
+                          pct: Math.round(r.progress.usageRatio * 100),
+                        })} · ${t(`budget.level.${r.level}`)}`}
+                      </T>
+                    ))}
+                  </Card>
+                </Pressable>
+              )}
               {pendingCount > 0 && (
                 <Pressable
                   accessibilityRole="button"

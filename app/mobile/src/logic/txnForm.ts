@@ -202,9 +202,8 @@ export function suggestDefaults(
 
 /** Ngày nhanh cho ô ngày: hôm nay / hôm qua, dạng DD/MM/YYYY theo giờ địa phương. */
 export function quickDateText(which: 'today' | 'yesterday', now: Date): string {
-  const d = new Date(now.getTime());
-  if (which === 'yesterday') d.setDate(d.getDate() - 1);
-  return formatDate(localToday(d));
+  // Trừ đúng 24 giờ rồi quy theo múi giờ ứng dụng (múi giờ cấu hình không đổi giờ mùa hè).
+  return formatDate(localToday(which === 'yesterday' ? new Date(now.getTime() - 86_400_000) : now));
 }
 
 /** Biểu mẫu điền sẵn từ một giao dịch để nhân bản (ngày = hôm nay, khóa chống trùng mới). */

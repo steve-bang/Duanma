@@ -101,6 +101,26 @@ export function parseDateInput(text: string): string | null {
 
 /** Ngày hôm nay (YYYY-MM-DD) theo giờ địa phương của thiết bị, đúng quy tắc GEC-009 (lưu ngày, không lưu giờ). */
 export function localToday(now: Date): string {
+  if (appTimeZone) {
+    try {
+      // 'en-CA' cho ra YYYY-MM-DD theo múi giờ cấu hình, không phụ thuộc múi giờ của thiết bị.
+      const s = new Intl.DateTimeFormat('en-CA', {
+        timeZone: appTimeZone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).format(now);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    } catch {
+      /* múi giờ không hợp lệ hoặc thiết bị thiếu Intl → dùng giờ máy */
+    }
+  }
   const p = (n: number) => String(n).padStart(2, '0');
   return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
+}
+
+let appTimeZone: string | undefined;
+/** Đặt múi giờ ứng dụng (từ cấu hình) cho `localToday`; bỏ trống = giờ của thiết bị. */
+export function configureTimeZone(tz: string | undefined): void {
+  appTimeZone = tz || undefined;
 }

@@ -5,6 +5,7 @@
  */
 import type { AppConfig } from '@pfm/config';
 import { monthRange } from './dates';
+import type { FxNote } from './fx';
 import { DomainError } from './errors';
 import { expenseByCategory, summarize, type ReportCtx } from './reports';
 import type { ID, Txn } from './types';
@@ -26,6 +27,8 @@ export interface BudgetProgress {
   overMinor: number;
   /** Ngưỡng cảnh báo đã chạm (theo cấu hình). */
   crossed: number[];
+  /** Chi bằng ngoại tệ thiếu tỷ giá (bị bỏ qua) hoặc dùng tỷ giá cũ: số liệu chỉ là ước tính. */
+  fxNotes: FxNote[];
 }
 
 /** Tính tiến độ một ngân sách; chỉ tính Expense ròng trong phạm vi, Transfer/Income bỏ qua. */
@@ -38,10 +41,14 @@ export function budgetProgress(
   if (!Number.isInteger(b.amountMinor) || b.amountMinor <= 0) throw new DomainError('amount_zero');
   const range = monthRange(b.month);
   let actual: number;
+  const fxNotes: FxNote[] = [];
   if (b.scope === 'total') {
-    actual = summarize(txns, range, ctx).expenseMinor;
+    const sm = summarize(txns, range, ctx);
+    actual = sm.expenseMinor;
+    // Ghi chú của summarize gồm cả khoản thu; ngân sách chỉ quan tâm khoản chi nên tính lại riêng phần chi.
+    expenseByCategory(txns, range, ctx, fxNotes);
   } else {
-    const byCat = expenseByCategory(txns, range, ctx);
+    const byCat = expenseByCategory(txns, range, ctx, fxNotes);
     actual = b.scope.reduce((s, c) => s + (byCat.get(c) ?? 0), 0);
   }
   const ratio = actual / b.amountMinor;
@@ -51,6 +58,7 @@ export function budgetProgress(
     usageRatio: ratio,
     overMinor: Math.max(0, actual - b.amountMinor),
     crossed: cfg.budgetWarnThresholds.filter((x) => ratio >= x),
+    fxNotes,
   };
 }
 

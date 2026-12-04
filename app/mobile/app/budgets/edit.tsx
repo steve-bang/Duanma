@@ -3,12 +3,12 @@
  * Quy tắc: BUD-BR-002..005, BUD-BR-012 (một ngân sách tổng/tháng), BUD-BR-013 (cảnh báo trùng danh mục).
  * Phụ thuộc: logic/planForm, PlanService, useData, ui.
  */
-import { hasKey, t, type MessageKey } from '@pfm/i18n';
+import { hasKey, t, tf, type MessageKey } from '@pfm/i18n';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Alert } from 'react-native';
 import { domainErrorKey } from '@/logic/authErrors';
-import { localToday } from '@/logic/format';
+import { amountToText, localToday } from '@/logic/format';
 import { validateBudgetForm, type BudgetFormState } from '@/logic/planForm';
 import { monthLabel } from '@/logic/reportVm';
 import { Button, Choice, Field, MultiChoice, Screen, StateView, T } from '@/components/ui';
@@ -34,12 +34,16 @@ export default function BudgetEdit() {
           const cur = id ? d.budgets.find((b) => b.id === id) : undefined;
           const exp = cfg.currencies.find((c) => c.code === cfg.baseCurrency)?.exponent ?? 0;
           const f: BudgetFormState = form ?? {
-            amountText: cur ? String(cur.amountMinor / 10 ** exp).replace('.', ',') : '',
+            amountText: cur ? amountToText(cur.amountMinor, exp) : '',
             total: cur ? cur.scope === 'total' : true,
             categoryIds: cur && cur.scope !== 'total' ? cur.scope : [],
           };
           const set = (p: Partial<BudgetFormState>) => setForm({ ...f, ...p });
-          const cats = d.categories.filter((c) => !c.archived && c.type === 'expense');
+          // Danh mục đã lưu trữ nhưng đang nằm trong phạm vi vẫn hiện (gắn nhãn) để người dùng bỏ chọn được.
+          const inScope = new Set(cur && cur.scope !== 'total' ? cur.scope : []);
+          const cats = d.categories.filter(
+            (c) => c.type === 'expense' && (!c.archived || inScope.has(c.id)),
+          );
           const save = () => {
             const r = validateBudgetForm(f, cfg);
             setErr(r.ok ? {} : r.errors);
@@ -79,7 +83,10 @@ export default function BudgetEdit() {
                     label={t('budget.scope.category')}
                     values={f.categoryIds}
                     onChange={(categoryIds) => set({ categoryIds })}
-                    options={cats.map((c) => ({ value: c.id, label: c.name }))}
+                    options={cats.map((c) => ({
+                      value: c.id,
+                      label: c.archived ? tf('budget.category_archived', { name: c.name }) : c.name,
+                    }))}
                   />
                 ))}
               {err.category && <T v="secondary" color="error">{t(err.category)}</T>}

@@ -5,9 +5,16 @@
  */
 import type { AppConfig } from '@pfm/config';
 import type { MessageKey } from '@pfm/i18n';
-import { parseAmountInput, parseDateInput } from './format';
+import { parseAmountText, parseDateInput } from './format';
+import { amountError } from './txnForm';
 
 const exponentOfBase = (cfg: AppConfig) => cfg.currencies.find((c) => c.code === cfg.baseCurrency)?.exponent ?? 0;
+
+/** Đọc số tiền theo tiền tệ gốc (nhận hậu tố k/tr theo cấu hình) và lỗi hiển thị tương ứng. */
+function readAmount(text: string, cfg: AppConfig): { minor: number | null; error?: MessageKey } {
+  const p = parseAmountText(text, exponentOfBase(cfg), cfg.txn.amountSuffixes);
+  return { minor: p.ok ? p.minor : null, error: amountError(p, cfg.maxAmountMinor) };
+}
 
 export interface BudgetFormState {
   amountText: string;
@@ -22,9 +29,8 @@ export type BudgetFormResult =
 /** Ngân sách luôn tính theo tiền tệ gốc (cấu hình). */
 export function validateBudgetForm(f: BudgetFormState, cfg: AppConfig): BudgetFormResult {
   const errors: Partial<Record<'amount' | 'category', MessageKey>> = {};
-  const amount = parseAmountInput(f.amountText, exponentOfBase(cfg));
-  if (amount === null || amount === 0) errors.amount = 'error.amount_zero';
-  else if (amount > cfg.maxAmountMinor) errors.amount = 'error.amount_too_large';
+  const { minor: amount, error: amountErr } = readAmount(f.amountText, cfg);
+  if (amountErr) errors.amount = amountErr;
   if (!f.total && f.categoryIds.length === 0) errors.category = 'error.category_missing';
   if (Object.keys(errors).length > 0 || amount === null) return { ok: false, errors };
   return { ok: true, amountMinor: amount, scope: f.total ? 'total' : f.categoryIds };
@@ -43,13 +49,12 @@ export type GoalFormResult =
 
 export function validateGoalForm(f: GoalFormState, cfg: AppConfig): GoalFormResult {
   const errors: Partial<Record<'name' | 'target' | 'current' | 'date', MessageKey>> = {};
-  const exp = exponentOfBase(cfg);
-  const target = parseAmountInput(f.targetText, exp);
-  const current = f.currentText.trim() ? parseAmountInput(f.currentText, exp) : 0;
+  const { minor: target, error: targetErr } = readAmount(f.targetText, cfg);
+  const cur = f.currentText.trim() ? readAmount(f.currentText, cfg) : { minor: 0 as number | null };
+  const current = cur.minor;
   if (!f.name.trim()) errors.name = 'goal.error.name';
-  if (target === null || target === 0) errors.target = 'error.amount_zero';
-  else if (target > cfg.maxAmountMinor) errors.target = 'error.amount_too_large';
-  if (current === null) errors.current = 'error.amount_negative';
+  if (targetErr) errors.target = targetErr;
+  if (current === null) errors.current = 'error.amount_format';
   const date = f.dateText.trim() ? parseDateInput(f.dateText) : undefined;
   if (date === null) errors.date = 'error.date_invalid';
   if (Object.keys(errors).length > 0 || target === null || current === null) return { ok: false, errors };
@@ -58,8 +63,7 @@ export function validateGoalForm(f: GoalFormState, cfg: AppConfig): GoalFormResu
 
 /** Đóng góp: số tiền > 0 theo tiền tệ gốc. */
 export function validateContribution(amountText: string, cfg: AppConfig): { ok: true; amountMinor: number } | { ok: false; error: MessageKey } {
-  const a = parseAmountInput(amountText, exponentOfBase(cfg));
-  if (a === null || a === 0) return { ok: false, error: 'error.amount_zero' };
-  if (a > cfg.maxAmountMinor) return { ok: false, error: 'error.amount_too_large' };
+  const { minor: a, error } = readAmount(amountText, cfg);
+  if (error || a === null) return { ok: false, error: error ?? 'error.amount_format' };
   return { ok: true, amountMinor: a };
 }

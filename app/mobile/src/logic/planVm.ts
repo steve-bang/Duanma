@@ -10,13 +10,13 @@ import {
   type BudgetProgress, type Category, type Contribution, type FxRate, type Goal, type Projection, type Txn,
 } from '@pfm/domain';
 
-export type BudgetLevel = 'ok' | 'warn' | 'over';
+export type BudgetLevel = 'ok' | 'warn' | 'reached' | 'over';
 export interface BudgetRow {
   budget: Budget;
   /** Tên hiển thị của phạm vi: danh sách tên danh mục, hoặc null nếu là ngân sách tổng. */
   scopeNames: string[] | null;
   progress: BudgetProgress;
-  /** ok < ngưỡng thấp nhất; warn >= ngưỡng thấp nhất; over >= ngưỡng cao nhất (theo cấu hình). */
+  /** ok < ngưỡng thấp nhất; warn >= ngưỡng thấp nhất; reached = chạm ngưỡng cao nhất nhưng chưa vượt; over = đã chi quá hạn mức. */
   level: BudgetLevel;
 }
 
@@ -32,11 +32,29 @@ export function buildBudgetRows(
     .filter((b) => b.month === month)
     .map((budget) => {
       const progress = budgetProgress(budget, txns, ctx, cfg);
-      const level: BudgetLevel = progress.usageRatio >= hi ? 'over' : progress.usageRatio >= lo ? 'warn' : 'ok';
+      const level: BudgetLevel = levelOf(progress, lo, hi);
       const scopeNames = budget.scope === 'total' ? null : budget.scope.map((id) => categories.find((c) => c.id === id)?.name ?? '');
       return { budget, scopeNames, progress, level };
     })
     .sort((a, b) => Number(b.budget.scope === 'total') - Number(a.budget.scope === 'total'));
+}
+
+/** Mức cảnh báo: chỉ "vượt" khi đã chi quá hạn mức; đúng bằng hạn mức là "đã dùng hết". */
+export function levelOf(p: Pick<BudgetProgress, 'usageRatio' | 'overMinor'>, lo: number, hi: number): BudgetLevel {
+  if (p.overMinor > 0) return 'over';
+  if (p.usageRatio >= hi) return 'reached';
+  return p.usageRatio >= lo ? 'warn' : 'ok';
+}
+
+/** Ngân sách cần chú ý (từ mức "gần chạm" trở lên), cao nhất trước. */
+export function budgetAlerts(rows: BudgetRow[]): BudgetRow[] {
+  return rows.filter((r) => r.level !== 'ok').sort((a, b) => b.progress.usageRatio - a.progress.usageRatio);
+}
+
+/** Ngân sách vừa chạm thêm ngưỡng mới giữa hai lần tính (ví dụ sau khi lưu một khoản chi); ngân sách mới xuất hiện tính từ 0. */
+export function newlyCrossed(before: BudgetRow[], after: BudgetRow[]): BudgetRow[] {
+  const was = new Map(before.map((r) => [r.budget.id, r.progress.crossed.length]));
+  return after.filter((r) => r.progress.crossed.length > (was.get(r.budget.id) ?? 0));
 }
 
 export interface GoalRow {

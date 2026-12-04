@@ -80,6 +80,7 @@ export function expenseByCategory(
   txns: Txn[],
   range: { start: ISODate; end: ISODate },
   ctx: ReportCtx,
+  notesOut?: FxNote[],
 ): Map<ID, number> {
   const groups = new Map<ID, Money[]>();
   for (const t of txns) {
@@ -92,7 +93,13 @@ export function expenseByCategory(
     groups.set(cat, [...(groups.get(cat) ?? []), m]);
   }
   const out = new Map<ID, number>();
-  for (const [k, v] of groups) out.set(k, sumInBase(v, ctx.rates, ctx.today, ctx.cfg).totalMinor);
+  for (const [k, v] of groups) {
+    const r = sumInBase(v, ctx.rates, ctx.today, ctx.cfg);
+    out.set(k, r.totalMinor);
+    // Ghi chú tỷ giá (thiếu/cũ) cho nơi cần báo số liệu chỉ là ước tính; mỗi loại tiền một ghi chú.
+    for (const n of r.notes)
+      if (notesOut && !notesOut.some((x) => x.currency === n.currency)) notesOut.push(n);
+  }
   return out;
 }
 

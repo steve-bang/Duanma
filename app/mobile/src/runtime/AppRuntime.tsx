@@ -44,7 +44,7 @@ import { resolveOnboarding, type OnboardingState } from '@/logic/onboardingVm';
 import { loadOnboarding, saveOnboarding } from './onboardingPref';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { t } from '@pfm/i18n';
-import { localToday } from '@/logic/format';
+import { configureTimeZone, localToday } from '@/logic/format';
 import { stateFromError, type ScreenState } from '@/logic/screenState';
 import { loadInter } from '@/theme/fontState';
 import { loadThemePref } from '@/theme/preference';
@@ -128,6 +128,7 @@ export function AppRuntimeProvider({ children }: { children: React.ReactNode }) 
       }),
     [],
   );
+  configureTimeZone(cfg.timezone); // ranh giới ngày/tháng theo múi giờ cấu hình, không theo máy
   const db = useMemo(() => getDriver(), []);
   const auth = useMemo(
     () =>

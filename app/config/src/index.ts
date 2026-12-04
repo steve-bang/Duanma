@@ -36,6 +36,8 @@ export interface PlanLimits {
 export interface AppConfig {
   /** Tiền tệ gốc mặc định (GBR-003). */
   baseCurrency: string;
+  /** Múi giờ IANA quyết định "hôm nay" và ranh giới ngày/tháng (ngân sách, báo cáo, ngày giao dịch). */
+  timezone: string;
   /** Danh sách tiền tệ hỗ trợ (CUR-BR-001). */
   currencies: CurrencyDef[];
   /** Số tiền tối đa (đơn vị nhỏ nhất) cho một giao dịch/số dư (GEC-003). */
@@ -120,6 +122,7 @@ export interface AppConfig {
 
 export const defaultConfig: AppConfig = {
   baseCurrency: 'VND',
+  timezone: 'Asia/Ho_Chi_Minh',
   currencies: [
     { code: 'VND', exponent: 0, symbol: '₫' },
     { code: 'USD', exponent: 2, symbol: '$' },

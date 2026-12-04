@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultConfig } from '@pfm/config';
 import type { Account, Txn } from '@pfm/domain';
-import { amountToText, parseAmountText } from '../src/logic/format';
+import { amountToText, configureTimeZone, localToday, parseAmountText } from '../src/logic/format';
 import {
   amountError,
   duplicateForm,
@@ -12,6 +12,8 @@ import {
   type TxnFormState,
 } from '../src/logic/txnForm';
 import { buildEditPatch, initialEditForm } from '../src/logic/txnEdit';
+import { validateBudgetForm, validateContribution, validateGoalForm } from '../src/logic/planForm';
+import { budgetAlerts, levelOf, newlyCrossed, type BudgetRow } from '../src/logic/planVm';
 
 const S = defaultConfig.txn.amountSuffixes;
 const acc = (id: string, archived = false): Account =>
@@ -126,5 +128,58 @@ describe('sửa giao dịch: đổi tài khoản (D-62)', () => {
     const f = { ...initialEditForm(x, accs, defaultConfig), amountText: '1tr' };
     const r = buildEditPatch(x, f, accs, defaultConfig);
     expect(r.ok && r.patch).toEqual({ amountMinor: 1_000_000 });
+  });
+});
+
+describe('múi giờ ứng dụng (D-63)', () => {
+  it('ranh giới ngày/tháng theo Asia/Ho_Chi_Minh, không theo giờ máy', () => {
+    try {
+      configureTimeZone('Asia/Ho_Chi_Minh');
+      // 17:30 UTC 31/12 = 00:30 ngày 01/01 giờ Việt Nam
+      expect(localToday(new Date('2026-12-31T17:30:00Z'))).toBe('2027-01-01');
+      expect(localToday(new Date('2026-12-31T16:59:00Z'))).toBe('2026-12-31');
+      configureTimeZone('UTC');
+      expect(localToday(new Date('2026-12-31T17:30:00Z'))).toBe('2026-12-31');
+      configureTimeZone('Không/Hợp_lệ'); // múi giờ sai → quay về giờ máy, không văng lỗi
+      expect(localToday(new Date('2026-06-15T12:00:00Z'))).toMatch(/^2026-06-1[5-6]$/);
+      configureTimeZone('Asia/Ho_Chi_Minh');
+      expect(quickDateText('yesterday', new Date('2026-12-31T17:30:00Z'))).toBe('31/12/2026');
+    } finally {
+      configureTimeZone(undefined);
+    }
+  });
+});
+
+describe('ngân sách: mức cảnh báo và form (D-63)', () => {
+  const row = (id: string, ratio: number, over: number, crossed: number[]) =>
+    ({
+      budget: { id },
+      scopeNames: null,
+      level: levelOf({ usageRatio: ratio, overMinor: over }, 0.8, 1),
+      progress: { usageRatio: ratio, overMinor: over, crossed },
+    }) as unknown as BudgetRow;
+  it('đúng hạn mức là "đã dùng hết", chỉ vượt khi chi quá', () => {
+    expect(levelOf({ usageRatio: 0.5, overMinor: 0 }, 0.8, 1)).toBe('ok');
+    expect(levelOf({ usageRatio: 0.8, overMinor: 0 }, 0.8, 1)).toBe('warn');
+    expect(levelOf({ usageRatio: 1, overMinor: 0 }, 0.8, 1)).toBe('reached');
+    expect(levelOf({ usageRatio: 1.01, overMinor: 5 }, 0.8, 1)).toBe('over');
+  });
+  it('budgetAlerts bỏ mức ok, cao nhất trước; newlyCrossed chỉ báo ngưỡng mới chạm', () => {
+    const a = row('a', 0.5, 0, []);
+    const b = row('b', 0.85, 0, [0.8]);
+    const c = row('c', 1.2, 10, [0.8, 1]);
+    expect(budgetAlerts([a, b, c]).map((r) => r.budget.id)).toEqual(['c', 'b']);
+    const before = [row('a', 0.7, 0, []), row('b', 0.85, 0, [0.8])];
+    const after = [row('a', 0.82, 0, [0.8]), row('b', 0.9, 0, [0.8])];
+    expect(newlyCrossed(before, after).map((r) => r.budget.id)).toEqual(['a']);
+  });
+  it('form ngân sách/mục tiêu/đóng góp nhận "5tr", báo sai định dạng riêng', () => {
+    expect(validateBudgetForm({ amountText: '5tr', total: true, categoryIds: [] }, defaultConfig)).toEqual({ ok: true, amountMinor: 5_000_000, scope: 'total' });
+    const bad = validateBudgetForm({ amountText: 'abc', total: true, categoryIds: [] }, defaultConfig);
+    expect(!bad.ok && bad.errors.amount).toBe('error.amount_format');
+    expect(validateContribution('200k', defaultConfig)).toEqual({ ok: true, amountMinor: 200_000 });
+    expect(validateContribution('x', defaultConfig)).toEqual({ ok: false, error: 'error.amount_format' });
+    const g = validateGoalForm({ name: 'Xe', targetText: '10tr', currentText: '1,5tr', dateText: '' }, defaultConfig);
+    expect(g.ok && g.input).toMatchObject({ targetMinor: 10_000_000, currentMinor: 1_500_000 });
   });
 });

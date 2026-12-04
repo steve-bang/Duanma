@@ -3,7 +3,7 @@
  * Quy tắc: BUD-BR-011 (vượt vẫn hiển thị > 100%), BUD-BR-013 (cảnh báo trùng danh mục), BUD-BR-016 (ngưỡng từ cấu hình).
  * Phụ thuộc: logic/planVm, useData, PlanService, ui.
  */
-import { t } from '@pfm/i18n';
+import { t, tf } from '@pfm/i18n';
 import { categoryOverlaps } from '@pfm/domain';
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
@@ -30,6 +30,19 @@ export default function Budgets() {
     state.kind === 'ready' && !state.data.budgets.some((b) => b.month === month)
       ? ({ kind: 'empty' } as const)
       : state;
+  // Tháng trống mà tháng trước có ngân sách: gợi ý sao chép (ngân sách theo tháng lịch nên đầu tháng phải đặt lại).
+  const prevMonth = shiftMonth(month, -1);
+  const canCopy =
+    state.kind === 'ready' &&
+    !state.data.budgets.some((b) => b.month === month) &&
+    state.data.budgets.some((b) => b.month === prevMonth);
+  const copyPrev = () => {
+    let n = 0;
+    if (guard.run(() => (n = plan?.copyBudgets(prevMonth, month) ?? 0))) {
+      bump();
+      Alert.alert(n > 0 ? tf('budget.copied', { n }) : t('budget.copy_none'));
+    }
+  };
   const del = (id: string) =>
     Alert.alert(t('budget.delete_confirm'), undefined, [
       { text: t('common.cancel'), style: 'cancel' },
@@ -63,12 +76,18 @@ export default function Budgets() {
       <StateView
         state={shown}
         onRetry={reload}
-        empty={{ title: t('budget.empty.title'), body: t('budget.empty.body') }}
+        empty={{
+          title: t('budget.empty.title'),
+          body: t('budget.empty.body'),
+          ...(canCopy
+            ? { action: { label: tf('budget.copy_prev', { month: monthLabel(prevMonth) }), onPress: copyPrev } }
+            : {}),
+        }}
       >
         {(d) => {
           const rows = buildBudgetRows(d.budgets, month, d.accounts, d.categories, d.txns, d.rates, today, cfg);
           const overlap = categoryOverlaps(rows.map((r) => r.budget)).size > 0;
-          const levelColor = { ok: 'primary', warn: 'warning', over: 'error' } as const;
+          const levelColor = { ok: 'primary', warn: 'warning', reached: 'warning', over: 'error' } as const;
           return (
             <>
               {overlap && (
@@ -93,6 +112,11 @@ export default function Budgets() {
                       ? `${t('budget.over')}: ${m(r.progress.overMinor)}`
                       : `${t('budget.remaining')}: ${m(r.progress.remainingMinor)}`}
                   </T>
+                  {r.progress.fxNotes.length > 0 && (
+                    <T v="caption" color="inkTertiary">
+                      {t('budget.fx_note')}
+                    </T>
+                  )}
                   <View style={{ flexDirection: 'row', gap: th.s.ssm }}>
                     <View style={{ flex: 1 }}>
                       <Button

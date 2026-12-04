@@ -61,9 +61,14 @@ export class PlanService {
     if (input.scope !== 'total') {
       if (input.scope.length === 0) throw new DomainError('category_missing');
       const cats = new Map(this.repos.listCategories().map((c) => [c.id, c]));
+      // Danh mục đã nằm sẵn trong phạm vi của chính ngân sách này được giữ lại dù sau đó bị lưu trữ,
+      // để người dùng vẫn sửa được hạn mức mà không bị buộc phải bỏ danh mục.
+      const prev = input.id ? this.repos.listBudgets().find((b) => b.id === input.id) : undefined;
+      const kept = new Set(prev && prev.scope !== 'total' ? prev.scope : []);
       for (const id of input.scope) {
         const c = cats.get(id);
-        if (!c || c.archived || c.type !== 'expense') throw new DomainError('category_mismatch');
+        if (!c || c.type !== 'expense' || (c.archived && !kept.has(id)))
+          throw new DomainError('category_mismatch');
       }
     }
     const budget: Budget = {
@@ -83,6 +88,49 @@ export class PlanService {
         .filter(([, ids]) => ids.includes(budget.id))
         .map(([k]) => k.split('|')[1] ?? '');
       return { budget, overlaps };
+    });
+  }
+
+  /**
+   * Sao chép ngân sách của tháng `from` sang tháng `to`: giữ hạn mức và phạm vi, bỏ danh mục đã lưu trữ
+   * (ngân sách chỉ gồm danh mục đã lưu trữ thì bỏ qua), không tạo trùng ngân sách tổng.
+   * @returns số ngân sách đã tạo
+   */
+  copyBudgets(from: string, to: string): number {
+    if (from === to) throw new DomainError('invalid_input', 'month');
+    return this.repos.atomic(() => {
+      const all = this.repos.listBudgets();
+      const active = new Set(
+        this.repos
+          .listCategories()
+          .filter((c) => !c.archived)
+          .map((c) => c.id),
+      );
+      let n = 0;
+      for (const b of all.filter((x) => x.month === from)) {
+        const scope = b.scope === 'total' ? 'total' : b.scope.filter((id) => active.has(id));
+        if (scope !== 'total' && scope.length === 0) continue;
+        if (scope === 'total' && all.some((x) => x.month === to && x.scope === 'total')) continue;
+        // Đã có ngân sách y hệt (cùng hạn mức và phạm vi) ở tháng đích thì không sao chép lần nữa.
+        const sig = JSON.stringify([
+          b.amountMinor,
+          scope === 'total' ? 'total' : [...scope].sort(),
+        ]);
+        if (
+          all.some(
+            (x) =>
+              x.month === to &&
+              JSON.stringify([
+                x.amountMinor,
+                x.scope === 'total' ? 'total' : [...x.scope].sort(),
+              ]) === sig,
+          )
+        )
+          continue;
+        this.saveBudget({ month: to, amountMinor: b.amountMinor, scope });
+        n++;
+      }
+      return n;
     });
   }
 

@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Fixed / Changed (Ngân sách, D-63)
+- Múi giờ cấu hình `timezone` (mặc định Asia/Ho_Chi_Minh): "hôm nay" và ranh giới tháng của ngân sách/báo cáo không còn phụ thuộc múi giờ của máy.
+- Sửa được ngân sách có danh mục đã lưu trữ (danh mục hiện kèm nhãn "đã lưu trữ" để bỏ chọn); mức mới "Đã dùng hết hạn mức" (đúng bằng hạn mức), "vượt" chỉ khi chi quá.
+- Chi bằng ngoại tệ thiếu/cũ tỷ giá: ngân sách báo số liệu chỉ là ước tính thay vì bỏ qua im lặng.
+- Cảnh báo ngay khi một khoản chi làm ngân sách chạm thêm ngưỡng; thẻ "Ngân sách cần chú ý" ở Trang chủ; "Sao chép ngân sách từ tháng trước".
+- Form ngân sách/mục tiêu/đóng góp nhận "5tr", "200k" và báo sai định dạng riêng.
+
 ### Fixed / Changed (luồng giao dịch, D-62)
 - Danh mục mới và giao dịch ghi trong một transaction (lưu lỗi không để lại danh mục; dùng lại danh mục cùng tên, khôi phục nếu đang lưu trữ).
 - Phí chuyển tiền: chọn được danh mục (mặc định "Phí ngân hàng" theo cấu hình), mô tả theo i18n, gắn với giao dịch chuyển (migration v9): xóa/khôi phục/đổi ngày đi cùng.

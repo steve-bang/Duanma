@@ -110,3 +110,13 @@ Ghi lại mọi chỗ lệch tài liệu BA/thiết kế hoặc phải chọn kh
 - **Sửa D-20**: được đổi tài khoản của khoản thu/chi trong cùng loại tiền (domain đã kiểm tra lại số dư); vẫn không đổi loại giao dịch, không đổi tài khoản của giao dịch chuyển.
 - **Hoàn tác xóa** nhiều bước (`txn.undoStackMax`); **xung đột phiên bản** khi sửa → tải lại + nạp lại biểu mẫu.
 - Chuỗi i18n mới đều `pending: true` (cần duyệt). Cần thử trên máy thật: luồng nhập nhanh, nút ngày nhanh.
+
+## D-63 — Rà soát luồng Ngân sách
+- **Múi giờ**: thêm `timezone` (mặc định `Asia/Ho_Chi_Minh`); `localToday` dùng `Intl` theo múi giờ này (không có Intl/múi giờ sai thì quay về giờ máy). `Clock.today` mặc định của tầng dữ liệu vẫn là UTC — ứng dụng luôn truyền `today` riêng; chỉ test dùng mặc định.
+- **Mức cảnh báo**: thêm `reached`; "vượt" khi `overMinor > 0` (trước đây đúng bằng hạn mức đã bị gọi là "vượt"). Ngưỡng vẫn từ `budgetWarnThresholds`.
+- **Tỷ giá**: `BudgetProgress.fxNotes` (từ `expenseByCategory(..., notesOut)`); UI chỉ nhắc, số liệu vẫn bỏ qua khoản thiếu tỷ giá như báo cáo.
+- **Danh mục lưu trữ**: `saveBudget` cho giữ danh mục đã có sẵn trong phạm vi của chính ngân sách đó; thêm danh mục lưu trữ mới vẫn bị từ chối.
+- **Cảnh báo vượt mức** chủ động: sau khi lưu chi (so sánh trước/sau theo `crossed`), thẻ ở Trang chủ. Không có thông báo đẩy (chưa làm).
+- **Sao chép tháng trước** (`PlanService.copyBudgets`, không tạo trùng); ngân sách vẫn theo tháng lịch, không tự gia hạn.
+- Hoàn tiền vào tháng khác tháng gốc làm giảm chi của tháng hoàn (theo ngày giao dịch, nhất quán báo cáo) — có thể ra số âm; giữ nguyên.
+- Chuỗi i18n mới `pending: true`.

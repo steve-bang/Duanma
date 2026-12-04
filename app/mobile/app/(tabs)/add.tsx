@@ -5,12 +5,14 @@
  * mặc định thông minh (tài khoản/danh mục gần nhất), ngày nhanh, nhân bản từ giao dịch, hành vi sau khi lưu theo cấu hình.
  * Phụ thuộc: useData, logic/txnForm, ui.
  */
-import { t, hasKey, type MessageKey } from '@pfm/i18n';
+import { t, tf, hasKey, type MessageKey } from '@pfm/i18n';
 import { uuidv7 } from '@pfm/domain';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Crypto from 'expo-crypto';
 import React, { useEffect, useRef, useState } from 'react';
+import { Alert } from 'react-native';
 import { domainErrorKey } from '@/logic/authErrors';
+import { buildBudgetRows, newlyCrossed } from '@/logic/planVm';
 import { formatDate, formatMoney, localToday } from '@/logic/format';
 import {
   duplicateForm,
@@ -51,8 +53,10 @@ export default function AddTxn() {
   const [newCat, setNewCat] = useState('');
   const [fail, setFail] = useState<MessageKey>();
   const [savedNote, setSavedNote] = useState(false);
+  const [budgetAlert, setBudgetAlert] = useState<string[]>([]);
   const set = (p: Partial<TxnFormState>) => {
     setSavedNote(false);
+    setBudgetAlert([]);
     setF((x) => ({ ...x, ...p }));
   };
 
@@ -85,6 +89,20 @@ export default function AddTxn() {
     if (r.kind === 'create') return ledger!.createCategory({ name, type }).id;
     if (r.kind === 'restore') ledger!.editCategory(r.id, { archived: false });
     return r.id;
+  };
+
+  /** So sánh tiến độ ngân sách tháng của giao dịch trước và sau khi lưu; trả các dòng cảnh báo. */
+  const crossedBudgets = (d: Extract<typeof state, { kind: 'ready' }>['data'], month: string): string[] => {
+    if (!repos || !/^\d{4}-\d{2}$/.test(month)) return [];
+    const today = localToday(new Date());
+    const rows = (txns: typeof d.txns) =>
+      buildBudgetRows(d.budgets, month, d.accounts, d.categories, txns, d.rates, today, cfg);
+    return newlyCrossed(rows(d.txns), rows(repos.listTxns())).map((r) =>
+      tf('budget.alert.crossed', {
+        name: r.scopeNames ? r.scopeNames.join(', ') : t('budget.alert.total'),
+        pct: Math.round(r.progress.usageRatio * 100),
+      }),
+    );
   };
 
   const save = () => {
@@ -121,6 +139,10 @@ export default function AddTxn() {
       bump();
       setFail(undefined);
       setNewCat('');
+      // Cảnh báo ngân sách: chi vừa lưu làm một ngân sách chạm thêm ngưỡng (theo cấu hình) thì báo ngay.
+      const alerts = crossedBudgets(d, String(r.input.date ?? '').slice(0, 7));
+      setBudgetAlert(alerts);
+      if (alerts.length > 0 && cfg.txn.addAfterSave === 'activity') Alert.alert(alerts.join('\n'));
       if (cfg.txn.addAfterSave === 'activity') {
         setF(fresh());
         router.push('/(tabs)/activity');
@@ -304,6 +326,15 @@ export default function AddTxn() {
                 <T v="secondary" color="error" accessibilityLiveRegion="polite">
                   {t(fail)}
                 </T>
+              )}
+              {budgetAlert.length > 0 && (
+                <Card accessibilityRole="alert">
+                  {budgetAlert.map((line) => (
+                    <T key={line} v="secondary" color="warning">
+                      {line}
+                    </T>
+                  ))}
+                </Card>
               )}
               {savedNote && (
                 <Card

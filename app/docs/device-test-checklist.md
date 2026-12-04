@@ -42,6 +42,9 @@ Chạy trên **ít nhất một iPhone và một Android thật** (thêm máy c�
 - [ ] Bộ lọc kỳ/tài khoản, chuyển biểu đồ/bảng, xem giao dịch theo danh mục, biểu đồ 6 tháng.
 
 ## Hoạt động chính
+- [ ] Ngân sách: đặt tháng này, ghi chi vượt 80% rồi 100% → có thông báo ngay; Trang chủ hiện thẻ "Ngân sách cần chú ý"; chi đúng bằng hạn mức hiện "Đã dùng hết".
+- [ ] Sang tháng mới (hoặc chuyển tháng trên màn Ngân sách) → có nút "Sao chép ngân sách từ tháng trước".
+- [ ] Lưu trữ một danh mục đang có trong ngân sách → vẫn sửa được hạn mức. Đổi múi giờ máy sang nước khác → ngày/tháng vẫn theo giờ Việt Nam.
 - [ ] Thêm giao dịch: mở form → tài khoản/danh mục gần nhất đã chọn sẵn; gõ "50k" ra 50.000; nút Hôm nay/Hôm qua; lưu xong ở lại màn nhập với thông báo "Đã lưu".
 - [ ] Gõ danh mục mới, cố ý để thiếu số dư → báo lỗi, vào Danh mục không thấy danh mục vừa gõ; sửa lại số rồi lưu được.
 - [ ] Chuyển khoản có phí: phí vào đúng danh mục đã chọn; xóa giao dịch chuyển thì phí biến mất theo, hoàn tác thì cả hai quay lại.
