@@ -35,6 +35,11 @@ export type NewTxn = DistributiveOmit<
 
 export interface Clock {
   now(): Date;
+  /**
+   * Ngày hôm nay (YYYY-MM-DD) theo múi giờ người dùng (GEC-009). Không cung cấp thì dùng ngày UTC.
+   * Thiết bị phải cung cấp để người ở UTC+7 không bị coi "ngày mai/hôm qua" trong khoảng 00:00–07:00.
+   */
+  today?(): string;
 }
 
 export class LedgerService {
@@ -46,7 +51,7 @@ export class LedgerService {
   ) {}
 
   private today(): string {
-    return this.clock.now().toISOString().slice(0, 10);
+    return this.clock.today?.() ?? this.clock.now().toISOString().slice(0, 10);
   }
   private nowIso(): string {
     return this.clock.now().toISOString();
@@ -91,6 +96,23 @@ export class LedgerService {
     };
     this.repos.insertAccount(a);
     return a;
+  }
+
+  /**
+   * Nhập tỷ giá thủ công: 1 đơn vị `from` = `rateText` đơn vị tiền tệ gốc, hiệu lực từ hôm nay (CUR-BR-003).
+   * @param rateText chuỗi thập phân dùng dấu chấm, ví dụ "25380.5"; phải > 0
+   * @throws DomainError invalid_input nếu tiền tệ không hợp lệ/trùng tiền tệ gốc hoặc tỷ giá sai
+   */
+  setManualRate(from: string, rateText: string): void {
+    const known = this.cfg.currencies.some((c) => c.code === from);
+    if (!known || from === this.cfg.baseCurrency)
+      throw new DomainError('invalid_input', 'currency');
+    if (!/^\d+(\.\d+)?$/.test(rateText) || Number(rateText) <= 0)
+      throw new DomainError('invalid_input', 'rate');
+    this.repos.saveRate(
+      { from, to: this.cfg.baseCurrency, rate: rateText, asOf: this.today(), source: 'manual' },
+      this.newId(),
+    );
   }
 
   /** Lưu trữ / bỏ lưu trữ tài khoản; lịch sử giữ nguyên (ACC-BR-008..010, 013). */
@@ -262,7 +284,7 @@ export class RecurringService {
    * Mỗi quy tắc xử lý trong một giao dịch DB; chạy lại không tạo trùng nhờ mốc xử lý và khóa chống trùng.
    */
   run(): { occurrences: Occurrence[]; recorded: Txn[] } {
-    const today = this.clock.now().toISOString().slice(0, 10);
+    const today = this.clock.today?.() ?? this.clock.now().toISOString().slice(0, 10);
     const nowIso = this.clock.now().toISOString();
     const all: Occurrence[] = [];
     const recorded: Txn[] = [];
@@ -305,7 +327,7 @@ export class RecurringService {
         accounts: new Map(accounts.map((a) => [a.id, a])),
         categories: new Map(this.repos.listCategories().map((c) => [c.id, c])),
         cfg: this.cfg,
-        today: this.clock.now().toISOString().slice(0, 10),
+        today: this.clock.today?.() ?? this.clock.now().toISOString().slice(0, 10),
         balances: allBalances(accounts, txns),
         existing: txns,
       };

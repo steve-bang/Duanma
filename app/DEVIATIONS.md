@@ -20,9 +20,12 @@ Ghi lại mọi chỗ lệch tài liệu BA/thiết kế hoặc phải chọn kh
 
 ## Giai đoạn 3 (màn hình)
 - D-14: Mới làm lát cắt đầu (xác thực, Trang chủ, Hoạt động, Thêm giao dịch, Báo cáo theo danh mục, Hồ sơ, Tài khoản). Chưa làm: Ngân sách, Mục tiêu, Tài sản/Nợ, Giao dịch định kỳ, Dự báo, Gia đình, Premium (cờ mô phỏng) — dịch vụ/logic đã có ở giai đoạn 1–2, còn thiếu màn.
-- D-15: Báo cáo chỉ hiển thị tháng hiện tại (chưa chọn tháng, chưa so sánh kỳ).
-- D-16: Thêm giao dịch: ngày nhập dạng YYYY-MM-DD (chưa có bộ chọn ngày); chưa có sửa giao dịch trên UI (dịch vụ `editTxn` đã có); chưa tạo ngoại tệ/tỷ giá trên UI.
+- D-15: (đã xử lý) Báo cáo chọn được tháng (không xem tháng tương lai) và so sánh với tháng liền trước; chưa có so sánh theo khoảng tùy chọn hay theo quý/năm.
+- D-16: Thêm giao dịch: ngày nhập gõ tay DD/MM/YYYY (đã đổi theo yêu cầu; chưa có bộ chọn ngày dạng lịch); chưa tạo ngoại tệ/tỷ giá trên UI.
 - D-17: Do chưa có danh mục mặc định (D-10), người dùng tự nhập tên danh mục lần đầu ngay trong màn Thêm giao dịch.
 - D-18: Số vòng băm mật khẩu trên thiết bị đặt 100.000 (qua cấu hình runtime) để mở app không chậm; cần đo trên máy thật rồi chốt.
 - D-19: Chưa có lớp offline/đồng bộ: dữ liệu chỉ ở máy; trạng thái `offline` có sẵn trong UI nhưng chưa được kích hoạt tới khi nối hạ tầng.
+- D-20: Sửa giao dịch trên UI chỉ cho số tiền, ngày, ghi chú, danh mục (chi/thu); không đổi tài khoản hoặc loại; hoàn tiền, điều chỉnh, trả nợ chỉ xóa/khôi phục. Cần anh xác nhận có muốn đổi tài khoản khi sửa không.
+- D-21: Sửa lỗi múi giờ: "hôm nay" của dịch vụ trước đây lấy theo UTC; nay thiết bị truyền ngày địa phương qua `Clock.today` (GEC-009). Không truyền thì vẫn dùng UTC (mặc định cũ).
+- D-22: Tỷ giá chỉ nhập tay về tiền tệ gốc; tỷ giá tự động cần hạ tầng nên để lúc publish.
 

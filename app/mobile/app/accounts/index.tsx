@@ -13,12 +13,19 @@ export default function Accounts() {
   const router = useRouter();
   const { cfg, ledger, bump } = useRuntime();
   const { state, reload } = useData();
-  const shown = state.kind === 'ready' ? readyOrEmpty(state.data, state.data.accounts.length === 0) : state;
+  const shown =
+    state.kind === 'ready' ? readyOrEmpty(state.data, state.data.accounts.length === 0) : state;
   return (
     <Screen>
-      <T v="pageTitle" accessibilityRole="header">{t('account.list')}</T>
+      <T v="pageTitle" accessibilityRole="header">
+        {t('account.list')}
+      </T>
       <Button label={t('account.new')} onPress={() => router.push('/accounts/new')} />
-      <StateView state={shown} onRetry={reload} empty={{ title: t('home.empty.title'), body: t('home.empty.body') }}>
+      <StateView
+        state={shown}
+        onRetry={reload}
+        empty={{ title: t('home.empty.title'), body: t('home.empty.body') }}
+      >
         {(d) => {
           const bal = allBalances(d.accounts, d.txns);
           return (
@@ -29,8 +36,19 @@ export default function Accounts() {
                     <T>{a.name}</T>
                     <T>{formatMoney(bal.get(a.id) ?? 0, a.currency, cfg)}</T>
                   </View>
-                  {a.archived && <T v="caption" color="inkTertiary">{t('account.archived')}</T>}
-                  <Button kind="secondary" label={a.archived ? t('common.restore') : t('common.archive')} onPress={() => { ledger?.setAccountArchived(a.id, !a.archived); bump(); }} />
+                  {a.archived && (
+                    <T v="caption" color="inkTertiary">
+                      {t('account.archived')}
+                    </T>
+                  )}
+                  <Button
+                    kind="secondary"
+                    label={a.archived ? t('common.restore') : t('common.archive')}
+                    onPress={() => {
+                      ledger?.setAccountArchived(a.id, !a.archived);
+                      bump();
+                    }}
+                  />
                 </Card>
               ))}
             </>

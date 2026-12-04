@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DomainError, type RecurringRule } from '@pfm/domain';
-import { AuthService, migrate, pbkdf2Hasher, Repos } from '../src';
+import { AuthService, LedgerService, migrate, pbkdf2Hasher, Repos } from '../src';
 import { cfg, clock, memoryDriver, newId, setup } from './helpers';
 
 const code = (f: () => unknown) => {
@@ -343,5 +343,45 @@ describe('sửa Transfer (TXN-EC-008/010)', () => {
       ledger.balances().get(cash.id),
       ledger.balances().get(x.id),
     ]).toEqual([10 * M, 1 * M, 4 * M]);
+  });
+});
+
+describe('tỷ giá nhập tay và ngày theo múi giờ người dùng', () => {
+  it('nhập tỷ giá hợp lệ; từ chối tiền tệ gốc, lạ, hoặc số sai', () => {
+    const { ledger, repos } = setup();
+    ledger.setManualRate('USD', '25380.5');
+    expect(repos.listRates()).toEqual([
+      { from: 'USD', to: 'VND', rate: '25380.5', asOf: '2026-12-04', source: 'manual' },
+    ]);
+    for (const [c, r] of [
+      ['VND', '1'],
+      ['XYZ', '1'],
+      ['USD', '0'],
+      ['USD', '-5'],
+      ['USD', '25,380'],
+      ['USD', ''],
+    ] as const)
+      expect(code(() => ledger.setManualRate(c, r))).toBe('invalid_input');
+  });
+  it('dùng ngày địa phương của thiết bị khi có: 00:30 ngày 05 (UTC+7) vẫn ghi được ngày 05', () => {
+    const { repos } = setup();
+    const clk = { now: () => new Date('2026-12-04T17:30:00.000Z'), today: () => '2026-12-05' };
+    const ledger = new LedgerService(repos, cfg, clk, newId);
+    const a = ledger.createAccount({
+      name: 'Ví',
+      kind: 'cash',
+      currency: 'VND',
+      openingMinor: 1000,
+    });
+    const c = ledger.createCategory({ name: 'Ăn', type: 'expense' });
+    expect(() =>
+      ledger.createTxn({
+        type: 'expense',
+        accountId: a.id,
+        categoryId: c.id,
+        amountMinor: 100,
+        date: '2026-12-05',
+      }),
+    ).not.toThrow();
   });
 });

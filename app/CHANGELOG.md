@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Fixed
+- "Hôm nay" không còn lệch theo UTC trên thiết bị (người ở UTC+7 từ 0h–7h không bị báo ngày tương lai).
+
+### Changed
+- Báo cáo: chọn tháng và so sánh với tháng trước.
+- Ô ngày ở Thêm giao dịch nhập theo DD/MM/YYYY (có kiểm tra ngày thật).
+
+### Added
+- Ngoại tệ: chọn tiền tệ khi tạo tài khoản; màn Tỷ giá (nhập tay) từ Hồ sơ; `LedgerService.setManualRate`.
+- `Clock.today` để dùng ngày theo múi giờ người dùng.
+- Màn Sửa giao dịch (bấm vào dòng ở Hoạt động).
+
 ### Added (giai đoạn 3 — màn hình, lát cắt đầu tiên)
 - Ứng dụng Expo (mobile): đăng ký/đăng nhập, mở khóa Face ID/vân tay, Trang chủ, Hoạt động (xóa mềm + hoàn tác), Thêm giao dịch (chi/thu/chuyển + phí), Báo cáo theo danh mục, Hồ sơ, quản lý tài khoản.
 - Thành phần giao diện dùng chung với các trạng thái tải/trống/lỗi/offline/không có quyền; theme sáng/tối từ design token.

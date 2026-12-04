@@ -20,6 +20,7 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import * as SecureStore from 'expo-secure-store';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { t } from '@pfm/i18n';
+import { localToday } from '@/logic/format';
 import { stateFromError, type ScreenState } from '@/logic/screenState';
 import { getDriver } from './db';
 import { noblePasswordHasher } from './hasher';
@@ -56,7 +57,8 @@ interface Runtime {
 }
 
 const Ctx = createContext<Runtime | null>(null);
-const clock: Clock = { now: () => new Date() };
+// Ngày "hôm nay" theo giờ máy người dùng (GEC-009), không theo UTC.
+const clock: Clock = { now: () => new Date(), today: () => localToday(new Date()) };
 const newId = () => uuidv7(Date.now(), (n) => Crypto.getRandomBytes(n));
 
 export function AppRuntimeProvider({ children }: { children: React.ReactNode }) {

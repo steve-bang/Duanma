@@ -6,7 +6,7 @@
 import type { AppConfig } from '@pfm/config';
 import type { Account } from '@pfm/domain';
 import type { MessageKey } from '@pfm/i18n';
-import { parseAmountInput } from './format';
+import { parseAmountInput, parseDateInput } from './format';
 
 export type TxnKind = 'expense' | 'income' | 'transfer';
 export interface TxnFormState {
@@ -15,14 +15,15 @@ export interface TxnFormState {
   accountId?: string;
   toAccountId?: string;
   categoryId?: string;
-  date: string;
+  /** Ngày người dùng gõ, định dạng DD/MM/YYYY. */
+  dateText: string;
   note: string;
   feeText: string;
   /** Khóa chống ghi trùng sinh một lần khi mở màn; bấm Lưu nhiều lần vẫn một giao dịch. */
   idempotencyKey: string;
 }
 export type FormErrors = Partial<
-  Record<'amount' | 'account' | 'toAccount' | 'category' | 'fee', MessageKey>
+  Record<'amount' | 'date' | 'account' | 'toAccount' | 'category' | 'fee', MessageKey>
 >;
 export type FormResult =
   | { ok: true; input: Record<string, unknown>; fee?: { amountMinor: number; categoryId: string } }
@@ -56,6 +57,8 @@ export function validateTxnForm(
   if (overflow) errors.amount = 'error.amount_too_large';
   else if (amount === null || amount === 0) errors.amount = 'error.amount_zero';
   else if (amount > cfg.maxAmountMinor) errors.amount = 'error.amount_too_large';
+  const date = parseDateInput(f.dateText);
+  if (!date) errors.date = 'error.date_invalid';
   if (!f.accountId) errors.account = 'error.account_missing';
   if (f.kind === 'transfer') {
     if (!f.toAccountId) errors.toAccount = 'error.account_missing';
@@ -74,7 +77,7 @@ export function validateTxnForm(
   if (Object.keys(errors).length > 0 || amount === null) return { ok: false, errors };
 
   const common = {
-    date: f.date,
+    date,
     description: f.note.trim() || undefined,
     idempotencyKey: f.idempotencyKey,
   };

@@ -5,8 +5,9 @@
  */
 import { t } from '@pfm/i18n';
 import { Trash2 } from 'lucide-react-native';
+import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, Pressable } from 'react-native';
 import { formatDate } from '@/logic/format';
 import { describeTxn } from '@/logic/txnRow';
 import { readyOrEmpty } from '@/logic/screenState';
@@ -18,6 +19,7 @@ export default function Activity() {
   const { cfg, ledger, bump } = useRuntime();
   const { state, reload } = useData();
   const th = useTheme();
+  const router = useRouter();
   const [undo, setUndo] = useState<string | null>(null);
   const shown =
     state.kind === 'ready' ? readyOrEmpty(state.data, state.data.txns.length === 0) : state;
@@ -78,7 +80,12 @@ export default function Activity() {
                       key={x.id}
                       style={{ flexDirection: 'row', alignItems: 'center', gap: th.s.smd }}
                     >
-                      <View style={{ flex: 1 }}>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`${t('txn.edit')} ${formatDate(x.date)}`}
+                        onPress={() => router.push({ pathname: '/txn/[id]', params: { id: x.id } })}
+                        style={{ flex: 1, minHeight: 44 }}
+                      >
                         <MoneyText kind={row.kind} text={row.amountText} />
                         <T v="secondary" color="inkSecondary">
                           {row.subtitle}
@@ -86,7 +93,7 @@ export default function Activity() {
                         <T v="caption" color="inkTertiary">
                           {formatDate(x.date)}
                         </T>
-                      </View>
+                      </Pressable>
                       <IconButton
                         label={`${t('common.delete')} ${formatDate(x.date)}`}
                         onPress={() => del(x.id, x.version)}

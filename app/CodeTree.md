@@ -63,4 +63,9 @@ Mỗi file một dòng: mục đích, hàm/thành phần chính, phụ thuộc.
 - mobile/app/(tabs)/ home, activity, add, reports, profile — 5 tab chính.
 - mobile/app/accounts/ index, new — quản lý tài khoản (lưu trữ, không xóa cứng).
 - mobile/test/ logic, flow, hasher — test logic thuần, luồng chính trên SQLite bộ nhớ, kiểm chéo hàm băm.
+- mobile/src/logic/txnEdit.ts — isEditable, initialEditForm, buildEditPatch: biểu mẫu và bản vá Sửa giao dịch.
+- mobile/src/logic/reportVm.ts — buildReport, shiftMonth, monthLabel: báo cáo tháng + so sánh tháng trước.
+- mobile/app/txn/[id].tsx — màn Sửa giao dịch; mobile/test/edit-report.test.ts — test sửa giao dịch và báo cáo tháng.
+- mobile/src/logic/rateInput.ts — parseRateInput, formatRate: đọc/hiển thị tỷ giá định dạng Việt.
+- mobile/app/rates.tsx — màn Tỷ giá (nhập tay, hiển thị tỷ giá hiện tại).
 

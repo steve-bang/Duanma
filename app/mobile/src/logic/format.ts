@@ -50,6 +50,19 @@ export function formatDate(iso: string): string {
   return `${d}/${m}/${y}`;
 }
 
+/**
+ * Đọc ngày người dùng gõ "DD/MM/YYYY" (cho phép D/M/YYYY) → ISO "YYYY-MM-DD"; null nếu không phải ngày có thật.
+ */
+export function parseDateInput(text: string): string | null {
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text.trim());
+  if (!m) return null;
+  const [d, mo, y] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${y}-${p(mo)}-${p(d)}`;
+}
+
 /** Ngày hôm nay (YYYY-MM-DD) theo giờ địa phương của thiết bị, đúng quy tắc GEC-009 (lưu ngày, không lưu giờ). */
 export function localToday(now: Date): string {
   const p = (n: number) => String(n).padStart(2, '0');

@@ -11,13 +11,27 @@ export default function Profile() {
   const { cfg, biometricEnabled, setBiometric, signOut } = useRuntime();
   return (
     <Screen>
-      <T v="pageTitle" accessibilityRole="header">{t('profile.title')}</T>
+      <T v="pageTitle" accessibilityRole="header">
+        {t('profile.title')}
+      </T>
       <Button kind="secondary" label={t('profile.accounts')} onPress={() => rt.push('/accounts')} />
+      <Button kind="secondary" label={t('profile.rates')} onPress={() => rt.push('/rates')} />
       {cfg.featureFlags.biometricLogin && (
-        <Card style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 56 }}>
+        <Card
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            minHeight: 56,
+          }}
+        >
           <T>{t('auth.biometric')}</T>
           <View style={{ minWidth: 44, minHeight: 44, justifyContent: 'center' }}>
-            <Switch accessibilityLabel={t('auth.biometric')} value={biometricEnabled} onValueChange={(v) => void setBiometric(v)} />
+            <Switch
+              accessibilityLabel={t('auth.biometric')}
+              value={biometricEnabled}
+              onValueChange={(v) => void setBiometric(v)}
+            />
           </View>
         </Card>
       )}

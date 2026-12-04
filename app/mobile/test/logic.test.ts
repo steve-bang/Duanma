@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultConfig as cfg } from '@pfm/config';
 import { DomainError, type Account, type Txn } from '@pfm/domain';
-import { formatDate, formatMoney, localToday, parseAmountInput } from '../src/logic/format';
+import { formatDate, formatMoney, localToday, parseAmountInput, parseDateInput } from '../src/logic/format';
 import { validateTxnForm, type TxnFormState } from '../src/logic/txnForm';
 import { readyOrEmpty, stateFromError } from '../src/logic/screenState';
 import { buildCategoryBreakdown, buildHome } from '../src/logic/homeVm';
@@ -17,6 +17,12 @@ describe('định dạng', () => {
     expect(formatMoney(-5_000, 'VND', cfg)).toBe('−5.000 ₫');
     expect(formatMoney(5, 'USD', cfg)).toBe('0,05 USD');
     expect(formatMoney(1, 'VND', cfg, true)).toBe('••••• ₫');
+  });
+  it('đọc ngày DD/MM/YYYY', () => {
+    expect(parseDateInput('04/12/2026')).toBe('2026-12-04');
+    expect(parseDateInput('4/1/2026')).toBe('2026-01-04');
+    expect(parseDateInput('31/02/2026')).toBeNull();
+    expect(parseDateInput('2026-12-04')).toBeNull();
   });
   it('đọc số tiền người dùng gõ', () => {
     expect(parseAmountInput('1.500.000', 0)).toBe(1_500_000);
@@ -35,9 +41,12 @@ describe('định dạng', () => {
 
 describe('biểu mẫu giao dịch', () => {
   const accounts = [acc('A', M), acc('B', 0), acc('W', 0, { currency: 'USD' })];
-  const base: TxnFormState = { kind: 'expense', amountText: '50.000', accountId: 'A', categoryId: 'food', date: '2026-12-04', note: ' cà phê ', feeText: '', idempotencyKey: 'k' };
+  const base: TxnFormState = { kind: 'expense', amountText: '50.000', accountId: 'A', categoryId: 'food', dateText: '04/12/2026', note: ' cà phê ', feeText: '', idempotencyKey: 'k' };
   it('hợp lệ → đầu vào gọn, có khóa chống trùng', () => {
     expect(validateTxnForm(base, accounts, cfg)).toEqual({ ok: true, input: { type: 'expense', accountId: 'A', categoryId: 'food', amountMinor: 50_000, date: '2026-12-04', description: 'cà phê', idempotencyKey: 'k' } });
+  });
+  it('ngày sai định dạng', () => {
+    expect(validateTxnForm({ ...base, dateText: '2026-12-04' }, accounts, cfg)).toMatchObject({ ok: false, errors: { date: 'error.date_invalid' } });
   });
   it('số tiền 0/rỗng, thiếu tài khoản, thiếu danh mục', () => {
     const r = validateTxnForm({ ...base, amountText: '0', accountId: undefined, categoryId: undefined }, accounts, cfg);
@@ -85,5 +94,17 @@ describe('số liệu Trang chủ (dùng công thức chung)', () => {
     const b = buildCategoryBreakdown(accounts, txns, [], '2026-12', '2026-12-04', cfg);
     expect(b.map((x) => x.categoryId)).toEqual(['rent', 'food']);
     expect(b.reduce((s, x) => s + x.pct, 0)).toBeCloseTo(100);
+  });
+});
+
+describe('tỷ giá nhập tay', () => {
+  it('đọc và hiển thị theo định dạng Việt', async () => {
+    const { parseRateInput, formatRate } = await import('../src/logic/rateInput');
+    expect(parseRateInput('25.380,5')).toBe('25380.5');
+    expect(parseRateInput('25380')).toBe('25380');
+    expect(parseRateInput('0')).toBeNull();
+    expect(parseRateInput('abc')).toBeNull();
+    expect(parseRateInput('')).toBeNull();
+    expect(formatRate('25380.5')).toBe('25.380,5');
   });
 });

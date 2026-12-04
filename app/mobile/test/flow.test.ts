@@ -25,7 +25,7 @@ describe('luồng chính', () => {
     const a = ledger.createAccount({ name: 'Ví', kind: 'cash', currency: 'VND', openingMinor: 1_000_000 });
     const food = ledger.createCategory({ name: 'Ăn uống', type: 'expense' });
     const today = '2026-12-04';
-    const form = { kind: 'expense' as const, amountText: '50.000', accountId: a.id, categoryId: food.id, date: today, note: '', feeText: '', idempotencyKey: 'k1' };
+    const form = { kind: 'expense' as const, amountText: '50.000', accountId: a.id, categoryId: food.id, dateText: '04/12/2026', note: '', feeText: '', idempotencyKey: 'k1' };
     const r = validateTxnForm(form, repos.listAccounts(), cfg);
     if (!r.ok) throw new Error('form');
     const t1 = ledger.createTxn(r.input as never);
@@ -49,7 +49,7 @@ describe('luồng chính', () => {
     const b = ledger.createAccount({ name: 'B', kind: 'bank', currency: 'VND', openingMinor: 0 });
     const fee = ledger.createCategory({ name: 'Phí', type: 'expense' });
     const r = validateTxnForm(
-      { kind: 'transfer', amountText: '200.000', accountId: a.id, toAccountId: b.id, date: '2026-12-04', note: '', feeText: '1.000', idempotencyKey: 'k2' },
+      { kind: 'transfer', amountText: '200.000', accountId: a.id, toAccountId: b.id, dateText: '04/12/2026', note: '', feeText: '1.000', idempotencyKey: 'k2' },
       repos.listAccounts(), cfg, fee.id,
     );
     if (!r.ok) throw new Error('form');
@@ -58,4 +58,17 @@ describe('luồng chính', () => {
     expect(h.expenseMinor).toBe(1_000);
     expect(h.totalBalanceMinor).toBe(999_000);
   });
+
+  it('ngoại tệ: thiếu tỷ giá thì có ghi chú và không cộng; có tỷ giá thì quy đổi', () => {
+    const { ledger, repos } = setup();
+    ledger.createAccount({ name: 'VND', kind: 'cash', currency: 'VND', openingMinor: 1_000_000 });
+    ledger.createAccount({ name: 'USD', kind: 'bank', currency: 'USD', openingMinor: 10_000 }); // 100,00 USD
+    const home = () => buildHome(repos.listAccounts(), repos.listTxns(), [], [], repos.listRates(), '2026-12-04', cfg);
+    expect(home().totalBalanceMinor).toBe(1_000_000);
+    expect(home().notes.length).toBeGreaterThan(0);
+    ledger.setManualRate('USD', '25000');
+    expect(home().totalBalanceMinor).toBe(1_000_000 + 2_500_000);
+    expect(home().notes).toEqual([]);
+  });
 });
+
