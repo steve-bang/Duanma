@@ -11,6 +11,7 @@ export * from './fx';
 export * from './reports';
 export * from './budget';
 export * from './networth';
+export * from './networthHistory';
 export * from './goals';
 export * from './recurring';
 export * from './forecast';

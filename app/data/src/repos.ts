@@ -7,6 +7,8 @@ import { DomainError } from '@pfm/domain';
 import type {
   Account,
   Asset,
+  AssetValuation,
+  LiabilityChange,
   Category,
   Contribution,
   FxRate,
@@ -135,6 +137,20 @@ export class Repos {
         archived: n(r.archived) === 1,
         ...audit(r),
       }));
+  }
+  /** Đổi tên và/hoặc lưu trữ-khôi phục danh mục của người dùng; danh mục mặc định không đổi trực tiếp (CAT-BR-006). */
+  updateCategory(id: string, patch: { name?: string; archived?: boolean }, nowIso: string): void {
+    const r = this.db.run(
+      'UPDATE categories SET name=COALESCE(?,name),archived=COALESCE(?,archived),version=version+1,updated_at=? WHERE id=? AND user_id=? AND is_default=0 AND deleted_at IS NULL',
+      [
+        patch.name ?? null,
+        patch.archived === undefined ? null : patch.archived ? 1 : 0,
+        nowIso,
+        id,
+        this.userId,
+      ],
+    );
+    if (r.changes === 0) throw new DomainError('permission_denied');
   }
   archiveCategory(id: string, nowIso: string): void {
     const r = this.db.run(
@@ -402,6 +418,22 @@ export class Repos {
         scope: JSON.parse(s(r.scope_json)) as Budget['scope'],
       }));
   }
+  /** Xóa mềm ngân sách (không xóa cứng dữ liệu người dùng). */
+  softDeleteBudget(id: string, nowIso: string): void {
+    const r = this.db.run(
+      'UPDATE budgets SET deleted_at=?,version=version+1,updated_at=? WHERE id=? AND user_id=? AND deleted_at IS NULL',
+      [nowIso, nowIso, id, this.userId],
+    );
+    if (r.changes === 0) throw new DomainError('invalid_input', 'budget');
+  }
+  /** Đổi trạng thái mục tiêu (tạm dừng, lưu trữ, khôi phục). */
+  setGoalStatus(id: string, status: Goal['status'], nowIso: string): void {
+    const r = this.db.run(
+      'UPDATE goals SET status=?,version=version+1,updated_at=? WHERE id=? AND user_id=? AND deleted_at IS NULL',
+      [status, nowIso, id, this.userId],
+    );
+    if (r.changes === 0) throw new DomainError('invalid_input', 'goal');
+  }
   insertAsset(a: Asset): void {
     this.db.run(
       `INSERT INTO assets (id,user_id,name,type,value_minor,currency,acquired_on,owned,version,created_at,updated_at,deleted_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
@@ -472,7 +504,98 @@ export class Repos {
         annualRatePct: no(r.annual_rate_pct),
         dueDate: so(r.due_date),
         status: s(r.status) as Liability['status'],
+        archived: n(r.archived) === 1,
         ...audit(r),
+      }));
+  }
+  /** Cập nhật mọi trường sửa được của tài sản (khóa lạc quan). */
+  updateAsset(a: Asset, expectedVersion: number): void {
+    const r = this.db.run(
+      'UPDATE assets SET name=?,type=?,value_minor=?,acquired_on=?,owned=?,version=?,updated_at=? WHERE id=? AND user_id=? AND version=? AND deleted_at IS NULL',
+      [
+        a.name,
+        a.type,
+        a.valueMinor,
+        a.acquiredOn ?? null,
+        a.owned ? 1 : 0,
+        a.version,
+        a.updatedAt,
+        a.id,
+        this.userId,
+        expectedVersion,
+      ],
+    );
+    if (r.changes === 0) throw new DomainError('version_conflict');
+  }
+  /** Cập nhật mọi trường sửa được của khoản nợ (khóa lạc quan). */
+  updateLiabilityFull(l: Liability, expectedVersion: number): void {
+    const r = this.db.run(
+      'UPDATE liabilities SET name=?,type=?,outstanding_minor=?,annual_rate_pct=?,due_date=?,status=?,archived=?,version=?,updated_at=? WHERE id=? AND user_id=? AND version=? AND deleted_at IS NULL',
+      [
+        l.name,
+        l.type,
+        l.outstandingMinor,
+        l.annualRatePct ?? null,
+        l.dueDate ?? null,
+        l.status,
+        l.archived ? 1 : 0,
+        l.version,
+        l.updatedAt,
+        l.id,
+        this.userId,
+        expectedVersion,
+      ],
+    );
+    if (r.changes === 0) throw new DomainError('version_conflict');
+  }
+  insertAssetValuation(v: AssetValuation, id: string, nowIso: string): void {
+    this.db.run(
+      'INSERT INTO asset_valuations (id,user_id,asset_id,as_of,value_minor,note,kind,created_at) VALUES (?,?,?,?,?,?,?,?)',
+      [id, this.userId, v.assetId, v.asOf, v.valueMinor, v.note ?? null, v.kind, nowIso],
+    );
+  }
+  /** Lịch sử định giá, cũ → mới theo ngày hiệu lực rồi thời điểm ghi. */
+  listAssetValuations(assetId?: string): AssetValuation[] {
+    return this.db
+      .all<Row>('SELECT * FROM asset_valuations WHERE user_id=? ORDER BY as_of, created_at', [
+        this.userId,
+      ])
+      .filter((r) => !assetId || s(r.asset_id) === assetId)
+      .map((r) => ({
+        assetId: s(r.asset_id),
+        asOf: s(r.as_of),
+        valueMinor: n(r.value_minor),
+        note: so(r.note),
+        kind: s(r.kind) as AssetValuation['kind'],
+      }));
+  }
+  insertLiabilityChange(c: LiabilityChange, id: string, nowIso: string): void {
+    this.db.run(
+      'INSERT INTO liability_changes (id,user_id,liability_id,as_of,outstanding_minor,kind,reason,created_at) VALUES (?,?,?,?,?,?,?,?)',
+      [
+        id,
+        this.userId,
+        c.liabilityId,
+        c.asOf,
+        c.outstandingMinor,
+        c.kind,
+        c.reason ?? null,
+        nowIso,
+      ],
+    );
+  }
+  listLiabilityChanges(liabilityId?: string): LiabilityChange[] {
+    return this.db
+      .all<Row>('SELECT * FROM liability_changes WHERE user_id=? ORDER BY as_of, created_at', [
+        this.userId,
+      ])
+      .filter((r) => !liabilityId || s(r.liability_id) === liabilityId)
+      .map((r) => ({
+        liabilityId: s(r.liability_id),
+        asOf: s(r.as_of),
+        outstandingMinor: n(r.outstanding_minor),
+        kind: s(r.kind) as LiabilityChange['kind'],
+        reason: so(r.reason),
       }));
   }
   updateLiability(l: Liability, expectedVersion: number): void {

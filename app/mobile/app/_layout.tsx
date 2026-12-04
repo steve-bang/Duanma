@@ -31,11 +31,17 @@ function Gate() {
   return <Stack screenOptions={{ headerShown: false }} />;
 }
 
+/** Thanh trạng thái theo chế độ sáng/tối thực dùng (kể cả khi người dùng ghi đè hệ thống). */
+function ThemedStatusBar() {
+  const th = useTheme();
+  return <StatusBar style={th.dark ? 'light' : 'dark'} />;
+}
+
 export default function Root() {
   return (
     <SafeAreaProvider>
       <AppRuntimeProvider>
-        <StatusBar style="auto" />
+        <ThemedStatusBar />
         <Gate />
       </AppRuntimeProvider>
     </SafeAreaProvider>

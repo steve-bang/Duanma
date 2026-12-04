@@ -123,4 +123,24 @@ export interface Liability extends Audit {
   annualRatePct?: number;
   dueDate?: ISODate;
   status: LiabilityStatus;
+  /** Lưu trữ chỉ ẩn khỏi danh sách; dư nợ còn lại vẫn tính vào Net Worth (NW-BR-012). */
+  archived?: boolean;
+}
+
+/** Một lần định giá tài sản (AST-BR-005/006): giá trị hiện tại là lần mới nhất theo `asOf`. */
+export interface AssetValuation {
+  assetId: ID;
+  asOf: ISODate;
+  valueMinor: number;
+  note?: string;
+  kind: 'initial' | 'update';
+}
+
+/** Một lần thay đổi dư nợ: cập nhật tay có lý do, hoặc trả gốc. */
+export interface LiabilityChange {
+  liabilityId: ID;
+  asOf: ISODate;
+  outstandingMinor: number;
+  kind: 'initial' | 'update' | 'repayment';
+  reason?: string;
 }

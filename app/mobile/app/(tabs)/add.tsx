@@ -10,8 +10,11 @@ import * as Crypto from 'expo-crypto';
 import React, { useState } from 'react';
 import { Alert } from 'react-native';
 import { domainErrorKey } from '@/logic/authErrors';
-import { formatDate, localToday } from '@/logic/format';
-import { validateTxnForm, type FormErrors, type TxnFormState, type TxnKind } from '@/logic/txnForm';
+import { formatDate, formatMoney, localToday } from '@/logic/format';
+import {
+  refundCandidates,
+  validateTxnForm,
+  type FormErrors, type TxnFormState, type TxnKind } from '@/logic/txnForm';
 import { Button, Choice, Field, Screen, StateView, T } from '@/components/ui';
 import { useData, useRuntime } from '@/runtime/AppRuntime';
 
@@ -40,8 +43,11 @@ export default function AddTxn() {
     try {
       let categoryId = f.categoryId;
       // Chưa có danh mục (D-10: không tạo sẵn): tạo theo tên người dùng nhập.
-      if (f.kind !== 'transfer' && !categoryId && newCat.trim())
-        categoryId = ledger.createCategory({ name: newCat, type: f.kind }).id;
+      if (f.kind !== 'transfer' && !f.refundOfId && !categoryId && newCat.trim())
+        categoryId = ledger.createCategory({
+          name: newCat,
+          type: f.kind === 'refund' ? 'expense' : f.kind,
+        }).id;
       const r = validateTxnForm(
         { ...f, categoryId },
         d.accounts.filter((a) => !a.archived),
@@ -70,18 +76,22 @@ export default function AddTxn() {
       <StateView state={state} onRetry={reload}>
         {(d) => {
           const accounts = d.accounts.filter((a) => !a.archived);
-          const cats = d.categories.filter((c) => !c.archived && c.type === f.kind);
+          const cats = d.categories.filter(
+            (c) => !c.archived && c.type === (f.kind === 'refund' ? 'expense' : f.kind),
+          );
+          const cands = f.kind === 'refund' ? refundCandidates(d.txns) : [];
           const feeCat = d.categories.find((c) => !c.archived && c.type === 'expense')?.id;
           const accOpts = accounts.map((a) => ({ value: a.id, label: a.name }));
           return (
             <>
               <Choice<TxnKind>
                 value={f.kind}
-                onChange={(kind) => set({ kind, categoryId: undefined })}
+                onChange={(kind) => set({ kind, categoryId: undefined, refundOfId: undefined })}
                 options={[
                   { value: 'expense', label: t('txn.type.expense') },
                   { value: 'income', label: t('txn.type.income') },
                   { value: 'transfer', label: t('txn.type.transfer') },
+                  { value: 'refund', label: t('txn.type.refund') },
                 ]}
               />
               <Field
@@ -102,6 +112,32 @@ export default function AddTxn() {
                 <T v="secondary" color="error">
                   {t(errors.account)}
                 </T>
+              )}
+              {f.kind === 'refund' && cands.length > 0 && (
+                <>
+                  <T v="label">{t('txn.refund_of')}</T>
+                  <Choice
+                    value={f.refundOfId ?? 'none'}
+                    onChange={(v) => {
+                      const c = cands.find((x) => x.id === v);
+                      set({ refundOfId: c?.id, accountId: c?.accountId ?? f.accountId });
+                    }}
+                    options={[
+                      { value: 'none', label: t('txn.refund_of.none') },
+                      ...cands.map((c) => {
+                        const orig = d.txns.find((x) => x.id === c.id);
+                        const cat = d.categories.find(
+                          (k) => orig && 'categoryId' in orig && k.id === orig.categoryId,
+                        );
+                        const a = d.accounts.find((x) => x.id === c.accountId);
+                        return {
+                          value: c.id,
+                          label: `${formatDate(c.date)} · ${cat?.name ?? ''} · ${formatMoney(c.remainingMinor, a?.currency ?? cfg.baseCurrency, cfg)} ${t('txn.refund_remaining')}`,
+                        };
+                      }),
+                    ]}
+                  />
+                </>
               )}
               {f.kind === 'transfer' ? (
                 <>
@@ -124,7 +160,7 @@ export default function AddTxn() {
                     error={errors.fee}
                   />
                 </>
-              ) : (
+              ) : f.kind === 'refund' && f.refundOfId ? null : (
                 <>
                   <T v="label">{t('txn.category')}</T>
                   {cats.length > 0 && (

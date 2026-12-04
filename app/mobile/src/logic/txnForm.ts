@@ -4,17 +4,19 @@
  * Phụ thuộc: @pfm/domain (kiểu), @pfm/config, ./format.
  */
 import type { AppConfig } from '@pfm/config';
-import type { Account } from '@pfm/domain';
+import { refundableRemaining, type Account, type Txn } from '@pfm/domain';
 import type { MessageKey } from '@pfm/i18n';
 import { parseAmountInput, parseDateInput } from './format';
 
-export type TxnKind = 'expense' | 'income' | 'transfer';
+export type TxnKind = 'expense' | 'income' | 'transfer' | 'refund';
 export interface TxnFormState {
   kind: TxnKind;
   amountText: string;
   accountId?: string;
   toAccountId?: string;
   categoryId?: string;
+  /** Giao dịch chi gốc được hoàn (tùy chọn); không chọn thì bắt buộc có danh mục (TXN-BR-025). */
+  refundOfId?: string;
   /** Ngày người dùng gõ, định dạng DD/MM/YYYY. */
   dateText: string;
   note: string;
@@ -65,6 +67,8 @@ export function validateTxnForm(
     else if (f.toAccountId === f.accountId) errors.toAccount = 'error.transfer_same_account';
     else if (currencyOfAccount(accounts, f.toAccountId, cfg) !== cur)
       errors.toAccount = 'error.currency_mismatch';
+  } else if (f.kind === 'refund') {
+    if (!f.refundOfId && !f.categoryId) errors.category = 'error.category_missing';
   } else if (!f.categoryId) errors.category = 'error.category_missing';
 
   let fee: { amountMinor: number; categoryId: string } | undefined;
@@ -93,6 +97,17 @@ export function validateTxnForm(
       },
       fee,
     };
+  if (f.kind === 'refund')
+    return {
+      ok: true,
+      input: {
+        type: 'refund',
+        accountId: f.accountId,
+        amountMinor: amount,
+        ...(f.refundOfId ? { refundOfId: f.refundOfId } : { categoryId: f.categoryId }),
+        ...common,
+      },
+    };
   return {
     ok: true,
     input: {
@@ -103,4 +118,25 @@ export function validateTxnForm(
       ...common,
     },
   };
+}
+
+/**
+ * Các giao dịch chi còn có thể hoàn (còn lại > 0), mới nhất trước, tối đa `limit` (TXN-EC-014).
+ * @returns id, tài khoản gốc và số còn hoàn được (đơn vị nhỏ nhất)
+ */
+export function refundCandidates(
+  txns: Txn[],
+  limit = 10,
+): { id: string; accountId: string; remainingMinor: number; date: string }[] {
+  return txns
+    .filter((x) => x.type === 'expense' && !x.deletedAt)
+    .map((x) => ({
+      id: x.id,
+      accountId: 'accountId' in x ? x.accountId : '',
+      remainingMinor: refundableRemaining(x, txns),
+      date: x.date,
+    }))
+    .filter((x) => x.remainingMinor > 0)
+    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
+    .slice(0, limit);
 }

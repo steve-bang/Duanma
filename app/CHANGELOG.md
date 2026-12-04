@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Added (giai đoạn 5–7)
+- Danh mục: tạo/đổi tên/lưu trữ/khôi phục, chống trùng tên; sửa tài khoản và điều chỉnh số dư có lý do; tìm kiếm và lọc giao dịch (từ khóa không dấu, loại, tài khoản); hoàn tiền liên kết giao dịch chi gốc.
+- Dự báo dòng tiền: tầm nhìn/nguồn chọn được, giả định nêu rõ, cảnh báo số dư âm, chi tiết theo tuần.
+- Gói của tôi (Premium thử nghiệm): so sánh gói, mức dùng quy tắc định kỳ.
+- Gia đình: `FamilyService` + migration v4 (nhóm, vai trò, lời mời có hạn, chia sẻ tài khoản, chuyển quyền, giải tán), nút disabled kèm lý do theo vai trò.
+- Cài đặt: giao diện theo hệ thống/sáng/tối; Đổi mật khẩu; lịch sử Tài sản ròng theo tháng.
+- Cấu hình: `forecastHorizonDays`, `forecastHistoryWindowDays`, `netWorthHistoryMonths`.
+
 ### Fixed
 - "Hôm nay" không còn lệch theo UTC trên thiết bị (người ở UTC+7 từ 0h–7h không bị báo ngày tương lai).
 
@@ -10,6 +18,10 @@
 - Ô ngày ở Thêm giao dịch nhập theo DD/MM/YYYY (có kiểm tra ngày thật).
 
 ### Added
+- Tài sản và Khoản nợ: `WealthService` (tạo, định giá lại có lịch sử, cập nhật dư nợ có lý do, lưu trữ), migration v3, màn Tài sản ròng/chi tiết tài sản/chi tiết nợ (trả nợ gốc + lãi, lịch trả ước tính). `repayDebt` kiểm tra tiền tệ và ghi lịch sử dư nợ.
+- Giao dịch định kỳ: `createRule`/`updateRule`/`setRuleStatus` (kiểm tra danh mục, tài khoản, giới hạn gói), màn danh sách + xác nhận/bỏ qua lần chờ + tạo/sửa quy tắc; Trang chủ nhắc số khoản chờ xác nhận và hiện Tài sản ròng.
+- Cấu hình: `assetTypes`, `liabilityTypes`, `defaultScheduleMonths`, `currentPlan()`.
+- Ngân sách (theo tháng, tổng hoặc theo danh mục, cảnh báo ngưỡng, xóa mềm) và Mục tiêu (tiến độ, mốc, ước tính, đóng góp, tạm dừng/lưu trữ): dịch vụ `PlanService` và các màn hình; cấu hình `goalMilestonesPct`.
 - Ngoại tệ: chọn tiền tệ khi tạo tài khoản; màn Tỷ giá (nhập tay) từ Hồ sơ; `LedgerService.setManualRate`.
 - `Clock.today` để dùng ngày theo múi giờ người dùng.
 - Màn Sửa giao dịch (bấm vào dòng ở Hoạt động).

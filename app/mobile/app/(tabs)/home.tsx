@@ -7,8 +7,9 @@ import { t } from '@pfm/i18n';
 import { useRouter } from 'expo-router';
 import { Eye, EyeOff } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { buildHome } from '@/logic/homeVm';
+import { buildPending } from '@/logic/recurringVm';
 import { formatMoney, localToday } from '@/logic/format';
 import { readyOrEmpty } from '@/logic/screenState';
 import { Card, IconButton, MoneyText, Screen, StateView, T } from '@/components/ui';
@@ -41,6 +42,7 @@ export default function HomeScreen() {
         }}
       >
         {(d) => {
+          const pendingCount = buildPending(d.rules, d.occurrences).length;
           const h = buildHome(
             d.accounts,
             d.txns,
@@ -87,6 +89,29 @@ export default function HomeScreen() {
                 <Row label={t('home.expense')} text={m(h.expenseMinor)} kind="expense" />
                 <Row label={t('home.net')} text={m(h.netMinor)} />
               </Card>
+              {pendingCount > 0 && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${pendingCount} ${t('recurring.pending_banner')}`}
+                  onPress={() => router.push('/recurring')}
+                  style={{ minHeight: 44 }}
+                >
+                  <Card>
+                    <T color="primary">{`${pendingCount} ${t('recurring.pending_banner')}`}</T>
+                  </Card>
+                </Pressable>
+              )}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('home.networth')}
+                onPress={() => router.push('/wealth')}
+                style={{ minHeight: 44 }}
+              >
+                <Card style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  <T color="inkSecondary">{t('home.networth')}</T>
+                  <MoneyText text={m(h.netWorthMinor)} />
+                </Card>
+              </Pressable>
               <T v="sectionTitle">{t('home.accounts')}</T>
               {h.accounts.map(({ account, balanceMinor }) => (
                 <Card

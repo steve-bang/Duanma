@@ -23,7 +23,8 @@ export type ErrorCode =
   | 'invalid_input'
   | 'rate_missing'
   | 'limit_reached'
-  | 'duplicate_budget';
+  | 'duplicate_budget'
+  | 'duplicate_name';
 
 /** Lỗi nghiệp vụ có mã ổn định để UI dịch. */
 export class DomainError extends Error {

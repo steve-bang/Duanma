@@ -43,6 +43,11 @@ export default function Accounts() {
                   )}
                   <Button
                     kind="secondary"
+                    label={t('common.edit')}
+                    onPress={() => router.push({ pathname: '/accounts/[id]', params: { id: a.id } })}
+                  />
+                  <Button
+                    kind="secondary"
                     label={a.archived ? t('common.restore') : t('common.archive')}
                     onPress={() => {
                       ledger?.setAccountArchived(a.id, !a.archived);

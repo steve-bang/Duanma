@@ -15,6 +15,19 @@ export default function Profile() {
         {t('profile.title')}
       </T>
       <Button kind="secondary" label={t('profile.accounts')} onPress={() => rt.push('/accounts')} />
+      <Button kind="secondary" label={t('profile.settings')} onPress={() => rt.push('/settings')} />
+      <Button
+        kind="secondary"
+        label={t('profile.categories')}
+        onPress={() => rt.push('/categories')}
+      />
+      <Button kind="secondary" label={t('profile.wealth')} onPress={() => rt.push('/wealth')} />
+      <Button kind="secondary" label={t('profile.recurring')} onPress={() => rt.push('/recurring')} />
+      <Button kind="secondary" label={t('profile.budgets')} onPress={() => rt.push('/budgets')} />
+      <Button kind="secondary" label={t('profile.goals')} onPress={() => rt.push('/goals')} />
+      <Button kind="secondary" label={t('profile.forecast')} onPress={() => rt.push('/forecast')} />
+      <Button kind="secondary" label={t('profile.premium')} onPress={() => rt.push('/premium')} />
+      <Button kind="secondary" label={t('profile.family')} onPress={() => rt.push('/family')} />
       <Button kind="secondary" label={t('profile.rates')} onPress={() => rt.push('/rates')} />
       {cfg.featureFlags.biometricLogin && (
         <Card

@@ -68,4 +68,22 @@ Mỗi file một dòng: mục đích, hàm/thành phần chính, phụ thuộc.
 - mobile/app/txn/[id].tsx — màn Sửa giao dịch; mobile/test/edit-report.test.ts — test sửa giao dịch và báo cáo tháng.
 - mobile/src/logic/rateInput.ts — parseRateInput, formatRate: đọc/hiển thị tỷ giá định dạng Việt.
 - mobile/app/rates.tsx — màn Tỷ giá (nhập tay, hiển thị tỷ giá hiện tại).
+- data/src/planning.ts — PlanService: saveBudget, deleteBudget, createGoal, contribute, setGoalStatus (kiểm tra luật trước khi ghi). data/test/planning.test.ts — test dịch vụ.
+- mobile/src/logic/planVm.ts — buildBudgetRows, buildGoalRows: số liệu hiển thị Ngân sách/Mục tiêu. mobile/src/logic/planForm.ts — validateBudgetForm, validateGoalForm, validateContribution.
+- mobile/app/budgets/ index, edit — Ngân sách; mobile/app/goals/ index, new — Mục tiêu; mobile/test/plan.test.ts — test logic.
+- mobile/src/components/ui.tsx: thêm MultiChoice, ProgressBar.
+- data/src/wealth.ts — WealthService: createAsset, revalue, editAsset, setAssetOwned, createLiability, editLiability, adjustOutstanding, setLiabilityArchived. data/test/wealth.test.ts — test tài sản, nợ, định kỳ (dịch vụ).
+- data/src/services.ts: RecurringService thêm createRule, updateRule, setRuleStatus; repayDebt kiểm tra tiền tệ + ghi lịch sử. data/src/migrations.ts: v3.
+- mobile/src/logic/wealthVm.ts — buildWealth, buildSchedule, valuationHistory, changeHistory. mobile/src/logic/wealthForm.ts — validateAssetForm/RevalueForm/LiabilityForm/RepayForm/AdjustForm, parsePercent.
+- mobile/src/logic/recurringVm.ts — nextDue, buildRuleRows, buildPending, validateRuleForm. mobile/src/logic/labels.ts — codeLabel (nhãn cho mã loại từ cấu hình).
+- mobile/app/wealth/ index, asset-new, asset/[id], liability-new, liability/[id] — Tài sản ròng, tài sản, khoản nợ.
+- mobile/app/recurring/ index, edit — Giao dịch định kỳ. mobile/test/wealth-recurring.test.ts — test logic.
 
+- data/src/family.ts — FamilyService: view, createGroup, invite, myInvites, acceptInvite, declineInvite, revokeInvite, changeRole, removeMember, leave, transferOwnership, disband, setAccountShared, visibleAccounts. data/test/family.test.ts, data/test/catalog.test.ts — test gia đình, danh mục, tài khoản. data/src/migrations.ts: v4.
+- data/src/services.ts: LedgerService thêm editCategory, editAccount, kiểm tra tên danh mục trùng. data/src/repos.ts: updateCategory.
+- domain/src/networthHistory.ts — netWorthHistory: Net Worth cuối tháng. domain/test/networthHistory.test.ts.
+- mobile/src/logic/activityVm.ts — filterTxns, fold, isFiltering (tìm/lọc giao dịch). mobile/src/logic/txnForm.ts: thêm hoàn tiền (refundOfId), refundCandidates.
+- mobile/src/logic/forecastVm.ts — buildForecast, defaultOptions. mobile/src/logic/premiumVm.ts — planColumns, planUsage. mobile/src/logic/familyVm.ts — familyActions, slotsLeft. mobile/src/logic/themePref.ts — parseThemePref, resolveScheme.
+- mobile/src/theme/preference.ts — lưu/phát tùy chọn giao diện (SecureStore).
+- mobile/app/categories/index.tsx, accounts/[id].tsx, forecast.tsx, premium.tsx, family/index.tsx, settings.tsx, password.tsx — các màn mới. mobile/app/(tabs)/activity.tsx có tìm/lọc; add.tsx có Hoàn tiền; wealth/index.tsx có lịch sử.
+- mobile/test/ activity, forecast, premium, family, settings (.test.ts) — test logic thuần; flow.test.ts thêm đổi mật khẩu và hoàn tiền đầu-cuối.

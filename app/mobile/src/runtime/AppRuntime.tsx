@@ -5,14 +5,30 @@
  * UI chỉ dùng hook trong file này; không gọi trực tiếp kho dữ liệu hay SQL.
  */
 import { resolveConfig, type AppConfig } from '@pfm/config';
-import { AuthService, LedgerService, Repos, RecurringService, type Clock } from '@pfm/data';
+import {
+  AuthService,
+  FamilyService,
+  LedgerService,
+  PlanService,
+  Repos,
+  RecurringService,
+  WealthService,
+  type Clock,
+} from '@pfm/data';
 import {
   uuidv7,
   type Account,
   type Asset,
+  type AssetValuation,
+  type Budget,
   type Category,
+  type Contribution,
   type FxRate,
+  type Goal,
   type Liability,
+  type LiabilityChange,
+  type Occurrence,
+  type RecurringRule,
   type Txn,
 } from '@pfm/domain';
 import * as Crypto from 'expo-crypto';
@@ -22,6 +38,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { t } from '@pfm/i18n';
 import { localToday } from '@/logic/format';
 import { stateFromError, type ScreenState } from '@/logic/screenState';
+import { loadThemePref } from '@/theme/preference';
 import { getDriver } from './db';
 import { noblePasswordHasher } from './hasher';
 
@@ -36,6 +53,13 @@ export interface Data {
   assets: Asset[];
   liabilities: Liability[];
   rates: FxRate[];
+  budgets: Budget[];
+  goals: Goal[];
+  contributions: Contribution[];
+  assetValuations: AssetValuation[];
+  liabilityChanges: LiabilityChange[];
+  rules: RecurringRule[];
+  occurrences: Occurrence[];
 }
 interface Runtime {
   cfg: AppConfig;
@@ -45,6 +69,12 @@ interface Runtime {
   /** Dịch vụ của người dùng đang đăng nhập (null khi chưa đăng nhập). */
   ledger: LedgerService | null;
   recurring: RecurringService | null;
+  /** Dịch vụ ngân sách và mục tiêu (null khi chưa đăng nhập). */
+  plan: PlanService | null;
+  /** Dịch vụ tài sản và khoản nợ (null khi chưa đăng nhập). */
+  wealth: WealthService | null;
+  /** Dịch vụ nhóm gia đình cục bộ (null khi chưa đăng nhập). */
+  family: FamilyService | null;
   repos: Repos | null;
   biometricEnabled: boolean;
   signIn(userId: string): Promise<void>;
@@ -82,6 +112,7 @@ export function AppRuntimeProvider({ children }: { children: React.ReactNode }) 
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
+    void loadThemePref();
     (async () => {
       const uid = await SecureStore.getItemAsync(KEY_USER);
       const bio = (await SecureStore.getItemAsync(KEY_BIO)) === '1';
@@ -102,6 +133,21 @@ export function AppRuntimeProvider({ children }: { children: React.ReactNode }) 
     [repos, ledger, cfg],
   );
 
+  const plan = useMemo(
+    () => (repos ? new PlanService(repos, cfg, clock, newId) : null),
+    [repos, cfg],
+  );
+
+  const wealth = useMemo(
+    () => (repos ? new WealthService(repos, cfg, clock, newId) : null),
+    [repos, cfg],
+  );
+
+  const family = useMemo(
+    () => (userId ? new FamilyService(db, userId, cfg, clock, newId) : null),
+    [db, userId, cfg],
+  );
+
   const value: Runtime = {
     cfg,
     status,
@@ -109,6 +155,9 @@ export function AppRuntimeProvider({ children }: { children: React.ReactNode }) 
     auth,
     ledger,
     recurring,
+    plan,
+    wealth,
+    family,
     repos,
     biometricEnabled,
     version,
@@ -174,6 +223,13 @@ export function useData(): { state: ScreenState<Data>; reload(): void } {
           assets: repos.listAssets(),
           liabilities: repos.listLiabilities(),
           rates: repos.listRates(),
+          budgets: repos.listBudgets(),
+          goals: repos.listGoals(),
+          contributions: repos.listContributions(),
+          assetValuations: repos.listAssetValuations(),
+          liabilityChanges: repos.listLiabilityChanges(),
+          rules: repos.listRules(),
+          occurrences: repos.listOccurrences(),
         },
       });
     } catch (e) {

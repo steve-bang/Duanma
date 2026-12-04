@@ -44,8 +44,22 @@ export interface AppConfig {
   fxStaleAfterDays: number;
   /** Cần ít nhất số ngày dữ liệu này mới dự báo từ chi tiêu trung bình (FCS-BR-004). */
   forecastMinHistoryDays: number;
+  /** Các tầm nhìn dự báo (số ngày) cho người dùng chọn; phần tử đầu là mặc định (FCS-BR-002). */
+  forecastHorizonDays: number[];
+  /** Cửa sổ lịch sử (ngày) để tính chi tiêu trung bình mỗi ngày (FCS-BR-004). */
+  forecastHistoryWindowDays: number;
+  /** Số tháng hiển thị trong lịch sử Tài sản ròng (NW-BR). */
+  netWorthHistoryMonths: number;
   /** Số tháng gần nhất dùng ước tính tốc độ đóng góp mục tiêu (GOAL-BR-016). */
   goalRateMonths: number;
+  /** Mốc phần trăm mặc định khi tạo mục tiêu (GOAL-BR-014); chỉ là điểm đánh dấu. */
+  goalMilestonesPct: number[];
+  /** Loại tài sản hợp lệ (AST-BR-003, danh sách đọc từ cấu hình; nhãn hiển thị nằm ở chuỗi i18n `asset.type.<mã>`). */
+  assetTypes: string[];
+  /** Loại khoản nợ hợp lệ (LIA-BR-003; nhãn ở `liability.type.<mã>`). */
+  liabilityTypes: string[];
+  /** Số kỳ mặc định khi xem lịch trả nợ ước tính (LIA-BR-015). */
+  defaultScheduleMonths: number;
   /** Số ngày hiệu lực của lời mời gia đình (FAM-BR-002). */
   inviteTtlDays: number;
   /** Độ dài tối thiểu mật khẩu (theo màn đăng ký: tối thiểu 8 ký tự, gồm chữ và số). */
@@ -70,7 +84,14 @@ export const defaultConfig: AppConfig = {
   budgetWarnThresholds: [0.8, 1],
   fxStaleAfterDays: 7,
   forecastMinHistoryDays: 30,
+  forecastHorizonDays: [30, 60, 90],
+  forecastHistoryWindowDays: 90,
+  netWorthHistoryMonths: 6,
   goalRateMonths: 3,
+  goalMilestonesPct: [25, 50, 75, 100],
+  assetTypes: ['real_estate', 'vehicle', 'gold', 'securities', 'other'],
+  liabilityTypes: ['home_loan', 'car_loan', 'consumer_loan', 'credit_card', 'other'],
+  defaultScheduleMonths: 12,
   inviteTtlDays: 7,
   passwordMinLength: 8,
   passwordHashIterations: 210_000,
@@ -105,4 +126,11 @@ export function resolveConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     rolePermissions: { ...defaultConfig.rolePermissions, ...overrides.rolePermissions },
     featureFlags: { ...defaultConfig.featureFlags, ...overrides.featureFlags },
   };
+}
+
+/**
+ * Gói đang áp dụng. Premium chưa nối thanh toán thật: cờ `premiumMock` bật thì coi như Premium (xem DEVIATIONS).
+ */
+export function currentPlan(cfg: AppConfig): PlanId {
+  return cfg.featureFlags.premiumMock ? 'premium' : 'free';
 }

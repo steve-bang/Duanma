@@ -4,6 +4,8 @@
  * Phụ thuộc: ./tokens.generated (sinh từ ds/tokens.json).
  */
 import { useColorScheme, type TextStyle } from 'react-native';
+import { resolveScheme } from '@/logic/themePref';
+import { useThemePref } from './preference';
 import { colors, radius, spacing, typeScale } from './tokens.generated';
 
 export type Palette = Record<keyof (typeof colors)['light'], string>;
@@ -13,8 +15,9 @@ export type TypeName = keyof typeof typeScale;
 export const MIN_TOUCH = 44;
 
 export function useTheme() {
-  const scheme = useColorScheme();
-  const dark = scheme === 'dark';
+  const system = useColorScheme();
+  const pref = useThemePref();
+  const dark = resolveScheme(pref, system) === 'dark';
   const c = (dark ? colors.dark : colors.light) as Palette;
   /** Kiểu chữ theo token; số tiền dùng chữ số cùng độ rộng (tabular). */
   const text = (name: TypeName, color: keyof Palette = 'ink'): TextStyle => ({

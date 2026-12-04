@@ -72,3 +72,33 @@ describe('luồng chính', () => {
   });
 });
 
+
+describe('đổi mật khẩu (luồng qua AuthService)', () => {
+  it('sai mật khẩu hiện tại bị từ chối; mật khẩu yếu bị từ chối; đổi được rồi đăng nhập bằng mật khẩu mới', async () => {
+    const { db } = setup();
+    const auth = new AuthService(db, cfg, pbkdf2Hasher(cfg.passwordHashIterations), newId, () => new Date().toISOString());
+    const uid = await auth.register('doi@x.vn', 'matkhau123');
+    await expect(auth.changePassword(uid, 'sai-mat-khau1', 'matkhau456')).rejects.toMatchObject({ code: 'permission_denied' });
+    await expect(auth.changePassword(uid, 'matkhau123', 'yeu')).rejects.toMatchObject({ code: 'invalid_input' });
+    await auth.changePassword(uid, 'matkhau123', 'matkhau456');
+    await expect(auth.login('doi@x.vn', 'matkhau123')).rejects.toBeDefined();
+    expect(await auth.login('doi@x.vn', 'matkhau456')).toBe(uid);
+  });
+});
+
+describe('hoàn tiền đầu-cuối (biểu mẫu → dịch vụ → báo cáo)', () => {
+  it('hoàn liên kết giảm chi ròng; hoàn quá phần còn lại bị chặn', () => {
+    const { ledger, repos } = setup();
+    const a = ledger.createAccount({ name: 'Ví', kind: 'cash', currency: 'VND', openingMinor: 1_000_000 });
+    const c = ledger.createCategory({ name: 'Mua sắm', type: 'expense' });
+    const e = ledger.createTxn({ type: 'expense', accountId: a.id, categoryId: c.id, amountMinor: 100_000, date: '2026-12-01' });
+    const base = { kind: 'refund' as const, accountId: a.id, refundOfId: e.id, dateText: '03/12/2026', note: '', feeText: '', idempotencyKey: 'r1' };
+    const ok = validateTxnForm({ ...base, amountText: '40.000' }, repos.listAccounts(), cfg);
+    if (!ok.ok) throw new Error('form');
+    ledger.createTxn(ok.input as never);
+    expect(ledger.balances().get(a.id)).toBe(1_000_000 - 100_000 + 40_000);
+    const over = validateTxnForm({ ...base, amountText: '70.000', idempotencyKey: 'r2' }, repos.listAccounts(), cfg);
+    if (!over.ok) throw new Error('form');
+    expect(() => ledger.createTxn(over.input as never)).toThrow(/refund_exceeds/);
+  });
+});

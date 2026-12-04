@@ -3,14 +3,20 @@
  * Quy tắc liên quan: GBR-014, TXN-BR-015..018/022, TXN-EC-008..010/016..018, ACC-BR-011/013, LIA-BR-010..012, REC-BR-003/008.
  * Phụ thuộc: ./repos, @pfm/domain, @pfm/config.
  */
-import type { AppConfig } from '@pfm/config';
+import { currentPlan, type AppConfig } from '@pfm/config';
 import {
   allBalances,
   applyEdit,
   applyPrincipalPayment,
   buildTransferFee,
+  assertCanCreateRule,
   confirmOccurrence,
   DomainError,
+  editRule,
+  endRule,
+  pauseRule,
+  resumeRule,
+  validateRule,
   processDue,
   skipOccurrence,
   softDelete,
@@ -21,6 +27,7 @@ import {
   type LedgerCtx,
   type Liability,
   type Occurrence,
+  type Frequency,
   type RecurringRule,
   type Txn,
 } from '@pfm/domain';
@@ -122,8 +129,52 @@ export class LedgerService {
     this.repos.updateAccount({ ...a, archived, updatedAt: this.nowIso() }, a.version);
   }
 
+  /** Tên danh mục không trùng (không phân biệt hoa thường) trong cùng loại, chỉ xét danh mục chưa lưu trữ. */
+  private assertUniqueCategoryName(name: string, type: Category['type'], exceptId?: ID): void {
+    const n = name.trim().toLowerCase();
+    if (
+      this.repos
+        .listCategories()
+        .some(
+          (c) =>
+            c.id !== exceptId &&
+            !c.archived &&
+            c.type === type &&
+            c.name.trim().toLowerCase() === n,
+        )
+    )
+      throw new DomainError('duplicate_name');
+  }
+
+  /** Sửa tên hoặc lưu trữ/khôi phục danh mục; lịch sử giao dịch giữ nguyên tham chiếu (CAT-BR). */
+  editCategory(id: ID, patch: { name?: string; archived?: boolean }): void {
+    const c = this.repos.listCategories().find((x) => x.id === id);
+    if (!c) throw new DomainError('invalid_input', 'category');
+    if (c.isDefault) throw new DomainError('permission_denied');
+    const name = patch.name === undefined ? undefined : patch.name.trim();
+    if (name !== undefined && !name) throw new DomainError('invalid_input', 'name');
+    const willBeActive = patch.archived === undefined ? !c.archived : !patch.archived;
+    if (willBeActive) this.assertUniqueCategoryName(name ?? c.name, c.type, c.id);
+    this.repos.updateCategory(id, { name, archived: patch.archived }, this.nowIso());
+  }
+
+  /** Sửa tên tài khoản hoặc cho phép số dư âm; không tắt "cho phép âm" khi số dư đang âm (ACC-BR). */
+  editAccount(id: ID, patch: { name?: string; allowNegative?: boolean }): Account {
+    const a = this.repos.listAccounts().find((x) => x.id === id);
+    if (!a) throw new DomainError('account_missing');
+    const name = (patch.name ?? a.name).trim();
+    if (!name) throw new DomainError('invalid_input', 'name');
+    const allowNegative = patch.allowNegative ?? a.allowNegative;
+    if (!allowNegative && (this.balances().get(id) ?? 0) < 0)
+      throw new DomainError('insufficient_balance');
+    const next = { ...a, name, allowNegative, updatedAt: this.nowIso() };
+    this.repos.updateAccount(next, a.version);
+    return next;
+  }
+
   createCategory(input: Pick<Category, 'name' | 'type'>): Category {
     if (!input.name.trim()) throw new DomainError('invalid_input', 'name');
+    this.assertUniqueCategoryName(input.name, input.type);
     const now = this.nowIso();
     const c: Category = {
       id: this.newId(),
@@ -247,6 +298,9 @@ export class LedgerService {
     return this.repos.atomic(() => {
       const l = this.repos.getLiability(liabilityId);
       if (!l) throw new DomainError('invalid_input', 'liability');
+      const acc = this.repos.listAccounts().find((a) => a.id === accountId);
+      if (!acc) throw new DomainError('account_missing');
+      if (acc.currency !== l.currency) throw new DomainError('currency_mismatch');
       const next = applyPrincipalPayment(l, principalMinor, this.nowIso());
       this.createTxn({
         type: 'debt_repayment',
@@ -265,6 +319,16 @@ export class LedgerService {
           description: l.name,
         });
       this.repos.updateLiability(next, l.version);
+      this.repos.insertLiabilityChange(
+        {
+          liabilityId,
+          asOf: this.today(),
+          outstandingMinor: next.outstandingMinor,
+          kind: 'repayment',
+        },
+        this.newId(),
+        this.nowIso(),
+      );
       return next;
     });
   }
@@ -354,7 +418,87 @@ export class RecurringService {
     this.repos.saveOccurrence(skipOccurrence(occ));
   }
 
-  /** Lưu quy tắc mới sau khi kiểm tra giới hạn gói (REC-BR-009). */
+  /**
+   * Tạo quy tắc định kỳ: kiểm tra tài khoản/danh mục hợp lệ cho loại giao dịch và giới hạn số quy tắc theo gói (REC-BR-009).
+   * Quy tắc đã kết thúc không tính vào giới hạn.
+   */
+  createRule(input: {
+    name: string;
+    kind: 'expense' | 'income';
+    amountMinor: number;
+    categoryId: ID;
+    accountId: ID;
+    frequency: Frequency;
+    interval: number;
+    startDate: string;
+    endDate?: string;
+    mode: 'ask' | 'auto';
+  }): RecurringRule {
+    return this.repos.atomic(() => {
+      const rule: RecurringRule = {
+        ...input,
+        name: input.name.trim(),
+        id: this.newId(),
+        userId: this.repos.userId,
+        status: 'active',
+        processedThrough: null,
+      };
+      validateRule(rule);
+      if (rule.amountMinor > this.cfg.maxAmountMinor) throw new DomainError('amount_too_large');
+      this.checkRefs(rule);
+      assertCanCreateRule(
+        this.repos.listRules().filter((r) => r.status !== 'ended').length,
+        currentPlan(this.cfg),
+        this.cfg,
+      );
+      this.repos.saveRule(rule, this.clock.now().toISOString());
+      return rule;
+    });
+  }
+
+  private checkRefs(r: Pick<RecurringRule, 'kind' | 'accountId' | 'categoryId'>): void {
+    const acc = this.repos.listAccounts().find((a) => a.id === r.accountId);
+    if (!acc) throw new DomainError('account_missing');
+    if (acc.archived) throw new DomainError('account_archived');
+    const cat = this.repos.listCategories().find((c) => c.id === r.categoryId);
+    if (!cat || cat.archived) throw new DomainError('category_missing');
+    if (cat.type !== r.kind) throw new DomainError('category_mismatch');
+  }
+
+  /** Sửa quy tắc: chỉ áp dụng cho các lần sau, lần đã sinh giữ snapshot (REC-BR-005). */
+  updateRule(
+    id: ID,
+    patch: Partial<Omit<RecurringRule, 'id' | 'userId' | 'status' | 'processedThrough'>>,
+  ): RecurringRule {
+    return this.repos.atomic(() => {
+      const cur = this.repos.listRules().find((r) => r.id === id);
+      if (!cur) throw new DomainError('invalid_input', 'rule');
+      const next = editRule(cur, patch);
+      if (next.amountMinor > this.cfg.maxAmountMinor) throw new DomainError('amount_too_large');
+      this.checkRefs(next);
+      this.repos.saveRule(next, this.clock.now().toISOString());
+      return next;
+    });
+  }
+
+  /** Tạm dừng / tiếp tục (không bù các lần đã lỡ, D-06) / kết thúc quy tắc. */
+  setRuleStatus(id: ID, action: 'pause' | 'resume' | 'end'): RecurringRule {
+    return this.repos.atomic(() => {
+      const cur = this.repos.listRules().find((r) => r.id === id);
+      if (!cur) throw new DomainError('invalid_input', 'rule');
+      const today = this.clock.today?.() ?? this.clock.now().toISOString().slice(0, 10);
+      const next =
+        action === 'pause'
+          ? pauseRule(cur)
+          : action === 'resume'
+            ? resumeRule(cur, today)
+            : endRule(cur);
+      this.repos.saveRule(next, this.clock.now().toISOString());
+      return next;
+    });
+  }
+
+  /** Lưu quy tắc (đường cũ, không kiểm tra giới hạn; ưu tiên dùng `createRule`). */
   saveRule(rule: RecurringRule): void {
     this.repos.saveRule(rule, this.clock.now().toISOString());
   }

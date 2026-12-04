@@ -68,14 +68,18 @@ export function Screen({
 export function Card({
   children,
   style,
+  accessibilityRole,
 }: {
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
+  /** Vai trò truy cập, ví dụ 'alert' cho khối cảnh báo. */
+  accessibilityRole?: 'alert';
 }) {
   const th = useTheme();
   // Card không dùng bóng: dùng viền (design system).
   return (
     <View
+      accessibilityRole={accessibilityRole}
       style={[
         {
           backgroundColor: th.c.surface,
@@ -340,5 +344,73 @@ export function StateView<D>({
     t('state.error.title'),
     t('state.error.body'),
     onRetry && <Button kind="secondary" label={t('common.retry')} onPress={onRetry} />,
+  );
+}
+
+/** Chọn nhiều mục (chip bật/tắt), mỗi mục >= 44pt. */
+export function MultiChoice({
+  options,
+  values,
+  onChange,
+  label,
+}: {
+  options: { value: string; label: string }[];
+  values: string[];
+  onChange: (v: string[]) => void;
+  label?: string;
+}) {
+  const th = useTheme();
+  return (
+    <View
+      accessibilityLabel={label}
+      style={{ flexDirection: 'row', flexWrap: 'wrap', gap: th.s.ssm }}
+    >
+      {options.map((o) => {
+        const on = values.includes(o.value);
+        return (
+          <Pressable
+            key={o.value}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: on }}
+            onPress={() => onChange(on ? values.filter((x) => x !== o.value) : [...values, o.value])}
+            style={{
+              minHeight: MIN_TOUCH,
+              paddingHorizontal: th.s.smd,
+              borderRadius: th.r.pill,
+              justifyContent: 'center',
+              backgroundColor: on ? th.c.primaryTint : th.c.surface,
+              borderWidth: 1,
+              borderColor: on ? th.c.primary : th.c.borderControl,
+            }}
+          >
+            <T v="secondary" color={on ? 'primary' : 'ink'}>
+              {o.label}
+            </T>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Thanh tiến độ: có nhãn truy cập dạng phần trăm; phần vượt 100% vẫn đầy thanh. */
+export function ProgressBar({ pct, color = 'primary' }: { pct: number; color?: keyof Palette }) {
+  const th = useTheme();
+  return (
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={`${Math.round(pct)}%`}
+      style={{ height: 8, borderRadius: 4, backgroundColor: th.c.hairline }}
+    >
+      <View
+        style={{
+          width: `${Math.min(100, Math.max(0, pct))}%`,
+          height: 8,
+          borderRadius: 4,
+          backgroundColor: th.c[color],
+        }}
+      />
+    </View>
   );
 }

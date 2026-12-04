@@ -55,6 +55,34 @@ CREATE TABLE recurring_occurrences (rule_id TEXT NOT NULL, user_id TEXT NOT NULL
   snapshot_json TEXT NOT NULL, failure TEXT, txn_id TEXT, PRIMARY KEY (rule_id, due_date));
 `,
   },
+  {
+    version: 3,
+    sql: `
+CREATE TABLE asset_valuations (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, asset_id TEXT NOT NULL REFERENCES assets(id),
+  as_of TEXT NOT NULL, value_minor INTEGER NOT NULL CHECK (value_minor >= 0), note TEXT, kind TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE INDEX ix_asset_val ON asset_valuations(user_id, asset_id, as_of);
+CREATE TABLE liability_changes (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, liability_id TEXT NOT NULL REFERENCES liabilities(id),
+  as_of TEXT NOT NULL, outstanding_minor INTEGER NOT NULL CHECK (outstanding_minor >= 0), kind TEXT NOT NULL, reason TEXT, created_at TEXT NOT NULL);
+CREATE INDEX ix_liab_chg ON liability_changes(user_id, liability_id, as_of);
+ALTER TABLE liabilities ADD COLUMN archived INTEGER NOT NULL DEFAULT 0;
+`,
+  },
+  {
+    version: 4,
+    sql: `
+CREATE TABLE family_groups (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL, name TEXT NOT NULL, ${AUDIT});
+CREATE TABLE family_members (id TEXT PRIMARY KEY, group_id TEXT NOT NULL REFERENCES family_groups(id), user_id TEXT NOT NULL,
+  role TEXT NOT NULL CHECK (role IN ('owner','member','viewer')), joined_at TEXT NOT NULL, removed_at TEXT);
+CREATE UNIQUE INDEX ux_family_member_active ON family_members(group_id, user_id) WHERE removed_at IS NULL;
+CREATE INDEX ix_family_member_user ON family_members(user_id);
+CREATE TABLE family_invites (id TEXT PRIMARY KEY, group_id TEXT NOT NULL REFERENCES family_groups(id), email TEXT NOT NULL,
+  role TEXT NOT NULL CHECK (role IN ('member','viewer')), status TEXT NOT NULL, invited_by TEXT NOT NULL, created_at TEXT NOT NULL, expires_at TEXT NOT NULL);
+CREATE INDEX ix_family_invite_email ON family_invites(email, status);
+CREATE TABLE family_shared_accounts (id TEXT PRIMARY KEY, group_id TEXT NOT NULL REFERENCES family_groups(id), account_id TEXT NOT NULL REFERENCES accounts(id),
+  owner_id TEXT NOT NULL, shared_at TEXT NOT NULL, unshared_at TEXT);
+CREATE UNIQUE INDEX ux_family_shared_active ON family_shared_accounts(group_id, account_id) WHERE unshared_at IS NULL;
+`,
+  },
 ];
 
 /** Áp dụng các migration còn thiếu theo thứ tự; an toàn khi chạy lại. */

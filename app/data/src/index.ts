@@ -6,4 +6,7 @@ export * from './driver';
 export * from './migrations';
 export * from './repos';
 export * from './services';
+export * from './planning';
+export * from './wealth';
+export * from './family';
 export * from './auth';
