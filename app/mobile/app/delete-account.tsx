@@ -3,7 +3,7 @@
  * Quy tắc: GBR (không xóa cứng), FAM-BR-012 (chủ nhóm phải chuyển quyền trước). Phụ thuộc: AuthService qua runtime.
  */
 import { t, type MessageKey } from '@pfm/i18n';
-import { DomainError } from '@pfm/domain';
+import { reauthErrorKey } from '@/logic/authErrors';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Alert } from 'react-native';
@@ -11,12 +11,6 @@ import { Button, Field, Screen, T } from '@/components/ui';
 import { useRuntime } from '@/runtime/AppRuntime';
 
 /** Lỗi xóa tài khoản → khóa chuỗi: chủ nhóm cần chuyển quyền, sai mật khẩu, hoặc lỗi chung. */
-function errorKey(e: unknown): MessageKey {
-  if (e instanceof DomainError && e.code === 'permission_denied')
-    return e.message.includes('owner_transfer') ? 'delete.error.owner' : 'password.error.current';
-  return 'state.error.title';
-}
-
 export default function DeleteAccount() {
   const router = useRouter();
   const { auth, userId, signOut } = useRuntime();
@@ -30,7 +24,7 @@ export default function DeleteAccount() {
       await auth.deleteAccount(userId, pw);
       await signOut();
     } catch (e) {
-      setErr(errorKey(e));
+      setErr(reauthErrorKey(e));
     } finally {
       setBusy(false);
     }

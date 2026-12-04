@@ -86,4 +86,24 @@ describe('xóa tài khoản', () => {
     await auth.deleteAccount(u1, 'matkhau123'); // còn một mình → giải tán nhóm
     expect(fam(u1).view()).toBeNull();
   });
+  it('xóa tài khoản dọn dấu vết xác thực nhưng giữ dữ liệu tài chính', async () => {
+    const { auth, u1, db } = await env();
+    await auth.requestPasswordReset('a@x.vn');
+    await auth.deleteAccount(u1, 'matkhau123');
+    for (const t of ['password_history', 'password_resets'])
+      expect(db.all(`SELECT 1 FROM ${t} WHERE user_id=?`, [u1])).toHaveLength(0);
+    expect(db.all('SELECT 1 FROM login_attempts')).toHaveLength(0);
+    expect(db.all('SELECT 1 FROM users WHERE id=?', [u1])).toHaveLength(1); // chỉ ẩn danh, không xóa cứng
+  });
+  it('chủ nhóm một mình xóa tài khoản: lời mời đang chờ bị đóng, không còn nhận được', async () => {
+    const { auth, u1, u2, fam, db } = await env();
+    fam(u1).createGroup('Nhà');
+    const inv = fam(u1).invite('b@x.vn', 'member');
+    await auth.deleteAccount(u1, 'matkhau123');
+    expect(
+      db.all<{ status: string }>('SELECT status FROM family_invites WHERE id=?', [inv.id])[0]!
+        .status,
+    ).toBe('declined');
+    expect(() => fam(u2).acceptInvite(inv.id)).toThrow();
+  });
 });

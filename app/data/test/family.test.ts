@@ -260,4 +260,31 @@ describe('xem tài khoản chia sẻ (chỉ đọc)', () => {
     svc('u2').acceptInvite(svc('u1').invite('u2@x.vn', 'viewer').id);
     expect(code(() => svc('u2').sharedAccountViews())).toBe('permission_denied');
   });
+
+  it('tài khoản đã xóa mềm không còn hiện trong danh sách chia sẻ của nhóm', () => {
+    const { as, ledger, db } = mk();
+    const a1 = ledger.createAccount({
+      name: 'Chung',
+      kind: 'bank',
+      currency: 'VND',
+      openingMinor: 0,
+    });
+    as('u1').createGroup('Nhà');
+    as('u1').setAccountShared(a1.id, true);
+    expect(as('u1').view()!.sharedAccounts).toHaveLength(1);
+    db.run('UPDATE accounts SET deleted_at=? WHERE id=?', ['2026-12-04T00:00:00.000Z', a1.id]);
+    expect(as('u1').view()!.sharedAccounts).toHaveLength(0);
+  });
+  it('rời nhóm rồi vào lại được; vai trò lấy theo lời mời mới', () => {
+    const { as } = mk();
+    as('u1').createGroup('Nhà');
+    as('u2').acceptInvite(as('u1').invite('u2@x.vn', 'member').id);
+    as('u2').leave();
+    as('u2').acceptInvite(as('u1').invite('u2@x.vn', 'viewer').id);
+    expect(
+      as('u1')
+        .view()!
+        .members.find((m) => m.userId === 'u2')!.role,
+    ).toBe('viewer');
+  });
 });

@@ -4,21 +4,13 @@
  * Phụ thuộc: AuthService (qua runtime), ui.
  */
 import { t, type MessageKey } from '@pfm/i18n';
-import { DomainError } from '@pfm/domain';
+import { reauthErrorKey } from '@/logic/authErrors';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Button, Field, Screen, T } from '@/components/ui';
 import { useRuntime } from '@/runtime/AppRuntime';
 
 /** Lỗi đổi mật khẩu → khóa chuỗi: sai mật khẩu hiện tại, mật khẩu mới yếu, hoặc lỗi chung. */
-function errorKey(e: unknown): MessageKey {
-  if (e instanceof DomainError) {
-    if (e.code === 'permission_denied') return 'password.error.current';
-    if (e.message.includes('weak_password')) return 'auth.error.weak';
-  }
-  return 'state.error.title';
-}
-
 export default function ChangePassword() {
   const router = useRouter();
   const { auth, userId } = useRuntime();
@@ -40,7 +32,7 @@ export default function ChangePassword() {
       setNext('');
       setAgain('');
     } catch (e) {
-      setErr(errorKey(e));
+      setErr(reauthErrorKey(e));
     } finally {
       setBusy(false);
     }

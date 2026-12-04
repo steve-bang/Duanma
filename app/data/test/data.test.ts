@@ -420,7 +420,8 @@ describe('đặt lại mật khẩu cục bộ (AUTH-05/04/06)', () => {
     const { a, clk } = mk();
     await a.register('s@x.vn', 'matkhau123');
     const { code } = await a.requestPasswordReset('s@x.vn');
-    await expect(a.requestPasswordReset('s@x.vn')).rejects.toThrow('too_soon');
+    // gửi lại quá sớm: im lặng, kết quả cùng dạng với email lạ (không lộ tài khoản) và không sinh mã mới
+    expect((await a.requestPasswordReset('s@x.vn')).code).toBe('');
     for (let i = 0; i < cfg.passwordReset.maxAttempts; i++)
       await expect(a.confirmPasswordReset('s@x.vn', '000000x', 'matkhaumoi9')).rejects.toThrow(
         'code_invalid',
@@ -515,5 +516,42 @@ describe('khóa đăng nhập tạm và lịch sử mật khẩu (AUTH-10, AUTH-
       'password_recent',
     );
     expect(await a.confirmPasswordReset('s@x.vn', code, 'matkhau789')).toBe(id); // mã không bị đốt khi mật khẩu bị từ chối
+  });
+
+  it('mã cũ chưa dùng không dùng lại được sau khi đã đặt lại bằng mã mới', async () => {
+    const { a, clk } = mk();
+    await a.register('s@x.vn', 'matkhau123');
+    const old = await a.requestPasswordReset('s@x.vn');
+    clk.set(new Date(clk.now().getTime() + 120_000).toISOString());
+    const fresh = await a.requestPasswordReset('s@x.vn');
+    // mã cũ bị thay thế ngay khi có mã mới
+    await expect(a.verifyPasswordResetCode('s@x.vn', old.code)).rejects.toThrow('code_invalid');
+    await a.confirmPasswordReset('s@x.vn', fresh.code, 'matkhaumoi9');
+    await expect(a.confirmPasswordReset('s@x.vn', old.code, 'matkhaumoi8')).rejects.toThrow(
+      'code_invalid',
+    );
+    await expect(a.confirmPasswordReset('s@x.vn', fresh.code, 'matkhaumoi8')).rejects.toThrow(
+      'code_invalid',
+    );
+  });
+  it('đổi mật khẩu / xóa tài khoản / mở khóa: nhập sai nhiều lần thì khóa tạm cùng bộ đếm với đăng nhập', async () => {
+    const { a } = mk();
+    const id = await a.register('s@x.vn', 'matkhau123');
+    const max = cfg.login.maxFailedAttempts;
+    for (let i = 1; i < max; i++)
+      await expect(a.verifyPassword(id, 'sai-mat-khau1')).rejects.toBeInstanceOf(LoginRejected);
+    await expect(a.changePassword(id, 'sai-mat-khau1', 'matkhaumoi1')).rejects.toMatchObject({
+      lockedUntil: expect.any(String),
+    });
+    // đang khóa: mật khẩu đúng cũng bị từ chối ở mọi thao tác, kể cả đăng nhập
+    await expect(a.deleteAccount(id, 'matkhau123')).rejects.toBeInstanceOf(LoginRejected);
+    await expect(a.login('s@x.vn', 'matkhau123')).rejects.toBeInstanceOf(LoginRejected);
+  });
+  it('xác minh mật khẩu đúng xóa bộ đếm sai', async () => {
+    const { a } = mk();
+    const id = await a.register('s@x.vn', 'matkhau123');
+    await expect(a.verifyPassword(id, 'sai-mat-khau1')).rejects.toBeInstanceOf(LoginRejected);
+    await a.verifyPassword(id, 'matkhau123');
+    expect(await fail(a)).toMatchObject({ remainingAttempts: cfg.login.maxFailedAttempts - 1 });
   });
 });

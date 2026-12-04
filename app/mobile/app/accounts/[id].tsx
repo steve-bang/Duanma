@@ -6,6 +6,7 @@
 import { t, hasKey } from '@pfm/i18n';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
+import { useHideBalances } from '@/runtime/privacyPref';
 import { Switch, View } from 'react-native';
 import { allBalances } from '@pfm/domain';
 import { domainErrorKey } from '@/logic/authErrors';
@@ -17,6 +18,7 @@ export default function EditAccount() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { cfg, ledger, bump } = useRuntime();
+  const hide = useHideBalances();
   const { state, reload } = useData();
   const [name, setName] = useState<string>();
   const [neg, setNeg] = useState<boolean>();
@@ -71,7 +73,7 @@ export default function EditAccount() {
                   {t('account.adjust')}
                 </T>
                 <T v="secondary" color="inkSecondary">
-                  {formatMoney(bal, a.currency, cfg)}
+                  {formatMoney(bal, a.currency, cfg, hide)}
                 </T>
                 <Field
                   label={t('account.adjust.target')}

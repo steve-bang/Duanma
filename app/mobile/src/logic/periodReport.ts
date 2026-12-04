@@ -50,6 +50,25 @@ export interface AccountFlow {
   netMinor: number;
 }
 
+/**
+ * Tách chi theo danh mục thành các danh mục dương (hiển thị) và phần hoàn tiền vượt chi (danh mục có tổng âm, ví dụ hoàn tiền ở tháng
+ * sau tháng chi). `Chi ròng = tổng các danh mục dương − refundSurplusMinor`, nên bảng/biểu đồ luôn khớp với số "Tổng chi".
+ */
+function splitCategories(byCat: Map<ID, number>): {
+  categories: { categoryId: ID; minor: number; pct: number }[];
+  refundSurplusMinor: number;
+} {
+  const all = [...byCat];
+  const cats = all.filter(([, v]) => v > 0);
+  const total = cats.reduce((s, [, v]) => s + v, 0);
+  return {
+    categories: cats
+      .sort((a, b) => b[1] - a[1])
+      .map(([categoryId, minor]) => ({ categoryId, minor, pct: total ? (minor / total) * 100 : 0 })),
+    refundSurplusMinor: -all.filter(([, v]) => v < 0).reduce((s, [, v]) => s + v, 0),
+  };
+}
+
 export interface PeriodReport {
   incomeMinor: number;
   expenseMinor: number;
@@ -57,6 +76,8 @@ export interface PeriodReport {
   vsPrev: ReturnType<typeof compareSummaries>;
   prevHasData: boolean;
   categories: { categoryId: ID; minor: number; pct: number }[];
+  /** Hoàn tiền vượt chi của các danh mục trong kỳ (≥ 0); chi ròng = tổng danh mục − số này. */
+  refundSurplusMinor: number;
   /** Mỗi tài khoản có phát sinh trong kỳ; số tiền theo tiền tệ của tài khoản. */
   accountFlows: AccountFlow[];
 }
@@ -68,8 +89,7 @@ export function buildPeriodReport(
   const range = periodRange(kind, anchor);
   const cur = summarize(txns, range, ctx);
   const prev = summarize(txns, periodRange(kind, shiftPeriod(kind, anchor, -1)), ctx);
-  const cats = [...expenseByCategory(txns, range, ctx)].filter(([, v]) => v > 0);
-  const total = cats.reduce((s, [, v]) => s + v, 0);
+  const split = splitCategories(expenseByCategory(txns, range, ctx));
   const byId = new Map(accounts.map((a) => [a.id, a]));
   const accountFlows: AccountFlow[] = [...flowByAccount(txns, range)]
     .flatMap(([accountId, f]) => {
@@ -83,9 +103,7 @@ export function buildPeriodReport(
     netMinor: cur.netMinor,
     vsPrev: compareSummaries(cur, prev),
     prevHasData: prev.incomeMinor !== 0 || prev.expenseMinor !== 0,
-    categories: cats
-      .sort((a, b) => b[1] - a[1])
-      .map(([categoryId, minor]) => ({ categoryId, minor, pct: total ? (minor / total) * 100 : 0 })),
+    ...split,
     accountFlows,
   };
 }
@@ -160,6 +178,13 @@ export interface FilteredReport extends PeriodReport {
   range: { start: ISODate; end: ISODate };
   /** Số dư các tài khoản được chọn tại cuối kỳ (hoặc hôm nay nếu kỳ chưa kết thúc) và số tài khoản. */
   endBalanceMinor: number;
+  /** Số dư các tài khoản được chọn ngay trước đầu kỳ. */
+  startBalanceMinor: number;
+  /**
+   * Phần biến động số dư KHÔNG nằm trong dòng tiền ròng: điều chỉnh số dư, chuyển khoản với tài khoản ngoài phạm vi
+   * (đã lưu trữ hoặc không được chọn), chênh lệch chuyển khác tiền tệ. `đầu kỳ + ròng + khác = cuối kỳ` luôn đúng.
+   */
+  otherMinor: number;
   accountCount: number;
 }
 
@@ -178,11 +203,28 @@ export function buildFilteredReport(
   const selected = acc ? [acc] : accounts.filter((a) => !a.archived);
   const upTo = scoped.filter((t) => t.date <= range.end);
   const endBalanceMinor = netWorth(selected, upTo, [], [], rates, today, eff).cashMinor;
+  const startBalanceMinor = netWorth(
+    selected,
+    scoped.filter((t) => t.date < range.start),
+    [],
+    [],
+    rates,
+    today,
+    eff,
+  ).cashMinor;
   const base =
     f.kind === 'custom'
       ? customReport(accounts, scoped, range, ctx)
       : buildPeriodReport(accounts, scoped, rates, f.kind, f.anchor, today, eff);
-  return { ...base, currency: eff.baseCurrency, range, endBalanceMinor, accountCount: selected.length };
+  return {
+    ...base,
+    currency: eff.baseCurrency,
+    range,
+    endBalanceMinor,
+    startBalanceMinor,
+    otherMinor: endBalanceMinor - startBalanceMinor - base.netMinor,
+    accountCount: selected.length,
+  };
 }
 
 /** Báo cáo cho khoảng ngày tùy chọn: không so sánh với kỳ trước (không có kỳ trước xác định). */
@@ -190,8 +232,7 @@ function customReport(
   accounts: Account[], txns: Txn[], range: { start: ISODate; end: ISODate }, ctx: Parameters<typeof summarize>[2],
 ): PeriodReport {
   const cur = summarize(txns, range, ctx);
-  const cats = [...expenseByCategory(txns, range, ctx)].filter(([, v]) => v > 0);
-  const total = cats.reduce((x, [, v]) => x + v, 0);
+  const split = splitCategories(expenseByCategory(txns, range, ctx));
   const byId = new Map(accounts.map((a) => [a.id, a]));
   return {
     incomeMinor: cur.incomeMinor,
@@ -199,9 +240,7 @@ function customReport(
     netMinor: cur.netMinor,
     vsPrev: compareSummaries(cur, cur),
     prevHasData: false,
-    categories: cats
-      .sort((a, b) => b[1] - a[1])
-      .map(([categoryId, minor]) => ({ categoryId, minor, pct: total ? (minor / total) * 100 : 0 })),
+    ...split,
     accountFlows: [...flowByAccount(txns, range)].flatMap(([accountId, fl]) => {
       const a = byId.get(accountId);
       return a ? [{ accountId, currency: a.currency, ...fl, netMinor: fl.incomeMinor - fl.expenseMinor }] : [];

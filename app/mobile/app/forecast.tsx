@@ -6,6 +6,7 @@
 import { t, hasKey, type MessageKey } from '@pfm/i18n';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
+import { useHideBalances } from '@/runtime/privacyPref';
 import { buildForecast, defaultOptions, type ForecastOptions } from '@/logic/forecastVm';
 import { formatDate, formatMoney, localToday } from '@/logic/format';
 import { BarChart, Button, Card, Choice, MoneyText, MultiChoice, Screen, StateView, T } from '@/components/ui';
@@ -14,6 +15,7 @@ import { useData, useRuntime } from '@/runtime/AppRuntime';
 export default function Forecast() {
   const router = useRouter();
   const { cfg } = useRuntime();
+  const hide = useHideBalances();
   const { state, reload } = useData();
   const [opts, setOpts] = useState<ForecastOptions>(() => defaultOptions(cfg));
   const sources = [
@@ -21,7 +23,7 @@ export default function Forecast() {
     ...(opts.budget ? ['budget'] : []),
     ...(opts.avgSpend ? ['avg'] : []),
   ];
-  const money = (v: number) => formatMoney(v, cfg.baseCurrency, cfg);
+  const money = (v: number) => formatMoney(v, cfg.baseCurrency, cfg, hide);
   return (
     <Screen>
       <T v="pageTitle" accessibilityRole="header">

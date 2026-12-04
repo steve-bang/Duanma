@@ -8,6 +8,7 @@ import { allBalances } from '@pfm/domain';
 import { hasKey, t, type MessageKey } from '@pfm/i18n';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
+import { useHideBalances } from '@/runtime/privacyPref';
 import { Alert, View } from 'react-native';
 import { domainErrorKey } from '@/logic/authErrors';
 import { formatDate, formatMoney, parseAmountInput } from '@/logic/format';
@@ -23,6 +24,7 @@ export default function LiabilityDetail() {
   const router = useRouter();
   const th = useTheme();
   const { cfg, wealth, ledger, bump } = useRuntime();
+  const hide = useHideBalances();
   const { state, reload } = useData();
   const [accountId, setAccountId] = useState<string>();
   const [principal, setPrincipal] = useState('');
@@ -39,7 +41,7 @@ export default function LiabilityDetail() {
       <StateView state={shown} onRetry={reload} empty={{ title: t('liability.empty'), body: '' }}>
         {(d) => {
           const l = d.liabilities.find((x) => x.id === id)!;
-          const m = (v: number) => formatMoney(v, l.currency, cfg);
+          const m = (v: number) => formatMoney(v, l.currency, cfg, hide);
           const first = d.liabilityChanges.find((c) => c.liabilityId === l.id && c.kind === 'initial');
           const initial = Math.max(first?.outstandingMinor ?? l.outstandingMinor, l.outstandingMinor);
           const paidPct = initial > 0 ? Math.max(0, ((initial - l.outstandingMinor) / initial) * 100) : 0;
@@ -118,7 +120,7 @@ export default function LiabilityDetail() {
                 <>
                   <T v="sectionTitle">{t('liability.repay')}</T>
                   <T v="label">{t('liability.repay.account')}</T>
-                  <Choice value={accountId} onChange={setAccountId} options={accounts.map((a) => ({ value: a.id, label: `${a.name} · ${formatMoney(bal.get(a.id) ?? 0, a.currency, cfg)}` }))} label={t('liability.repay.account')} />
+                  <Choice value={accountId} onChange={setAccountId} options={accounts.map((a) => ({ value: a.id, label: `${a.name} · ${formatMoney(bal.get(a.id) ?? 0, a.currency, cfg, hide)}` }))} label={t('liability.repay.account')} />
                   <Field label={t('liability.repay.principal')} value={principal} onChangeText={setPrincipal} keyboardType="decimal-pad" error={errors.principal} />
                   <Field label={`${t('liability.repay.interest')} (${t('common.optional')})`} value={interest} onChangeText={setInterest} keyboardType="decimal-pad" error={errors.interest} />
                   {interestPreview > 0 &&

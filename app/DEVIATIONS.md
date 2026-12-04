@@ -127,3 +127,22 @@ Ghi lại mọi chỗ lệch tài liệu BA/thiết kế hoặc phải chọn kh
 - **Mục tiêu**: thêm `editGoal` (trước đây không sửa được tên/số tiền/hạn). Mã lỗi mới `target_date_past` (trước đây báo nhầm bằng `future_date`), `goal_paused`, `goal_archived`.
 - **Tài sản**: không đổi. Ghi nhận: "ngừng sở hữu" tài sản không tạo giao dịch tiền thu về; người dùng tự ghi thu nhập/điều chỉnh nếu bán.
 - Chuỗi i18n mới `pending: true`.
+
+## D-65 — Rà soát Đăng nhập, Khóa app, Quên mật khẩu, Gia đình
+- **Khóa app**: trước đây chỉ khóa khi mở app từ đầu, quay lại từ nền không khóa. Thêm cấu hình `security.autoLockSeconds` (60; 0 = khóa ngay), chỉ áp dụng khi người dùng đã bật khóa sinh trắc; chỉ tính trạng thái `background` (hộp thoại Face ID làm app `inactive`, không tính). Logic thuần ở `logic/session.ts`.
+- **Mở khóa dự phòng bằng mật khẩu** (`AuthService.verifyPassword`, màn Unlock): trước đây nếu sinh trắc không dùng được (đổi thiết bị, tắt cờ, xóa vân tay đã đăng ký) chỉ còn đăng xuất. Sai mật khẩu dùng chung bộ đếm khóa tạm với đăng nhập.
+- **Đổi mật khẩu / xóa tài khoản** trước đây cho nhập sai mật khẩu hiện tại vô hạn từ phiên đang mở → nay dùng chung bộ đếm khóa tạm (AUTH-BR-006). Lỗi hiển thị đúng (trước đây "trùng mật khẩu gần đây" hiện lỗi chung): `reauthErrorKey`.
+- **Đặt lại mật khẩu**: (1) mã cũ chưa dùng có thể dùng lại sau khi mã mới đã đặt lại xong → nay mã mới thay mọi mã cũ, đặt lại xong vô hiệu mọi mã; (2) gửi lại quá sớm không còn báo `too_soon` (lộ email có tài khoản) mà im lặng giống email lạ — nút gửi lại ở giao diện vẫn bị khóa trong thời gian chờ.
+- **Đăng xuất** xóa cờ khóa sinh trắc (trước đây người đăng nhập sau bị khóa theo thiết lập của người trước). Bật khóa sinh trắc cũng tôn trọng cờ `biometricLogin`.
+- **Đăng ký**: lỗi email hiện ở ô email (trước đây hiện nhầm dưới ô mật khẩu).
+- **Gia đình**: tài khoản đã xóa không còn hiện trong danh sách chia sẻ; chủ nhóm một mình xóa tài khoản thì đóng các lời mời đang chờ; thành viên không đủ quyền không còn thấy bộ đổi vai trò vô hiệu; chia sẻ tài khoản có hộp xác nhận nêu rõ nhóm sẽ thấy số dư và giao dịch gần đây.
+- **Ghi nhận, không đổi** (cần backend): khóa đăng nhập theo email nên người khác có thể cố ý khóa tạm email của bạn trên cùng thiết bị; chưa có hết hạn phiên; chưa thu hồi phiên khác khi đổi mật khẩu (chưa đa thiết bị); lời mời bị thu hồi hiển thị "đã từ chối".
+- Chuỗi i18n mới `pending: true`.
+
+## D-66 — Rà soát Báo cáo, Cài đặt và Quyền riêng tư
+- **Báo cáo khớp số dư**: số liệu dựng từ cùng hàm của domain nên giao dịch đã xóa/hủy đã bị loại ở cả báo cáo lẫn số dư (có test). Phát hiện và sửa: (1) xóa một khoản chi để lại khoản hoàn tiền liên kết "mồ côi" — khoản hoàn vẫn giảm chi phí, lại không thuộc danh mục nào nên báo cáo lệch → nay xóa khoản chi **xóa mềm luôn các khoản hoàn liên kết** (cùng thời điểm), khôi phục khoản chi chỉ khôi phục các khoản hoàn bị xóa cùng lúc (khoản hoàn người dùng đã tự xóa trước đó không bị khôi phục); `negativeAfterDelete` tính cả khoản hoàn đi theo; (2) hoàn tiền ở kỳ sau kỳ chi có thể làm một danh mục âm và bị ẩn khiến bảng danh mục không cộng ra "Tổng chi" → thêm dòng "Hoàn tiền vượt chi trong kỳ" (`refundSurplusMinor`); dòng tổng ở bảng không còn ghi "100%".
+- **Cầu nối số dư** (tab Báo cáo): `đầu kỳ + dòng tiền ròng + khác = cuối kỳ` luôn đúng. "Khác" gồm điều chỉnh số dư, chuyển khoản với tài khoản ngoài phạm vi (đã lưu trữ/không được chọn) và chênh lệch chuyển khác tiền tệ — những thứ không phải thu/chi nên không nằm trong dòng tiền ròng (REP-BR-007).
+- **Ẩn số dư** trước đây chỉ áp dụng ở Trang chủ → nay áp dụng cho số dư/tài sản/nợ/dự báo ở Tài khoản, Chi tiết tài khoản, Tài sản & nợ, Dự báo, Báo cáo (số dư đầu/cuối kỳ) và số dư tài khoản gia đình chia sẻ. Số tiền của từng giao dịch, ngân sách và mục tiêu không bị che (không phải số dư). Tùy chọn vẫn là thiết lập của thiết bị, không theo người dùng.
+- **Xóa tài khoản**: thêm dọn dấu vết xác thực (lịch sử băm mật khẩu, mã đặt lại, bộ đếm đăng nhập sai); dữ liệu tài chính vẫn chỉ xóa mềm theo quy tắc chung nên **vẫn nằm trên thiết bị** — lời nhắc trong màn xóa nay nói rõ và khuyên xuất dữ liệu trước. Việc xóa hẳn (quyền xóa dữ liệu theo quy định bảo vệ dữ liệu cá nhân) là quyết định cần Sang/pháp lý: nếu cần sẽ làm dạng cấu hình thời hạn lưu giữ, mặc định tắt.
+- **Ghi nhận, không đổi**: xuất dữ liệu qua hộp chia sẻ gửi cả JSON dạng văn bản (dữ liệu rất lớn có thể vượt giới hạn của hệ điều hành; báo lỗi chung); chưa chặn chụp màn hình trên Android (chỉ có lớp che khi app xuống nền).
+- Chuỗi i18n mới/đổi `pending: true`.

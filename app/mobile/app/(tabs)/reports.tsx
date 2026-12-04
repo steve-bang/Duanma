@@ -7,9 +7,11 @@ import { t, tf } from '@pfm/i18n';
 import { useRouter } from 'expo-router';
 import { ChevronRight } from 'lucide-react-native';
 import React from 'react';
+import { useHideBalances } from '@/runtime/privacyPref';
 import { Pressable, View } from 'react-native';
 import { ReportScreen, type ReportCtx } from '@/components/reportScreen';
 import { Card, MoneyText, T } from '@/components/ui';
+import { formatMoney } from '@/logic/format';
 import { buildFilteredReport } from '@/logic/periodReport';
 import { MIN_TOUCH, useTheme } from '@/theme';
 
@@ -18,6 +20,7 @@ const TOP = 3;
 export default function Reports() {
   const router = useRouter();
   const th = useTheme();
+  const hide = useHideBalances();
   const report = (c: ReportCtx) => buildFilteredReport(c.d.accounts, c.d.txns, c.d.rates, c.f, c.today, c.cfg);
   const isEmpty = (c: ReportCtx) => {
     const r = report(c);
@@ -48,6 +51,7 @@ export default function Reports() {
       {(c) => {
         const r = report(c);
         const m = (v: number) => c.m(v, r.currency);
+        const mb = (v: number) => formatMoney(v, r.currency, c.cfg, hide);
         const kind = c.f.kind === 'custom' ? 'month' : c.f.kind;
         return (
           <>
@@ -108,7 +112,11 @@ export default function Reports() {
             <Card style={{ gap: th.s.sxs }}>
               <T v="label" color="inkSecondary">{t('reports.balance.title')}</T>
               <T v="secondary" color="inkSecondary">{tf('reports.balance.end', { n: r.accountCount })}</T>
-              <MoneyText text={m(r.endBalanceMinor)} v="sectionTitle" />
+              <MoneyText text={mb(r.endBalanceMinor)} v="sectionTitle" />
+              {row(t('reports.bridge.start'), mb(r.startBalanceMinor))}
+              {row(t('reports.bridge.net'), `${r.netMinor > 0 ? '+' : ''}${m(r.netMinor)}`)}
+              {r.otherMinor !== 0 &&
+                row(t('reports.bridge.other'), `${r.otherMinor > 0 ? '+' : ''}${m(r.otherMinor)}`)}
             </Card>
             <T v="secondary" color="inkTertiary">{t('reports.balance.note')}</T>
 

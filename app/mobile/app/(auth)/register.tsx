@@ -9,11 +9,13 @@ import { authErrorKey } from '@/logic/authErrors';
 import { Button, Field, Screen, T } from '@/components/ui';
 import { useRuntime } from '@/runtime/AppRuntime';
 
+const emailErr = (k: string) => k === 'auth.error.email' || k === 'auth.error.taken';
+
 export default function Register() {
   const rt = useRuntime();
   const [email, setEmail] = useState('');
   const [pw, setPw] = useState('');
-  const [err, setErr] = useState<string>();
+  const [err, setErr] = useState<ReturnType<typeof authErrorKey>>();
   const [busy, setBusy] = useState(false);
   const submit = async () => {
     setBusy(true);
@@ -39,6 +41,7 @@ export default function Register() {
         keyboardType="email-address"
         autoComplete="email"
         textContentType="emailAddress"
+        error={err && emailErr(err) ? err : undefined}
       />
       <Field
         label={t('auth.password')}
@@ -47,7 +50,7 @@ export default function Register() {
         secureTextEntry
         textContentType="newPassword"
         help={t('auth.password.help')}
-        error={err}
+        error={err && !emailErr(err) ? err : undefined}
       />
       <Button
         label={t('auth.register.cta')}

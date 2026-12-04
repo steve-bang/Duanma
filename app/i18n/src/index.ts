@@ -626,8 +626,8 @@ const vi = {
   'settings.export': { text: 'Xuất dữ liệu của tôi', pending: false },
   'delete.title': { text: 'Xóa tài khoản', pending: false },
   'delete.body': {
-    text: 'Tài khoản sẽ không đăng nhập được nữa và bạn sẽ rời nhóm gia đình. Dữ liệu không bị xóa cứng trên thiết bị. Chủ nhóm còn thành viên khác cần chuyển quyền trước.',
-    pending: false,
+    text: 'Tài khoản sẽ không đăng nhập được nữa và bạn sẽ rời nhóm gia đình. Dữ liệu tài chính không bị xóa cứng trên thiết bị (chỉ ẩn danh thông tin đăng nhập). Nên xuất dữ liệu trước ở Cài đặt. Chủ nhóm còn thành viên khác cần chuyển quyền trước.',
+    pending: true,
   },
   'delete.action': { text: 'Xóa tài khoản', pending: false },
   'delete.confirm': { text: 'Xóa tài khoản của bạn?', pending: false },
@@ -787,6 +787,19 @@ const vi = {
     text: 'Email hoặc mật khẩu chưa đúng. Còn {n} lần thử trước khi tạm khóa.',
     pending: false,
   },
+  'auth.unlock.password_hint': {
+    text: 'Không dùng được Face ID hoặc vân tay? Nhập mật khẩu tài khoản để mở khóa.',
+    pending: true,
+  },
+  'auth.unlock.cta': { text: 'Mở khóa bằng mật khẩu', pending: true },
+  'password.error.locked': {
+    text: 'Nhập sai mật khẩu quá nhiều lần. Vui lòng thử lại sau ít phút.',
+    pending: true,
+  },
+  'family.share.confirm': {
+    text: 'Chia sẻ tài khoản này? Mọi thành viên trong nhóm sẽ thấy số dư và các giao dịch gần đây (chỉ xem). Bạn có thể dừng chia sẻ bất cứ lúc nào.',
+    pending: true,
+  },
   'auth.error.locked': {
     text: 'Tạm khóa đăng nhập do nhập sai nhiều lần. Thử lại sau {time}, hoặc đặt lại mật khẩu.',
     pending: false,
@@ -834,6 +847,13 @@ const vi = {
   'reports.cat.chart': { text: 'Biểu đồ', pending: false },
   'reports.cat.table': { text: 'Bảng', pending: false },
   'reports.cat.view': { text: 'Dạng xem', pending: false },
+  'reports.cat.refund_surplus': { text: 'Hoàn tiền vượt chi trong kỳ', pending: true },
+  'reports.bridge.start': { text: 'Số dư đầu kỳ', pending: true },
+  'reports.bridge.net': { text: 'Dòng tiền ròng (thu − chi)', pending: true },
+  'reports.bridge.other': {
+    text: 'Khác (điều chỉnh số dư, chuyển khoản với tài khoản ngoài phạm vi)',
+    pending: true,
+  },
   'reports.cat.total_net': { text: 'Tổng chi (đã trừ hoàn tiền)', pending: false },
   'reports.cat.hint': { text: 'Nhấn vào một danh mục để xem các giao dịch.', pending: false },
   'reports.cat.table_note': {

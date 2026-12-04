@@ -6,6 +6,7 @@
 import { hasKey, t, type MessageKey } from '@pfm/i18n';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
+import { useHideBalances } from '@/runtime/privacyPref';
 import { Alert, View } from 'react-native';
 import { domainErrorKey } from '@/logic/authErrors';
 import { formatDate, formatMoney } from '@/logic/format';
@@ -40,6 +41,7 @@ function GuardedButton({
 export default function Family() {
   const router = useRouter();
   const { cfg, family, bump, userId } = useRuntime();
+  const hide = useHideBalances();
   const { state } = useData();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -153,16 +155,16 @@ export default function Family() {
                   </T>
                   {m.role !== 'owner' && (
                     <>
+                      {act.manageMembers.enabled && (
                       <Choice
                         value={m.role}
-                        onChange={(r) =>
-                          act.manageMembers.enabled && run(() => family?.changeRole(m.userId, r as 'member' | 'viewer'))
-                        }
+                        onChange={(r) => run(() => family?.changeRole(m.userId, r as 'member' | 'viewer'))}
                         options={[
                           { value: 'member', label: t('family.role.member') },
                           { value: 'viewer', label: t('family.role.viewer') },
                         ]}
                       />
+                      )}
                       <GuardedButton
                         label={t('family.remove')}
                         state={act.manageMembers}
@@ -239,7 +241,11 @@ export default function Family() {
                     <Button
                       kind="secondary"
                       label={on ? t('family.unshare') : t('family.share')}
-                      onPress={() => run(() => family?.setAccountShared(a.id, !on))}
+                      onPress={() =>
+                        on
+                          ? run(() => family?.setAccountShared(a.id, false))
+                          : confirm('family.share.confirm', () => run(() => family?.setAccountShared(a.id, true)))
+                      }
                     />
                   </Card>
                 );
@@ -253,7 +259,7 @@ export default function Family() {
                       <T v="caption" color="inkTertiary">
                         {t('family.shared.owner')}: {s.ownerEmail}
                       </T>
-                      <MoneyText v="sectionTitle" text={formatMoney(s.balanceMinor, s.currency, cfg)} />
+                      <MoneyText v="sectionTitle" text={formatMoney(s.balanceMinor, s.currency, cfg, hide)} />
                       {s.recent.length > 0 && (
                         <T v="label" color="inkSecondary">
                           {t('family.shared.recent')}

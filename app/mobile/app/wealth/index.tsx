@@ -6,6 +6,7 @@
 import { t } from '@pfm/i18n';
 import { useRouter } from 'expo-router';
 import React from 'react';
+import { useHideBalances } from '@/runtime/privacyPref';
 import { Pressable, View } from 'react-native';
 import { netWorthHistory } from '@pfm/domain';
 import { formatDate, formatMoney, localToday } from '@/logic/format';
@@ -19,8 +20,9 @@ export default function Wealth() {
   const router = useRouter();
   const th = useTheme();
   const { cfg } = useRuntime();
+  const hide = useHideBalances();
   const { state, reload } = useData();
-  const m = (v: number, c = cfg.baseCurrency) => formatMoney(v, c, cfg);
+  const m = (v: number, c = cfg.baseCurrency) => formatMoney(v, c, cfg, hide);
   return (
     <Screen>
       <T v="pageTitle" accessibilityRole="header">{t('wealth.title')}</T>

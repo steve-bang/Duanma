@@ -6,6 +6,7 @@
 import { hasKey, t, type MessageKey } from '@pfm/i18n';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
+import { useHideBalances } from '@/runtime/privacyPref';
 import { Alert, View } from 'react-native';
 import { domainErrorKey } from '@/logic/authErrors';
 import { formatDate, formatMoney, localToday } from '@/logic/format';
@@ -21,6 +22,7 @@ export default function AssetDetail() {
   const router = useRouter();
   const th = useTheme();
   const { cfg, wealth, bump } = useRuntime();
+  const hide = useHideBalances();
   const { state, reload } = useData();
   const [value, setValue] = useState('');
   const [date, setDate] = useState(formatDate(localToday(new Date())));
@@ -33,7 +35,7 @@ export default function AssetDetail() {
       <StateView state={shown} onRetry={reload} empty={{ title: t('asset.empty'), body: '' }}>
         {(d) => {
           const a = d.assets.find((x) => x.id === id)!;
-          const m = (v: number) => formatMoney(v, a.currency, cfg);
+          const m = (v: number) => formatMoney(v, a.currency, cfg, hide);
           const history = valuationHistory(d.assetValuations.filter((v) => v.assetId === a.id));
           /** Xác nhận rồi hủy một bản ghi lịch sử; lỗi nghiệp vụ hiện thành thông báo. */
           const confirmVoid = (f: () => void) =>

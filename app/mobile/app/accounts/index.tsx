@@ -2,6 +2,7 @@
 import { t } from '@pfm/i18n';
 import { useRouter } from 'expo-router';
 import React from 'react';
+import { useHideBalances } from '@/runtime/privacyPref';
 import { View } from 'react-native';
 import { formatMoney } from '@/logic/format';
 import { allBalances } from '@pfm/domain';
@@ -13,6 +14,7 @@ import { useData, useRuntime } from '@/runtime/AppRuntime';
 export default function Accounts() {
   const router = useRouter();
   const { cfg, ledger, bump } = useRuntime();
+  const hide = useHideBalances();
   const { state, reload } = useData();
   const guard = useActionError();
   const shown =
@@ -37,7 +39,7 @@ export default function Accounts() {
                 <Card key={a.id} style={{ gap: 8, opacity: a.archived ? 0.6 : 1 }}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                     <T>{a.name}</T>
-                    <T>{formatMoney(bal.get(a.id) ?? 0, a.currency, cfg)}</T>
+                    <T>{formatMoney(bal.get(a.id) ?? 0, a.currency, cfg, hide)}</T>
                   </View>
                   {a.archived && (
                     <T v="caption" color="inkTertiary">

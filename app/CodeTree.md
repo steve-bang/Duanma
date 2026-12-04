@@ -62,7 +62,7 @@ Mỗi file một dòng: mục đích, hàm/thành phần chính, phụ thuộc.
 - mobile/app/(auth)/ login, register, unlock — xác thực email/mật khẩu và mở khóa sinh trắc.
 - mobile/app/(tabs)/ home, activity, budgets, reports, profile — 5 tab; add ẩn, mở bằng nút nổi (Fab).
 - mobile/app/reports/ categories, trend, cashflow, category/[id], export — màn Báo cáo con; logic/reportDrill.ts, reportExport.ts; runtime/reportFilterStore.ts, exportQuotaPref.ts; components/reportFilter.tsx, reportScreen.tsx
-- mobile/app/(auth)/forgot.tsx, login.tsx — logic/resetFlow.ts, authErrors.ts; runtime/useCountdown.ts
+- mobile/app/(auth)/forgot.tsx, login.tsx — logic/resetFlow.ts, authErrors.ts; runtime/useCountdown.ts; logic/session.ts (khóa lại sau nền); (auth)/unlock.tsx (sinh trắc + mật khẩu dự phòng)
 - mobile/app/accounts/ index, new — quản lý tài khoản (lưu trữ, không xóa cứng).
 - mobile/test/ logic, flow, hasher — test logic thuần, luồng chính trên SQLite bộ nhớ, kiểm chéo hàm băm.
 - mobile/src/logic/txnEdit.ts — isEditable, initialEditForm, buildEditPatch: biểu mẫu và bản vá Sửa giao dịch.

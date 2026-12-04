@@ -42,6 +42,8 @@ import * as SecureStore from 'expo-secure-store';
 import { codeLabel } from '@/logic/labels';
 import { resolveOnboarding, type OnboardingState } from '@/logic/onboardingVm';
 import { loadOnboarding, saveOnboarding } from './onboardingPref';
+import { AppState } from 'react-native';
+import { shouldAutoLock } from '@/logic/session';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { t } from '@pfm/i18n';
 import { configureTimeZone, localToday } from '@/logic/format';
@@ -94,6 +96,8 @@ interface Runtime {
   signIn(userId: string): Promise<void>;
   signOut(): Promise<void>;
   unlock(): Promise<boolean>;
+  /** Mở khóa bằng mật khẩu tài khoản (dự phòng khi sinh trắc không dùng được); ném LoginRejected/DomainError khi sai. */
+  unlockWithPassword(password: string): Promise<void>;
   setBiometric(on: boolean): Promise<boolean>;
   /** Tăng sau mỗi thay đổi dữ liệu để các màn nạp lại. */
   version: number;
@@ -162,6 +166,21 @@ export function AppRuntimeProvider({ children }: { children: React.ReactNode }) 
       setStatus(bio ? 'locked' : 'ready');
     })().catch(() => setStatus('signedOut'));
   }, []);
+
+  // Khóa lại khi quay về từ nền sau `security.autoLockSeconds` (chỉ khi người dùng bật khóa). Chỉ tính trạng thái 'background'
+  // (không tính 'inactive' — hộp thoại Face ID cũng làm app tạm inactive).
+  useEffect(() => {
+    let backgroundedAt: number | null = null;
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'background') backgroundedAt ??= Date.now();
+      else if (st === 'active') {
+        if (shouldAutoLock(backgroundedAt, Date.now(), cfg.security.autoLockSeconds, biometricEnabled))
+          setStatus((s) => (s === 'ready' ? 'locked' : s));
+        backgroundedAt = null;
+      }
+    });
+    return () => sub.remove();
+  }, [biometricEnabled, cfg]);
 
   const repos = useMemo(() => (userId ? new Repos(db, userId) : null), [db, userId]);
   const ledger = useMemo(
@@ -240,6 +259,9 @@ export function AppRuntimeProvider({ children }: { children: React.ReactNode }) 
     },
     async signOut() {
       await SecureStore.deleteItemAsync(KEY_USER);
+      // Khóa sinh trắc là thiết lập của người dùng vừa đăng xuất, không để lại cho người đăng nhập sau.
+      await SecureStore.deleteItemAsync(KEY_BIO);
+      setBio(false);
       setUserId(null);
       setStatus('signedOut');
     },
@@ -253,8 +275,14 @@ export function AppRuntimeProvider({ children }: { children: React.ReactNode }) 
       if (ok) setStatus('ready');
       return ok;
     },
+    async unlockWithPassword(password) {
+      if (!userId) throw new DomainError('permission_denied');
+      await auth.verifyPassword(userId, password);
+      setStatus('ready');
+    },
     async setBiometric(on) {
       if (on) {
+        if (!cfg.featureFlags.biometricLogin) return false;
         const has = await LocalAuthentication.hasHardwareAsync();
         const enrolled = await LocalAuthentication.isEnrolledAsync();
         if (!has || !enrolled) return false;

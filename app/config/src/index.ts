@@ -86,6 +86,8 @@ export interface AppConfig {
   };
   /** Đăng nhập (AUTH-BR-006): số lần sai liên tiếp tối đa trước khi tạm khóa, và số phút khóa. */
   login: { maxFailedAttempts: number; lockMinutes: number };
+  /** Khóa ứng dụng: sau bao nhiêu giây ở nền thì khóa lại khi mở lại (0 = khóa ngay). Chỉ áp dụng khi người dùng bật khóa sinh trắc. */
+  security: { autoLockSeconds: number };
   /** Giao diện: thời gian tối đa (ms) giữ màn chờ để đợi font Inter; quá thời gian thì dùng font hệ thống. */
   ui: { fontWaitMs: number };
   /** Giao dịch định kỳ: số lần bị lỡ tối đa (gần nhất) được tự ghi trong một lần xử lý; các lần cũ hơn chờ người dùng xác nhận. */
@@ -154,6 +156,7 @@ export const defaultConfig: AppConfig = {
     delivery: { mode: 'local', url: null, timeoutMs: 8000 },
   },
   login: { maxFailedAttempts: 5, lockMinutes: 15 },
+  security: { autoLockSeconds: 60 },
   passwordHistoryCount: 3,
   ui: { fontWaitMs: 2500 },
   recurring: { autoCatchUpMax: 31 },
@@ -222,6 +225,8 @@ export function resolveConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     featureFlags: { ...defaultConfig.featureFlags, ...overrides.featureFlags },
     txn: { ...defaultConfig.txn, ...overrides.txn },
     recurring: { ...defaultConfig.recurring, ...overrides.recurring },
+    security: { ...defaultConfig.security, ...overrides.security },
+    login: { ...defaultConfig.login, ...overrides.login },
     passwordReset: {
       ...defaultConfig.passwordReset,
       ...overrides.passwordReset,

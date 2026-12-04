@@ -58,6 +58,21 @@ Chạy trên **ít nhất một iPhone và một Android thật** (thêm máy c�
 - [ ] Ngoại tệ và tỷ giá; trả nợ.
 - [ ] Gia đình: mời, chấp nhận, chia sẻ chỉ đọc (cần hai tài khoản/hai máy).
 
+## Khóa app, mật khẩu, Gia đình (D-65)
+- [ ] Bật khóa sinh trắc, đưa app xuống nền > 60 giây rồi mở lại: hiện màn mở khóa; dưới 60 giây: không khóa; Face ID không bị khóa lặp.
+- [ ] Màn mở khóa: nhập mật khẩu đúng mở được; sai 5 lần thì tạm khóa kèm thông báo.
+- [ ] Đổi mật khẩu thành mật khẩu gần đây: báo "trùng mật khẩu gần đây" (không phải lỗi chung); sai mật khẩu hiện tại nhiều lần bị tạm khóa.
+- [ ] Quên mật khẩu: gửi lại nhiều lần, mã cũ không dùng được sau khi có mã mới.
+- [ ] Đăng ký email sai/đã dùng: lỗi hiện dưới ô email. Đăng xuất rồi đăng nhập tài khoản khác: không bị khóa sinh trắc.
+- [ ] Gia đình: chia sẻ tài khoản có hộp xác nhận; thành viên "chỉ xem" không thấy bộ đổi vai trò.
+
+## Báo cáo và quyền riêng tư (D-66)
+- [ ] Tab Báo cáo: số dư đầu kỳ + dòng tiền ròng + khác = số dư cuối kỳ (thử có điều chỉnh số dư và chuyển sang tài khoản đã lưu trữ).
+- [ ] Hoàn tiền ở tháng sau tháng chi: bảng "Chi theo danh mục" có dòng "Hoàn tiền vượt chi" và cộng đúng Tổng chi.
+- [ ] Xóa khoản chi có hoàn tiền: báo cáo và số dư cập nhật; khôi phục thì trở lại như cũ.
+- [ ] Bật "Ẩn số dư": Tài khoản, Chi tiết tài khoản, Tài sản & nợ, Dự báo, số dư trong Báo cáo đều hiện chấm.
+- [ ] Xóa tài khoản: lời nhắc nói rõ dữ liệu vẫn nằm trên thiết bị; đăng nhập lại bằng email cũ không vào được tài khoản đã xóa.
+
 ## Hiệu năng và độ bền
 - [ ] Dữ liệu lớn (ví dụ 10.000 giao dịch): mở Hoạt động, Báo cáo, "Tải thêm" còn mượt.
 - [ ] Tắt mạng/chế độ máy bay: ứng dụng vẫn dùng bình thường (trừ gửi mã).

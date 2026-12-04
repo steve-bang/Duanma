@@ -328,7 +328,7 @@ export class LedgerService {
     const before = allBalances(accounts, txns);
     const after = allBalances(
       accounts,
-      txns.filter((t) => t.id !== id),
+      txns.filter((t) => t.id !== id && !(t.type === 'refund' && t.refundOfId === id)),
     );
     return accounts
       .filter((a) => !a.allowNegative)
@@ -341,7 +341,14 @@ export class LedgerService {
     this.repos.atomic(() => {
       const cur = this.repos.getTxn(id);
       if (!cur || cur.deletedAt) throw new DomainError('invalid_input', 'txn');
-      this.repos.updateTxn(softDelete(cur, this.nowIso()), expectedVersion);
+      const now = this.nowIso();
+      this.repos.updateTxn(softDelete(cur, now), expectedVersion);
+      // Xóa khoản chi thì các khoản hoàn tiền liên kết đi theo (không để lại khoản hoàn mồ côi làm lệch báo cáo).
+      if (cur.type === 'expense')
+        for (const rf of this.repos
+          .listTxns()
+          .filter((x) => x.type === 'refund' && x.refundOfId === id))
+          this.repos.updateTxn(softDelete(rf, now), rf.version);
       // Xóa giao dịch chuyển thì xóa luôn phí đi kèm (không để lại khoản chi mồ côi).
       if (cur.type === 'transfer' || cur.type === 'debt_repayment')
         for (const fee of this.feesOf(id))
@@ -403,6 +410,22 @@ export class LedgerService {
       } as Txn;
       validateNewTxn(restored, this.ctx(id));
       this.repos.updateTxn(restored, cur.version);
+      // Khôi phục khoản chi: chỉ khôi phục các khoản hoàn tiền bị xóa CÙNG lúc (không đụng khoản hoàn người dùng đã tự xóa trước đó).
+      if (restored.type === 'expense')
+        for (const rf of this.repos
+          .listTxns({}, true)
+          .filter(
+            (x) => x.type === 'refund' && x.refundOfId === id && x.deletedAt === cur.deletedAt,
+          )) {
+          const back = {
+            ...rf,
+            deletedAt: null,
+            version: rf.version + 1,
+            updatedAt: this.nowIso(),
+          } as Txn;
+          validateNewTxn(back, this.ctx(rf.id));
+          this.repos.updateTxn(back, rf.version);
+        }
       if (restored.type === 'transfer' || restored.type === 'debt_repayment') {
         const deletedFees = this.repos
           .listTxns({}, true)

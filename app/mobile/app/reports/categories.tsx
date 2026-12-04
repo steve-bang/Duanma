@@ -58,6 +58,12 @@ export default function Categories() {
                     </View>
                   </Pressable>
                 ))}
+                {r.refundSurplusMinor > 0 && (
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <T color="inkSecondary">{t('reports.cat.refund_surplus')}</T>
+                    <MoneyText text={`−${m(r.refundSurplusMinor)}`} kind="income" />
+                  </View>
+                )}
                 <T v="secondary" color="inkTertiary">{t('reports.cat.hint')}</T>
               </>
             ) : (
@@ -73,7 +79,10 @@ export default function Categories() {
                     <TableRow cells={[name(x.categoryId), m(x.minor), `${x.pct.toFixed(0)}%`]} />
                   </Pressable>
                 ))}
-                <TableRow cells={[t('reports.col.total'), m(r.expenseMinor), '100%']} head />
+                {r.refundSurplusMinor > 0 && (
+                  <TableRow cells={[t('reports.cat.refund_surplus'), `−${m(r.refundSurplusMinor)}`, '']} />
+                )}
+                <TableRow cells={[t('reports.col.total'), m(r.expenseMinor), '']} head />
                 <T v="secondary" color="inkTertiary">{t('reports.cat.table_note')}</T>
               </>
             )}

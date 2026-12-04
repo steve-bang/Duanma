@@ -136,7 +136,7 @@ export class FamilyService {
     const sharedAccounts = this.db
       .all<{ account_id: string; owner_id: string; name: string }>(
         `SELECT s.account_id,s.owner_id,a.name FROM family_shared_accounts s JOIN accounts a ON a.id=s.account_id
-         WHERE s.group_id=? AND s.unshared_at IS NULL ORDER BY s.shared_at, s.id`,
+         WHERE s.group_id=? AND s.unshared_at IS NULL AND a.deleted_at IS NULL ORDER BY s.shared_at, s.id`,
         [m.group.id],
       )
       .map((r) => ({ accountId: r.account_id, ownerId: r.owner_id, name: r.name }));

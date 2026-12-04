@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Fixed / Changed (Báo cáo, Quyền riêng tư, D-66)
+- Báo cáo: khối "Cầu nối số dư" (đầu kỳ + ròng + khác = cuối kỳ); dòng "Hoàn tiền vượt chi" để bảng danh mục luôn cộng ra Tổng chi; xóa khoản chi xóa luôn khoản hoàn liên kết (khôi phục đi cùng).
+- Ẩn số dư áp dụng ở mọi màn có số dư (Tài khoản, Tài sản & nợ, Dự báo, Báo cáo, tài khoản gia đình); xóa tài khoản dọn dấu vết xác thực, nhắc xuất dữ liệu trước.
+
+### Fixed / Changed (Đăng nhập, Khóa app, Gia đình, D-65)
+- Khóa app: khóa lại khi quay về từ nền sau `security.autoLockSeconds` (mặc định 60 giây); mở khóa dự phòng bằng mật khẩu; đăng xuất xóa thiết lập khóa.
+- Mật khẩu: đổi mật khẩu/xóa tài khoản/mở khóa dùng chung khóa tạm khi nhập sai; báo lỗi đúng; mã đặt lại cũ không dùng lại được; gửi lại mã quá sớm không lộ email có tài khoản.
+- Gia đình: hộp xác nhận khi chia sẻ tài khoản; ẩn đổi vai trò khi không đủ quyền; tài khoản đã xóa không còn trong chia sẻ; xóa tài khoản chủ nhóm đóng lời mời đang chờ.
+
 ### Fixed / Changed (Định kỳ, Nợ, Mục tiêu, D-64)
 - Định kỳ: quy tắc có ngày kết thúc tự chuyển "Đã kết thúc" (không còn chiếm giới hạn gói); bị lỡ quá lâu chỉ tự ghi 31 lần gần nhất, các lần cũ chờ xác nhận; nút "Bỏ qua tất cả"; xử lý định kỳ nhẹ hơn mỗi lần nạp dữ liệu; nhập "5tr/200k" ở biểu mẫu và ô xác nhận.
 - Nợ: tiền lãi trả nợ gắn với khoản trả — xóa/khôi phục khoản trả thì lãi đi cùng; không sửa số tiền/tài khoản của khoản trả; khôi phục vượt dư nợ có thông báo rõ.
