@@ -365,5 +365,6 @@ Ghi lại mọi chỗ lệch tài liệu BA/thiết kế hoặc phải chọn kh
 - Tạo từ màn Lịch trả nợ (nút "Tạo nhắc trả nợ định kỳ", điền sẵn tên, số tiền kỳ đầu, ngày kỳ tới; mỗi khoản nợ một nhắc đang chạy); sửa/tạm dừng/kết thúc dùng màn Định kỳ có sẵn. Tài khoản chọn được là tài khoản cùng tiền tệ với khoản nợ.
 - Dự báo, lịch tháng, tổng thu/chi dự kiến coi trả nợ như khoản chi (sửa cả chỗ trước đây coi mọi loại không phải chi là thu).
 - Khôi phục: quy tắc `debt` phải trỏ tới khoản nợ có trong tệp, nếu không từ chối (`corrupt`).
-- Chưa làm: nhãn "Trả nợ" riêng trong danh sách định kỳ (hiện nhận biết qua tên điền sẵn "Trả nợ …"); ô phí ở form Thêm khoản nợ; chụp màn hình.
+- Đã thêm sau: nhãn "Trả nợ" trong danh sách và chi tiết quy tắc định kỳ; ô "Phí tất toán sớm" ở form Thêm khoản nợ (trước chỉ có ở Sửa).
+- Chưa làm: chụp màn hình; nhãn "Trả nợ" ở lịch tháng và bảng chờ xác nhận.
 - Chuỗi i18n mới `pending: true`.

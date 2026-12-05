@@ -23,6 +23,7 @@ export interface LiabilityInput {
   currency: string;
   annualRatePct?: number;
   dueDate?: string;
+  earlyFeePct?: number;
 }
 
 export class WealthService {
@@ -182,6 +183,8 @@ export class WealthService {
       (!(input.annualRatePct >= 0) || input.annualRatePct > 1000)
     )
       throw new DomainError('invalid_input', 'rate');
+    if (input.earlyFeePct !== undefined && (!(input.earlyFeePct >= 0) || input.earlyFeePct > 100))
+      throw new DomainError('invalid_input', 'early fee');
     const now = this.nowIso();
     const l: Liability = {
       id: this.newId(),
@@ -192,6 +195,7 @@ export class WealthService {
       currency: input.currency,
       annualRatePct: input.annualRatePct,
       dueDate: input.dueDate,
+      earlyFeePct: input.earlyFeePct,
       status: 'active',
       archived: false,
       version: 1,

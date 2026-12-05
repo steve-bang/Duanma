@@ -57,6 +57,7 @@ export default function RecurringDetail() {
               <Card style={{ gap: th.s.ssm }}>
                 <View style={{ flexDirection: 'row', gap: th.s.ssm }}>
                   <StatusTag tone={r.status === 'active' ? 'success' : r.status === 'paused' ? 'warning' : 'neutral'} text={t(`recurring.status.${r.status}`)} />
+                  {r.kind === 'debt' && <StatusTag tone="warning" text={t('recurring.debt.tag')} />}
                   <StatusTag tone={r.mode === 'auto' ? 'info' : 'neutral'} text={t(r.mode === 'auto' ? 'recurring.mode_tag.auto' : 'recurring.mode_tag.ask')} />
                 </View>
                 <T v="cardTitle">{r.name}</T>

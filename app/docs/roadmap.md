@@ -52,7 +52,6 @@ Màn dán tệp lớn đọc hết vào bộ nhớ (D-60); nhật ký thay đổ
 
 ## Việc chưa làm sau D-90 (ghi 2026-12-05)
 - ~~LIA-13~~ — xong ở D-91.
-- **Ô "Phí tất toán sớm" ở form Thêm khoản nợ**: hiện chỉ có ở form Sửa.
 - **ACT-08 — lịch sử thay đổi giao dịch**: hoãn; cần bảng nhật ký mỗi lần sửa (chỉ ghi từ lúc bật, không dựng lại dữ liệu cũ).
 - **SET-03 — danh sách thiết bị/phiên đăng nhập**: hoãn đến khi có backend (server quản lý phiên).
 - **Cần bạn quyết định:** GOAL-11, CUR-08, JPY/KRW/SGD, số giới hạn gói Free (ACC-03, BUD-02b), kỳ/ngưỡng ngân sách theo từng khoản, SET-02 (điện thoại, ảnh đại diện), giá và điều khoản c13, văn bản pháp lý.

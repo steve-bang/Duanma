@@ -143,6 +143,7 @@ export default function Recurring() {
                             <T style={{ fontWeight: '600' }}>{r.name}</T>
                             <T v="caption" color="inkSecondary">{`${freqText(r, { t, tf })} · ${accName}`}</T>
                             <View style={{ flexDirection: 'row', gap: th.s.ssm, alignItems: 'center' }}>
+                              {r.kind === 'debt' && <StatusTag tone="warning" text={t('recurring.debt.tag')} />}
                               <StatusTag tone={r.mode === 'auto' ? 'info' : 'neutral'} text={t(r.mode === 'auto' ? 'recurring.mode_tag.auto' : 'recurring.mode_tag.ask')} />
                               {r.status !== 'active' && <StatusTag tone={r.status === 'paused' ? 'warning' : 'neutral'} text={t(`recurring.status.${r.status}`)} />}
                             </View>

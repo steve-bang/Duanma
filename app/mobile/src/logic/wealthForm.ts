@@ -58,23 +58,25 @@ export function validateRevalueForm(f: RevalueFormState, cfg: AppConfig): Revalu
   return { ok: true, valueMinor: v, asOf, note: f.note.trim() || undefined };
 }
 
-export interface LiabilityFormState { name: string; type: string; outstandingText: string; currency: string; rateText: string; dueText: string }
+export interface LiabilityFormState { name: string; type: string; outstandingText: string; currency: string; rateText: string; dueText: string; feeText?: string }
 export type LiabilityFormResult =
-  | { ok: true; input: { name: string; type: string; outstandingMinor: number; currency: string; annualRatePct?: number; dueDate?: string } }
-  | { ok: false; errors: Errs<'name' | 'outstanding' | 'rate' | 'due'> };
+  | { ok: true; input: { name: string; type: string; outstandingMinor: number; currency: string; annualRatePct?: number; dueDate?: string; earlyFeePct?: number } }
+  | { ok: false; errors: Errs<'name' | 'outstanding' | 'rate' | 'due' | 'fee'> };
 
 export function validateLiabilityForm(f: LiabilityFormState, cfg: AppConfig): LiabilityFormResult {
-  const errors: Errs<'name' | 'outstanding' | 'rate' | 'due'> = {};
+  const errors: Errs<'name' | 'outstanding' | 'rate' | 'due' | 'fee'> = {};
   if (!f.name.trim()) errors.name = 'error.name_required';
   const o = parseAmountInput(f.outstandingText, exp(cfg, f.currency));
   const oe = checkAmount(o, cfg, false);
   if (oe) errors.outstanding = oe;
   const rate = parsePercent(f.rateText);
   if (rate === null) errors.rate = 'error.rate_invalid';
+  const fee = parsePercent(f.feeText ?? '');
+  if (fee === null || (fee !== undefined && fee > 100)) errors.fee = 'error.rate_invalid';
   const due = f.dueText.trim() ? parseDateInput(f.dueText) : undefined;
   if (due === null) errors.due = 'error.date_invalid';
   if (Object.keys(errors).length > 0 || o === null) return { ok: false, errors };
-  return { ok: true, input: { name: f.name.trim(), type: f.type, outstandingMinor: o, currency: f.currency, annualRatePct: rate ?? undefined, dueDate: due ?? undefined } };
+  return { ok: true, input: { name: f.name.trim(), type: f.type, outstandingMinor: o, currency: f.currency, annualRatePct: rate ?? undefined, dueDate: due ?? undefined, earlyFeePct: fee ?? undefined } };
 }
 
 export interface RepayFormState { principalText: string; interestText: string; currency: string }

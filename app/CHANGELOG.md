@@ -3,7 +3,7 @@
 ## [Unreleased]
 
 ### Added (D-91)
-- Trả nợ định kỳ (LIA-13): quy tắc loại `debt`, xác nhận tách gốc/lãi và giảm dư nợ; tạo từ màn Lịch trả nợ; migration 15.
+- Trả nợ định kỳ (LIA-13): quy tắc loại `debt`, xác nhận tách gốc/lãi và giảm dư nợ; tạo từ màn Lịch trả nợ; migration 15; nhãn "Trả nợ" ở danh sách định kỳ; ô phí tất toán sớm ở form Thêm khoản nợ.
 
 ### Added (D-90)
 - Khoản nợ: phí tất toán sớm (tự nhập %), nút "Dùng phương án này" lưu kế hoạch trả thêm; migration 14.

@@ -126,6 +126,8 @@ describe('khoản nợ', () => {
     expect(code(() => e.w.createLiability({ ...ok, type: 'khac-la' }))).toBe('invalid_input');
     expect(code(() => e.w.createLiability({ ...ok, outstandingMinor: 0 }))).toBe('amount_zero');
     expect(code(() => e.w.createLiability({ ...ok, annualRatePct: -1 }))).toBe('invalid_input');
+    expect(code(() => e.w.createLiability({ ...ok, earlyFeePct: 120 }))).toBe('invalid_input');
+    expect(e.w.createLiability({ ...ok, earlyFeePct: 2 }).earlyFeePct).toBe(2);
     const l = e.w.createLiability(ok);
     expect(code(() => e.ledger.repayDebt(l.id, usd.id, 10))).toBe('currency_mismatch');
     const vnd = e.ledger.createAccount({

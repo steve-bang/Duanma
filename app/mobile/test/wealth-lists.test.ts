@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cfg } from '../../data/test/helpers';
 import { assetListRows, liabilityListRows, wealthTypeLook, type WealthVm } from '../src/logic/wealthVm';
-import { validateAssetEdit, validateLiabilityEdit } from '../src/logic/wealthForm';
+import { validateAssetEdit, validateLiabilityEdit, validateLiabilityForm } from '../src/logic/wealthForm';
 
 const w = {
   nw: {},
@@ -46,6 +46,8 @@ describe('danh sách tài sản/khoản nợ (c08/c09)', () => {
     expect(validateLiabilityEdit({ name: 'Vay', type: 'car_loan', rateText: '9,5', dueText: '' })).toEqual({ ok: true, patch: { name: 'Vay', type: 'car_loan', annualRatePct: 9.5, dueDate: undefined } });
     expect(validateLiabilityEdit({ name: 'Vay', type: 'car_loan', rateText: '', dueText: '', feeText: '1,5' })).toMatchObject({ ok: true, patch: { earlyFeePct: 1.5 } });
     expect(validateLiabilityEdit({ name: 'Vay', type: 'car_loan', rateText: '', dueText: '', feeText: '101' })).toMatchObject({ ok: false, errors: { fee: 'error.rate_invalid' } });
+    expect(validateLiabilityForm({ name: 'Vay', type: 'car_loan', outstandingText: '1.000.000', currency: 'VND', rateText: '', dueText: '', feeText: '2' }, cfg)).toMatchObject({ ok: true, input: { earlyFeePct: 2 } });
+    expect(validateLiabilityForm({ name: 'Vay', type: 'car_loan', outstandingText: '1.000.000', currency: 'VND', rateText: '', dueText: '', feeText: 'x' }, cfg)).toMatchObject({ ok: false, errors: { fee: 'error.rate_invalid' } });
     expect(validateLiabilityEdit({ name: 'Vay', type: 'car_loan', rateText: 'x', dueText: '' })).toMatchObject({ ok: false, errors: { rate: 'error.rate_invalid' } });
     expect(validateLiabilityEdit({ name: '', type: 'car_loan', rateText: '', dueText: '' })).toMatchObject({ ok: false, errors: { name: 'error.name_required' } });
   });
