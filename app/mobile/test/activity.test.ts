@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Account, Category, Txn } from '@pfm/domain';
-import { EMPTY_FILTER, filterTxns, fold, isFiltering } from '../src/logic/activityVm';
+import { EMPTY_FILTER, filterTxns, fold, isFiltering, monthOfFilter, withMonth } from '../src/logic/activityVm';
 
 const base = { userId: 'u', version: 1, createdAt: '2026-12-01T00:00:00Z', updatedAt: 'x', deletedAt: null };
 const acc = (id: string, name: string) => ({ id, name }) as Account;
@@ -66,5 +66,16 @@ describe('hoàn tiền trong biểu mẫu', () => {
       { ...base, id: '9', type: 'refund', accountId: 'a1', refundOfId: '1', amountMinor: 5, date: '2026-12-04' },
     ] as unknown as Txn[];
     expect(refundCandidates(t2).map((x) => x.id)).toEqual(['2']);
+  });
+});
+
+describe('chip tháng', () => {
+  it('withMonth/monthOfFilter khứ hồi', () => {
+    const f = withMonth(EMPTY_FILTER, '2026-12');
+    expect(f.from).toBe('2026-12-01');
+    expect(f.to).toBe('2026-12-31');
+    expect(monthOfFilter(f)).toBe('2026-12');
+    expect(monthOfFilter(withMonth(f, null))).toBeNull();
+    expect(monthOfFilter({ from: '2026-12-02', to: '2026-12-31' })).toBeNull();
   });
 });

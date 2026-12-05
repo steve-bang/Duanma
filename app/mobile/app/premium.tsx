@@ -7,7 +7,7 @@ import { t, type MessageKey } from '@pfm/i18n';
 import { useRouter } from 'expo-router';
 import React from 'react';
 import { planColumns, planUsage } from '@/logic/premiumVm';
-import { Button, Card, ProgressBar, Screen, StateView, T } from '@/components/ui';
+import { Card, PageHeader, ProgressBar, Screen, StateView, T } from '@/components/ui';
 import { useData, useRuntime } from '@/runtime/AppRuntime';
 
 export default function Premium() {
@@ -16,9 +16,7 @@ export default function Premium() {
   const { state, reload } = useData();
   return (
     <Screen>
-      <T v="pageTitle" accessibilityRole="header">
-        {t('premium.title')}
-      </T>
+      <PageHeader title={t('premium.title')} onBack={() => router.back()} />
       {planColumns(cfg).map((c) => (
         <Card key={c.id} style={{ gap: 4 }}>
           <T v="sectionTitle" accessibilityRole="header">
@@ -56,7 +54,6 @@ export default function Premium() {
           {t('premium.mock_note')}
         </T>
       )}
-      <Button kind="secondary" label={t('common.back')} onPress={() => router.back()} />
     </Screen>
   );
 }

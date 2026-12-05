@@ -119,6 +119,7 @@ Ghi lại mọi chỗ lệch tài liệu BA/thiết kế hoặc phải chọn kh
 - **Cảnh báo vượt mức** chủ động: sau khi lưu chi (so sánh trước/sau theo `crossed`), thẻ ở Trang chủ. Không có thông báo đẩy (chưa làm).
 - **Sao chép tháng trước** (`PlanService.copyBudgets`, không tạo trùng); ngân sách vẫn theo tháng lịch, không tự gia hạn.
 - Hoàn tiền vào tháng khác tháng gốc làm giảm chi của tháng hoàn (theo ngày giao dịch, nhất quán báo cáo) — có thể ra số âm; giữ nguyên.
+- Ghi các việc chưa làm vào `docs/roadmap.md` (mục "Việc chưa làm sau D-90").
 - Chuỗi i18n mới `pending: true`.
 
 ## D-64 — Rà soát Định kỳ, Nợ, Mục tiêu, Tài sản
@@ -126,6 +127,7 @@ Ghi lại mọi chỗ lệch tài liệu BA/thiết kế hoặc phải chọn kh
 - **Nợ**: `feeOfId` mở rộng nghĩa thành "khoản chi phụ đi kèm" (phí chuyển tiền hoặc tiền lãi trả nợ). Xóa/khôi phục khoản trả kéo theo lãi. `editTxn` từ chối đổi số tiền/tài khoản của khoản trả nợ (giao diện vốn đã không cho). Lãi trả nợ ghi **trước** v9 không có liên kết nên không đi cùng. Mã lỗi mới `repayment_exceeds_debt`.
 - **Mục tiêu**: thêm `editGoal` (trước đây không sửa được tên/số tiền/hạn). Mã lỗi mới `target_date_past` (trước đây báo nhầm bằng `future_date`), `goal_paused`, `goal_archived`.
 - **Tài sản**: không đổi. Ghi nhận: "ngừng sở hữu" tài sản không tạo giao dịch tiền thu về; người dùng tự ghi thu nhập/điều chỉnh nếu bán.
+- Ghi các việc chưa làm vào `docs/roadmap.md` (mục "Việc chưa làm sau D-90").
 - Chuỗi i18n mới `pending: true`.
 
 ## D-65 — Rà soát Đăng nhập, Khóa app, Quên mật khẩu, Gia đình
@@ -137,6 +139,7 @@ Ghi lại mọi chỗ lệch tài liệu BA/thiết kế hoặc phải chọn kh
 - **Đăng ký**: lỗi email hiện ở ô email (trước đây hiện nhầm dưới ô mật khẩu).
 - **Gia đình**: tài khoản đã xóa không còn hiện trong danh sách chia sẻ; chủ nhóm một mình xóa tài khoản thì đóng các lời mời đang chờ; thành viên không đủ quyền không còn thấy bộ đổi vai trò vô hiệu; chia sẻ tài khoản có hộp xác nhận nêu rõ nhóm sẽ thấy số dư và giao dịch gần đây.
 - **Ghi nhận, không đổi** (cần backend): khóa đăng nhập theo email nên người khác có thể cố ý khóa tạm email của bạn trên cùng thiết bị; chưa có hết hạn phiên; chưa thu hồi phiên khác khi đổi mật khẩu (chưa đa thiết bị); lời mời bị thu hồi hiển thị "đã từ chối".
+- Ghi các việc chưa làm vào `docs/roadmap.md` (mục "Việc chưa làm sau D-90").
 - Chuỗi i18n mới `pending: true`.
 
 ## D-66 — Rà soát Báo cáo, Cài đặt và Quyền riêng tư
@@ -154,6 +157,7 @@ Ghi lại mọi chỗ lệch tài liệu BA/thiết kế hoặc phải chọn kh
 - **Thẻ tín dụng/số dư âm**: ràng buộc DB `opening_minor >= 0` giữ nguyên (không đổi lược đồ). Tài khoản cho phép âm nhập được số dư âm: tạo với 0 rồi ghi một khoản điều chỉnh có lý do "Số dư ban đầu (âm)" trong cùng giao dịch DB. Điều chỉnh số dư cũng nhận số âm khi tài khoản cho phép âm (trước đây không có cách đặt thẻ về mức nợ). Không thêm loại tài khoản "thẻ tín dụng" riêng, không có hạn mức/ngày sao kê — là tính năng mới, cần quyết định sản phẩm. Đã ghi vào [roadmap.md](docs/roadmap.md) (P1), chưa làm.
 - **Tên tài khoản không trùng** (không phân biệt hoa thường) với tài khoản chưa lưu trữ, khi tạo, đổi tên và bỏ lưu trữ.
 - **Không có tài khoản hoạt động**: màn Thêm giao dịch nay hướng dẫn thêm tài khoản thay vì hiện biểu mẫu không dùng được.
+- Ghi các việc chưa làm vào `docs/roadmap.md` (mục "Việc chưa làm sau D-90").
 - Chuỗi i18n mới `pending: true`.
 
 ## D-68 — Rà soát Danh mục
@@ -165,6 +169,7 @@ Ghi lại mọi chỗ lệch tài liệu BA/thiết kế hoặc phải chọn kh
 - **Tên tài khoản/danh mục** tối đa `nameMaxLength` (40) ký tự, cấu hình được; ô nhập giới hạn theo cấu hình.
 - Giao diện: nút "Hủy sửa", đổi loại thu/chi thì thoát chế độ sửa.
 - **Ghi nhận, không làm**: chưa có "gộp danh mục" (chuyển giao dịch từ danh mục A sang B) — cần quyết định sản phẩm; ghi vào roadmap P1.
+- Ghi các việc chưa làm vào `docs/roadmap.md` (mục "Việc chưa làm sau D-90").
 - Chuỗi i18n mới `pending: true`.
 
 ## D-69 — Rà soát Đa tiền tệ và Tỷ giá
@@ -179,6 +184,7 @@ Ghi lại mọi chỗ lệch tài liệu BA/thiết kế hoặc phải chọn kh
 - **Sửa**: kiểm tra đầy đủ trước khi ghi (vẫn trong một giao dịch DB, lỗi thì không đổi gì, xem trước dùng cùng bộ kiểm tra): danh sách giá trị hợp lệ cho mọi trường phân loại; ngày/tháng có thật; số tiền dương hoặc không âm tùy loại (điều chỉnh: khác 0, có lý do); tham chiếu chéo (tài khoản, danh mục, giao dịch gốc/chính, khoản nợ) phải có trong tệp hoặc đã có trên máy; chuyển khoản khác hai tài khoản, khác tiền tệ thì bắt buộc có số tiền nhận (cùng tiền tệ thì không được có) — giống luật của sổ cái; tên không trống, tài khoản/danh mục không dài quá `nameMaxLength`; tiền tệ phải nằm trong danh sách cấu hình; tỷ giá là số thập phân dương. Một bản xuất thật (hoàn tiền, điều chỉnh, trả nợ kèm lãi, chuyển khoản) vẫn khôi phục giống hệt.
 - **Tệp quá lớn**: dán/chọn tệp lớn hơn `restoreMaxChars` (20 triệu ký tự, cấu hình) bị từ chối trước khi phân tích, tránh treo máy.
 - **Ghi nhận, không đổi**: (1) Khôi phục không áp hạn mức gói: Free khôi phục bản sao lưu của Premium vẫn nhận đủ quy tắc định kỳ — cần quyết định sản phẩm (nhập nhưng tạm dừng phần vượt?). (2) Bản xuất không chứa ngân sách/mục tiêu/quy tắc/danh mục đã xóa mềm, cài đặt (ẩn số dư, giao diện), nhóm gia đình và lời mời — khôi phục không dựng lại các phần này. (3) Xuất bằng bảng chia sẻ dạng văn bản (không phải tệp): dữ liệu rất lớn có thể bị ứng dụng nhận cắt bớt; tệp thật cần thêm thư viện hệ thống tệp, chưa làm. (4) Xuất không hỏi lại mật khẩu (đã có khóa tự động). (5) Bản ghi giao dịch giữ nguyên `createdBy/updatedBy` trong tệp.
+- Ghi các việc chưa làm vào `docs/roadmap.md` (mục "Việc chưa làm sau D-90").
 - Chuỗi i18n mới `pending: true`.
 
 ## D-71 — Rà soát giới hạn gói Free/Premium
@@ -205,6 +211,7 @@ Ghi lại mọi chỗ lệch tài liệu BA/thiết kế hoặc phải chọn kh
 - **Điều khoản**: **[CẦN ĐIỀN]** nội dung và đường dẫn pháp lý. Cấu hình mới `legal.termsUrl`/`legal.privacyUrl` (mặc định `null` → tên văn bản in đậm, chưa là liên kết) và `legal.termsVersion` (ghi cùng thời điểm đồng ý). Không tự soạn điều khoản.
 - **Tổng quan (HOME-01..03)**: chip kỳ mở `FilterSheet` dùng chung với Báo cáo (cùng kho `reportFilterStore`; Tổng quan bỏ lọc tài khoản, `showAccount=false`) → Thu/Chi theo kỳ qua `buildFilteredReport` (cùng công thức Báo cáo); số dư tổng vẫn là số dư hiện tại, không đổi theo kỳ. Thẻ "Ngân sách tháng" lấy **ngân sách tổng** (`homeBudget`), chỉ hiện khi xem theo một tháng và đã đặt ngân sách tổng — không bịa số. "Giao dịch gần đây" (`recentRows`, số dòng `home.recentCount` = 5, bỏ khoản phụ/đã xóa) + "Xem tất cả". Giữ nguyên cảnh báo ngân sách, nhắc định kỳ, tài sản ròng; bỏ danh sách tài khoản dài, thay bằng liên kết "N tài khoản".
 - **Chưa làm so với canvas** (ghi nhận): ngưỡng "Tuần này" ở sheet chọn kỳ (Báo cáo chưa có kỳ tuần), thẻ số dư minh họa ở Chào, đăng nhập xã hội/2FA/xác minh email thật (cần backend).
+- Ghi các việc chưa làm vào `docs/roadmap.md` (mục "Việc chưa làm sau D-90").
 - Chuỗi i18n mới `pending: true`.
 
 ## D-75 — Màn Danh mục theo canvas c06 (CAT-01, CAT-02)
@@ -214,6 +221,7 @@ Ghi lại mọi chỗ lệch tài liệu BA/thiết kế hoặc phải chọn kh
 - **Sao lưu/khôi phục**: kiểu danh mục đi theo tệp; giá trị ngoài danh sách cấu hình bị bỏ (chỉ là hiển thị) thay vì làm tệp bị từ chối.
 - **Chip chọn danh mục có biểu tượng**: form Thêm/Sửa giao dịch (kể cả chip danh mục phí), Ngân sách (theo danh mục), Quy tắc định kỳ và Onboarding dùng `categoryOption` → `Choice`/`MultiChoice` vẽ ô biểu tượng màu nhỏ cạnh tên (lựa chọn không phải danh mục không đổi).
 - **Chưa làm** (ghi nhận): thông báo trùng tên cụ thể kiểu canvas ("Đã có danh mục chi tên …") — đang dùng thông báo chung "Tên này đã được dùng".
+- Ghi các việc chưa làm vào `docs/roadmap.md` (mục "Việc chưa làm sau D-90").
 - Chuỗi i18n mới `pending: true`.
 
 ## D-76 — Màn Tài khoản theo canvas c05 (ACC-01, ACC-02, ACC-03)
@@ -236,6 +244,7 @@ Ghi lại mọi chỗ lệch tài liệu BA/thiết kế hoặc phải chọn kh
 - **Bộ lọc (ACT-03)**: biểu tượng bộ lọc (chấm báo khi đang lọc) mở sheet: Loại (kể cả Hoàn tiền), Tài khoản, Danh mục (thu/chi trùng tên như "Khác" ghi kèm loại), khoảng ngày Từ/Đến (DD/MM/YYYY, gồm cả hai đầu, "từ" không sau "đến"); Đặt lại/Áp dụng. Ngoài ra vẫn có hàng chip loại nhanh (Tất cả/Chi/Thu/Chuyển) và nút "Xóa bộ lọc".
 - **Xóa giao dịch chuyển sang màn sửa** (theo ACT-04: dòng không còn nút thùng rác): nút Xóa ở cuối màn sửa (cả giao dịch không sửa được như điều chỉnh/trả nợ), giữ nguyên hộp xác nhận, ghi chú hệ quả (trả nợ, phí đi kèm, số dư âm — D-09) và xóa mềm; **Hoàn tác** vẫn hiện ở đầu Hoạt động nhờ ngăn xếp dùng chung (`undoStore`, `useTxnDelete`). Màn sửa có thanh tiêu đề quay lại.
 - **Chưa làm** (ghi nhận): chip tháng ở danh sách (đã có khoảng ngày trong sheet); màn **Chi tiết thu/chi (ACT-04)** — mới là màn sửa, thiếu thẻ tóm tắt (biểu tượng, số tiền lớn, thứ ngày), "Đã hoàn/Còn có thể hoàn", "Lịch sử thay đổi", nút "Hoàn tiền khoản này" và nút Sửa/Xóa ngang hàng; nút Sửa/Xóa trực tiếp trên dòng (vuốt) không làm; dòng giao dịch tách riêng khoản phí đi kèm chưa gộp.
+- Ghi các việc chưa làm vào `docs/roadmap.md` (mục "Việc chưa làm sau D-90").
 - Chuỗi i18n mới `pending: true`.
 
 ## D-79 — Màn Cài đặt (tab) theo canvas c14 (SET-01)
@@ -243,6 +252,7 @@ Ghi lại mọi chỗ lệch tài liệu BA/thiết kế hoặc phải chọn kh
 - **Danh sách gom nhóm có biểu tượng** (thay 11 nút viền): nhóm "Quản lý tài chính" (Tài khoản kèm "N tài khoản" — chỉ đếm tài khoản đang hoạt động, Danh mục, Tài sản ròng, Giao dịch định kỳ, Mục tiêu, Dự báo, Tỷ giá) và nhóm "Tài khoản và cài đặt" (Gói của tôi kèm tên gói, Gia đình, Hiển thị/bảo mật/dữ liệu, công tắc khóa sinh trắc theo cờ cấu hình). "Đăng xuất" là dòng đỏ riêng ở cuối. Thành phần mới `SettingsGroup`/`SettingsRow`.
 - **Giữ nguyên**: màn con "Hiển thị, bảo mật và dữ liệu" (`/settings`) vẫn chứa giao diện, ẩn số dư, đổi mật khẩu, xuất/khôi phục dữ liệu và Xóa tài khoản (đã nằm gần cuối, tách khỏi các lối đi thường dùng).
 - **Chưa làm** (ghi nhận): màn con Hồ sơ cá nhân (SET-02: sửa họ tên, số điện thoại tùy chọn, ảnh đại diện — chưa có cột/luồng sửa hồ sơ và lưu ảnh), Bảo mật (SET-03: Khóa ứng dụng, Thiết bị và phiên đăng nhập — chưa có quản lý phiên/thiết bị), Đổi mật khẩu theo SET-04 (có màn nhưng chưa dựng lại giao diện, thiếu ô nhập lại mật khẩu mới và thanh nhắc), Thông báo (chưa có tính năng); Tài sản và Khoản nợ đang gộp một dòng "Tài sản ròng"; ngày "Lần đổi gần nhất" của mật khẩu chưa hiển thị.
+- Ghi các việc chưa làm vào `docs/roadmap.md` (mục "Việc chưa làm sau D-90").
 - Chuỗi i18n mới `pending: true`.
 
 ## D-80 — Màn Tài sản ròng theo canvas c10 (NW-01..03)
@@ -326,3 +336,23 @@ Ghi lại mọi chỗ lệch tài liệu BA/thiết kế hoặc phải chọn kh
 - Áp dụng cho Thêm/Sửa tài sản (loại, ngày), Thêm/Sửa khoản nợ (loại, ngày đến hạn), Mục tiêu (hạn đặt mục tiêu); tiền tệ dùng `CurrencyPicker` đã có. Tên và số tiền giữ ô nhập như canvas. Logic kiểm tra và dữ liệu không đổi. Form định kỳ đã làm ở D-86, form tài khoản ở bước Tài khoản.
 - Đã chụp bản sáng (tài sản, bảng loại, lỗi ngày, nợ, mục tiêu); chưa chụp bản tối và các màn Sửa. Mục tiêu vẫn dùng tiêu đề trang không có nút quay lại như trước (chưa sửa).
 - Chuỗi i18n mới (`form.done`, `form.date.clear`, `form.date.none`) đều `pending: true`.
+
+## D-89 — Tài sản ròng đường, Mục tiêu 4 trạng thái, Chi tiết thu/chi, Bảo mật, Lịch trả nợ/Tất toán, Lịch sử định giá, PageHeader
+- Tài sản ròng (c10): biểu đồ đường có vùng tô (`NetWorthLine`), chip "Tất cả" (số tháng tối đa `netWorthHistoryAllMax`, mặc định 60).
+- Mục tiêu (c11): danh sách theo tab trạng thái, chi tiết có cột mốc và dự phóng (`goalVm`, domain `projectCompletion`); dùng PageHeader.
+- Hoạt động (c04): màn Chi tiết thu/chi (ACT-04), chip tháng, lọc sẵn theo tài khoản. **Bỏ qua ACT-08** (lịch sử thay đổi — chưa có dữ liệu).
+- Cài đặt (c14): Đổi mật khẩu (SET-04), Bảo mật (SET-03; hiện sinh trắc học và ngày đổi mật khẩu gần nhất). **Bỏ qua** thiết bị/phiên đăng nhập (cần backend). SET-02 (điện thoại/ảnh đại diện) chờ quyết định.
+- Nợ (c17): Lịch trả nợ LIA-11 (`wealth/liability/schedule`), Phương án tất toán LIA-12 (`payoff`, logic `liabilityPlan`). **Bỏ qua** "Tạo quy tắc nhắc trả nợ" (LIA-13 chờ quyết định) và "Dùng phương án này"; chưa tính phí tất toán sớm (ghi chú trên màn). Ngày kỳ lấy theo ngày đến hạn đã nhập.
+- Tài sản (c08): màn Lịch sử định giá riêng (đường + chênh lệch từng lần, hủy lần cập nhật). Menu ⋮ (`ActionMenu`) cho chi tiết tài sản và nợ (Sửa, Lưu trữ/Khôi phục).
+- PageHeader cho Khôi phục dữ liệu, Gói dịch vụ và các màn báo cáo con (bỏ nút "Quay lại" cuối trang). Màn đăng nhập/đăng ký/quên mật khẩu và các tab chính giữ như cũ (không phải màn con).
+- Chưa làm: chụp màn hình sáng/tối cho các màn mới, rà bản tối và biến thể B/C của c02/c15/c16/c21 (chưa so với canvas).
+- Chuỗi i18n mới đều `pending: true`.
+
+## D-90 — Phí tất toán sớm và kế hoạch trả thêm của khoản nợ
+- Khoản nợ có hai trường tùy chọn mới: `earlyFeePct` (người dùng tự nhập %, không có số mặc định; form Sửa khoản nợ) và `payoffExtraMinor` (nút "Dùng phương án này" ở màn Tất toán; có nút "Bỏ phương án"). Migration 14, đã nối vào kho dữ liệu, dịch vụ, khôi phục.
+- Phí = % × số trả thêm (số trả thêm × số kỳ, tối đa dư nợ). Đây là giả định của mình vì tài liệu chưa chốt cách tính; màn ghi "ước tính". Nếu trừ phí mà không còn lợi thì báo thay vì khoe số tiết kiệm.
+- Kế hoạch chỉ được lưu và hiện ở chi tiết nợ, không tự tạo giao dịch hay đổi dư nợ.
+- **Chưa làm LIA-13** (nhắc trả nợ định kỳ): quy tắc định kỳ chỉ có loại thu/chi; tạo quy tắc chi sẽ trừ tài khoản mà không giảm dư nợ, làm Tài sản ròng sai. Cần mở rộng domain (loại "trả nợ" gắn khoản nợ) — giai đoạn riêng.
+- **Chưa làm ACT-08, SET-03 thiết bị/phiên** (như đề xuất: hoãn). Form Thêm khoản nợ chưa có ô phí (chỉ có ở Sửa).
+- Ghi các việc chưa làm vào `docs/roadmap.md` (mục "Việc chưa làm sau D-90").
+- Chuỗi i18n mới `pending: true`.

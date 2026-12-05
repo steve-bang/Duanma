@@ -17,6 +17,7 @@ export function LineChart({
   todayLabel,
   edgeLabels,
   height = 150,
+  fillActual = false,
 }: {
   actual: number[];
   forecast: number[];
@@ -25,10 +26,12 @@ export function LineChart({
   /** Nhãn trục ngang: đầu, giữa, cuối. */
   edgeLabels: [string, string, string];
   height?: number;
+  /** Tô vùng dưới đường thực tế (dùng khi không có dự báo, ví dụ lịch sử tài sản ròng). */
+  fillActual?: boolean;
 }) {
   const th = useTheme();
   const [w, setW] = useState(300);
-  const g = lineLayout(actual, forecast, w, height);
+  const g = lineLayout(actual, forecast, w, height, 8, fillActual);
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={summary} onLayout={(e) => setW(Math.max(100, e.nativeEvent.layout.width))}>
       <Svg width={w} height={height}>
@@ -43,7 +46,7 @@ export function LineChart({
           </>
         )}
       </Svg>
-      {g.today && (
+      {g.today && todayLabel !== '' && (
         <View style={{ position: 'absolute', left: Math.min(Math.max(g.today.x + 4, 0), w - 60), top: 0 }}>
           <T v="caption" color="inkSecondary">{todayLabel}</T>
         </View>

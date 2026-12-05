@@ -62,6 +62,8 @@ export interface AppConfig {
   netWorthHistoryMonths: number;
   /** Các lựa chọn số tháng ở màn Lịch sử tài sản ròng (chip "6 tháng / 12 tháng / …"). */
   netWorthHistoryRanges: number[];
+  /** Số tháng tối đa khi chọn "Tất cả" ở lịch sử tài sản ròng. */
+  netWorthHistoryAllMax: number;
   /** Số giao dịch hiển thị mỗi lần ở Hoạt động trước khi bấm "Tải thêm" (TXN-BR-020). */
   activityPageSize: number;
   /** Số tháng gần nhất dùng ước tính tốc độ đóng góp mục tiêu (GOAL-BR-016). */
@@ -188,6 +190,7 @@ export const defaultConfig: AppConfig = {
   forecastChartHistoryDays: 30,
   netWorthHistoryMonths: 6,
   netWorthHistoryRanges: [6, 12, 24],
+  netWorthHistoryAllMax: 60,
   activityPageSize: 50,
   goalRateMonths: 3,
   goalMilestonesPct: [25, 50, 75, 100],

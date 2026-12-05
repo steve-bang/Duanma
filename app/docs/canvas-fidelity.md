@@ -8,20 +8,20 @@ Nguồn: rà soát bằng ảnh chụp bản web (24 màn) so với canvas `merg
 | c01 | Chào, Đăng ký, Đăng nhập | Xong phần chính (D-74); còn mục "Còn thiếu" bên dưới. Xác minh email (AUTH-04/05) chưa làm |
 | c02 | Giới thiệu, Tài khoản đầu tiên | **Chưa so** |
 | c03 | Tổng quan | Xong phần chính (D-74); còn mục "Còn thiếu" |
-| c04 | Hoạt động | Xong danh sách, tìm kiếm, bộ lọc (D-78); **còn Chi tiết thu/chi (ACT-04)** và chip tháng |
+| c04 | Hoạt động | Xong danh sách, tìm kiếm, bộ lọc (D-78); D-89 xong Chi tiết thu/chi (ACT-04), chip tháng, lọc sẵn theo tài khoản; còn ACT-08 (chưa có dữ liệu) |
 | c05 | Tài khoản | Xong (D-76); còn mục "Còn thiếu" |
 | c06 | Danh mục | Xong (D-75); còn mục "Còn thiếu" |
 | c07 | Ngân sách | Xong danh sách (D-77); **còn biểu mẫu tạo** kiểu canvas (tab phân đoạn, số tiền lớn, dòng Kỳ áp dụng/Cảnh báo) và banner giới hạn Free "3/3 ngân sách" (BUD-02b) |
-| c08 | Tài sản (danh sách, chi tiết, thêm/sửa) | Xong AST-01..04 (D-81); **còn** Giá mua/lãi lỗ, Ghi chú, màn lịch sử định giá riêng, menu ⋮ |
+| c08 | Tài sản (danh sách, chi tiết, thêm/sửa) | Xong AST-01..04 (D-81); D-89 xong màn lịch sử định giá riêng và menu ⋮; **còn** Giá mua/lãi lỗ, Ghi chú |
 | c09 | Khoản nợ | Xong LIA-01..04 (D-81); **còn** Đã trả lãi, Tài khoản trả mặc định, "Thanh lý", menu ⋮ |
-| c10 | Tài sản ròng | Xong NW-01..03 (D-80); NW-04/05 đã có (D-81); **còn** biểu đồ đường, chip "Tất cả" |
-| c11 | Mục tiêu | **Chưa làm** (chưa chụp có dữ liệu; canvas có 4 trạng thái) |
+| c10 | Tài sản ròng | Xong NW-01..03 (D-80); NW-04/05 đã có (D-81); D-89 xong biểu đồ đường và chip "Tất cả" |
+| c11 | Mục tiêu | D-89 xong danh sách theo trạng thái, chi tiết, cột mốc, dự phóng (GOAL-10/12 phần tính); chưa chụp màn hình |
 | c12 | Báo cáo | REP-02 đã có thanh tỷ lệ chồng và thanh từng danh mục theo màu danh mục (D-87); còn lại gần đúng |
 | c13 | Gói dịch vụ | **Chưa làm** — canvas: bảng so sánh gói, paywall theo ngữ cảnh, chọn kỳ hạn; code: 2 thẻ chữ |
-| c14 | Cài đặt | Xong SET-01 (D-79); **còn** Hồ sơ cá nhân (SET-02), Bảo mật (SET-03), Đổi mật khẩu (SET-04), Thông báo |
+| c14 | Cài đặt | Xong SET-01 (D-79); D-89 xong SET-03 (trừ thiết bị/phiên, cần backend) và SET-04; **còn** SET-02 (chờ quyết định), Thông báo |
 | c15 | Quyền riêng tư, Face ID, che nội dung | **Chưa so** |
 | c16 | Trạng thái trống/cực trị | **Chưa so** |
-| c17 | Giao dịch định kỳ | D-85 xong danh sách (tab, thẻ tháng, nhãn), lịch đến hạn; D-86 xong REC-02/04/05/06/07/08/09/10/10b, HOME-01b; TXN-02p, ACT-04b xong, đã so bản tối; **còn** biến thể C..E (LIA-11/12, GOAL-10/12, LIA-02b, GOAL-02p) |
+| c17 | Giao dịch định kỳ | D-85 xong danh sách (tab, thẻ tháng, nhãn), lịch đến hạn; D-86 xong REC-02/04/05/06/07/08/09/10/10b, HOME-01b; TXN-02p, ACT-04b xong, đã so bản tối; D-89 xong LIA-11/12; **còn** LIA-13 (chờ quyết định), LIA-02b, GOAL-02p |
 | c18 | Đa tiền tệ, tỷ giá | D-85 xong chọn tiền tệ có ô tìm (CUR-01) và Tỷ giá có nhãn (CUR-02); D-86 xong CUR-03/04/07, ACC-01b, HOME-01c; TXN-02c, CUR-05/06 xong; **còn** CUR-08, TXN-10; chưa có JPY/KRW/SGD trong cấu hình |
 | c19 | Dự báo | D-85 xong FCS-01..03 (biểu đồ đường, thu/chi, chi tiết tuần, bảng giả định); D-86 xong FCS-04/05, banner Tổng quan và tài khoản; đã so bản tối; **còn** REP-04b |
 | c20, c22 | Gia đình, chuyển quyền chủ nhóm | Xong FAM-01..04, 05 (một phần), 10/10b, 15..17, SET-10b (D-82); D-83 làm tiếp FAM-05..09, 11..14, GOAL-13, mã lời mời, gửi lại; D-84 xong thêm giao dịch vào tài khoản của người khác, quy đổi tiền tệ, ngân sách theo danh mục, sửa/xóa mục tiêu chung; **còn** PLN-01/04 |

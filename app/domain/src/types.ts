@@ -127,6 +127,10 @@ export interface Liability extends Audit {
   /** Lãi suất năm, phần trăm (ví dụ 12 = 12%/năm). */
   annualRatePct?: number;
   dueDate?: ISODate;
+  /** Phí tất toán sớm, % trên số trả trước (người dùng tự nhập; không có thì chưa tính phí). */
+  earlyFeePct?: number;
+  /** Kế hoạch trả thêm mỗi tháng đã chọn ở màn Phương án tất toán (đơn vị nhỏ nhất của tiền tệ khoản nợ). */
+  payoffExtraMinor?: number;
   status: LiabilityStatus;
   /** Lưu trữ chỉ ẩn khỏi danh sách; dư nợ còn lại vẫn tính vào Net Worth (NW-BR-012). */
   archived?: boolean;

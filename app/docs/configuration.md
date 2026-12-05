@@ -105,3 +105,4 @@ Quy tắc chọn: có URL hợp lệ → `http`; không URL và (bản dev hoặ
 
 ## Trước khi phát hành, kiểm tra
 `premiumMock` (đặt false khi có thanh toán), `passwordReset.delivery` (production phải là `http`), `passwordHashIterations`.
+| `netWorthHistoryAllMax` | 60 | Số tháng tối đa khi chọn "Tất cả" ở lịch sử tài sản ròng |

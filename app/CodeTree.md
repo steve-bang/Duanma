@@ -121,3 +121,9 @@ Mỗi file một dòng: mục đích, hàm/thành phần chính, phụ thuộc.
 - mobile/app/recurring/calendar.tsx — lịch sắp đến hạn (D-85). mobile/src/components/{currencyPicker,lineChart,statusTag}.tsx — chọn tiền tệ có ô tìm, biểu đồ đường, nhãn trạng thái. mobile/src/logic/{currencyPick,recurringLabel}.ts; rateInput.rateStatus; chart.lineLayout; recurringVm.monthTotals/buildCalendar; forecastVm (history, thu/chi, chi tiết tuần).
 - mobile/app/{forecast-warning,currency-total}.tsx, recurring/{[id],history,failed}.tsx — màn mới (D-86). mobile/src/components/{sheet,formRows,forecastBlocks,recurringConfirmSheet}.tsx — BottomSheet, SelectRow, khối Dự báo/Sắp đến hạn, xác nhận định kỳ. mobile/src/logic/{recurringForm,recurringHistory}.ts; recurringVm.upcomingRules; accountsVm.foreignInfo/currencyBreakdown.
 - mobile/src/components/formRows.tsx có thêm TypeRow, DateRow (D-88).
+
+## D-89 (thêm)
+- `mobile/src/components/netWorthLine.tsx` (đường tài sản ròng), `actionMenu.tsx` (menu ⋮)
+- `mobile/src/logic/goalVm.ts`, `liabilityPlan.ts`; `wealthVm.ts` (+`monthsSince`, `earliestDate`); `activityVm.ts` (+`monthOfFilter`, `withMonth`)
+- `mobile/app/goals/[id].tsx`, `txn/detail.tsx`, `security.tsx`, `wealth/liability/schedule.tsx`, `wealth/liability/payoff.tsx`, `wealth/asset/history.tsx`
+- `data/src/auth.ts` (+`passwordLastChanged`)

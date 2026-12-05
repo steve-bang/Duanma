@@ -18,7 +18,7 @@ SQLite cục bộ, phiên bản lược đồ hiện tại **v9** (`schema_versi
 | `fx_rates` | v1 | Tỷ giá `from`→`to` (chuỗi thập phân), `as_of`, `source` |
 | `budgets` | v2 | `month`, `amount_minor` (> 0), `scope_json` (tổng hoặc theo danh mục) |
 | `assets` | v2 | Tài sản: `value_minor`, `currency`, `owned` (false = đã bán) |
-| `liabilities` | v2, v3 | Khoản nợ: `outstanding_minor`, `annual_rate_pct`, `due_date`, `status`, `archived` |
+| `liabilities` | v2, v3, v14 | Khoản nợ: `outstanding_minor`, `annual_rate_pct`, `due_date`, `status`, `archived`, `early_fee_pct`, `payoff_extra_minor` |
 | `goals` | v2 | `target_minor`, `current_minor`, `status`, `milestones_json` |
 | `goal_contributions` | v2, v5 | Đóng góp; `voided_at` khi hủy |
 | `recurring_rules` | v2 | Quy tắc định kỳ (`frequency`, `interval_n`, `mode`, `status`, `processed_through`) |

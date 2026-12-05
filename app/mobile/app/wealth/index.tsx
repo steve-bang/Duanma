@@ -13,7 +13,8 @@ import { netWorthHistory } from '@pfm/domain';
 import { formatDate, formatMoney, localToday } from '@/logic/format';
 import { buildWealth, wealthBreakdown } from '@/logic/wealthVm';
 import { NetWorthHowSheet } from '@/components/netWorthSheet';
-import { BarChart, Card, MoneyText, PageHeader, Screen, StateView, T } from '@/components/ui';
+import { NetWorthLine } from '@/components/netWorthLine';
+import { Card, MoneyText, PageHeader, Screen, StateView, T } from '@/components/ui';
 import { useData, useRuntime } from '@/runtime/AppRuntime';
 import { useTheme } from '@/theme';
 
@@ -72,12 +73,9 @@ export default function Wealth() {
                 <BreakdownRow tile="asset" title={t('asset.title')} sub={tf('wealth.count_assets', { n: bd.assetCount })} text={`+${m(w.nw.otherAssetsMinor)}`} kind="income" top onPress={() => router.push('/wealth/assets')} />
                 <BreakdownRow tile="debt" title={t('wealth.liabilities')} sub={tf('wealth.count_liabilities', { n: bd.liabilityCount })} text={`−${m(w.nw.liabilitiesMinor)}`} kind="expense" top onPress={() => router.push('/wealth/liabilities')} />
               </Card>
-              <Card>
-                <BarChart
-                  title={tf('wealth.history_n', { n: cfg.netWorthHistoryMonths })}
-                  format={(v) => m(v)}
-                  data={hist.map((p) => ({ label: p.month.slice(5), value: p.netWorth.netWorthMinor }))}
-                />
+              <Card style={{ gap: th.s.ssm }}>
+                <T v="cardTitle">{tf('wealth.history_n', { n: cfg.netWorthHistoryMonths })}</T>
+                <NetWorthLine hist={hist} format={(v) => m(v)} />
               </Card>
               <Pressable accessibilityRole="link" onPress={() => router.push('/wealth/history')} style={{ minHeight: 44, justifyContent: 'center' }}>
                 <T color="primary">{t('wealth.history_more')}</T>

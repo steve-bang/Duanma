@@ -194,3 +194,12 @@ Chạy trên **ít nhất một iPhone và một Android thật** (thêm máy c�
 - [ ] Định kỳ: tạo quy tắc bằng các dòng chọn, đổi "Lặp lại" (Tháng, ngày 31), xác nhận lần đến hạn ở bảng đáy và xem "Số dư sau khi ghi".
 - [ ] Định kỳ lỗi: thiếu số dư và tài khoản đã lưu trữ hiện đúng hành động; Tạm dừng/Kết thúc hẳn ở chi tiết.
 - [ ] Thêm giao dịch với Lặp lại = Hằng tháng: giao dịch ghi ngay, quy tắc bắt đầu tháng sau; giao dịch sinh từ quy tắc có nhãn Từ định kỳ.
+
+## D-89
+- Tài sản ròng: đường có vùng tô; chip "Tất cả" đổi phạm vi.
+- Mục tiêu: các tab trạng thái; chi tiết hiện cột mốc và dự phóng.
+- Hoạt động: chạm một giao dịch mở Chi tiết; chip tháng; từ chi tiết tài khoản mở sẵn lọc.
+- Cài đặt → Bảo mật, Đổi mật khẩu.
+- Nợ: Lịch trả nợ, Phương án tất toán (nhập số trả thêm); Tài sản: Lịch sử định giá; menu ⋮ (Sửa, Lưu trữ).
+- Khôi phục dữ liệu, Gói dịch vụ, các màn báo cáo con: nút quay lại ở đầu trang.
+- D-90: Sửa khoản nợ nhập "Phí tất toán sớm"; màn Tất toán nhập số trả thêm → thấy dòng phí; "Dùng phương án này" → chi tiết nợ hiện "Kế hoạch"; "Bỏ phương án" xóa kế hoạch.

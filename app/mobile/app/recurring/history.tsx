@@ -36,7 +36,7 @@ export default function RecurringHistory() {
                   {rows.map(({ occurrence: o, key, tone }, k) => {
                     const cur = d.accounts.find((a) => a.id === o.snapshot.accountId)?.currency ?? cfg.baseCurrency;
                     const go = () => {
-                      if (o.txnId) router.push({ pathname: '/txn/[id]', params: { id: o.txnId } });
+                      if (o.txnId) router.push({ pathname: '/txn/detail', params: { id: o.txnId } });
                     };
                     return (
                       <Pressable

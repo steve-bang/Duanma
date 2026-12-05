@@ -4,7 +4,7 @@
  * Phụ thuộc: @pfm/domain.
  */
 import type { AppConfig } from '@pfm/config';
-import type { Account, Category, Txn } from '@pfm/domain';
+import { monthRange, type Account, type Category, type Txn } from '@pfm/domain';
 import { t } from '@pfm/i18n';
 import { categoryLook, type CategoryLook } from './categoryStyle';
 import { formatDate, formatMoney } from './format';
@@ -208,4 +208,19 @@ export function groupByDay(
     g.totalText = `${n > 0 ? '+' : n < 0 ? '−' : ''}${formatMoney(Math.abs(n), cfg.baseCurrency, cfg)}`;
   });
   return groups;
+}
+
+/** Tháng (YYYY-MM) mà bộ lọc đang chọn trọn vẹn; null khi không lọc khoảng ngày hoặc khoảng tùy chọn khác một tháng. */
+export function monthOfFilter(f: Pick<ActivityFilter, 'from' | 'to'>): string | null {
+  if (!f.from || !f.to) return null;
+  const key = f.from.slice(0, 7);
+  const r = monthRange(key);
+  return r.start === f.from && r.end === f.to ? key : null;
+}
+
+/** Gán (hoặc bỏ khi null) khoảng ngày của một tháng vào bộ lọc. */
+export function withMonth(f: ActivityFilter, key: string | null): ActivityFilter {
+  if (key === null) return { ...f, from: undefined, to: undefined };
+  const r = monthRange(key);
+  return { ...f, from: r.start, to: r.end };
 }

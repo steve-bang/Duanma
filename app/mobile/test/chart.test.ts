@@ -57,3 +57,12 @@ describe('biểu đồ đường', () => {
     expect(lineLayout([10], [-10], 100, 100, 0).zeroY).toBe(50);
   });
 });
+
+describe('lineLayout fillActual', () => {
+  it('tô vùng dưới đường thực tế khi không có dự báo', () => {
+    const g = lineLayout([1, 3, 2], [], 100, 50, 8, true);
+    expect(g.area.startsWith('M')).toBe(true);
+    expect(g.area.endsWith('Z')).toBe(true);
+    expect(lineLayout([1, 3, 2], [], 100, 50).area).toBe('');
+  });
+});

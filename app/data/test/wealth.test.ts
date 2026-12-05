@@ -137,6 +137,25 @@ describe('khoản nợ', () => {
     expect(code(() => e.ledger.repayDebt(l.id, vnd.id, 2000))).toBe('invalid_input');
     expect(e.w.editLiability(l.id, { name: 'Vay A', annualRatePct: 12 }).annualRatePct).toBe(12);
   });
+  it('phí tất toán sớm và kế hoạch trả thêm: lưu, đọc lại, kiểm tra hợp lệ, xóa được', () => {
+    const e = env();
+    const l = e.w.createLiability({
+      name: 'x',
+      type: 'consumer_loan',
+      outstandingMinor: 1000,
+      currency: 'VND',
+    });
+    e.w.editLiability(l.id, { earlyFeePct: 2, payoffExtraMinor: 500 });
+    const got = new Repos(e.db, e.w['repos'].userId).getLiability(l.id);
+    expect(got?.earlyFeePct).toBe(2);
+    expect(got?.payoffExtraMinor).toBe(500);
+    expect(code(() => e.w.editLiability(l.id, { earlyFeePct: 101 }))).toBe('invalid_input');
+    expect(code(() => e.w.editLiability(l.id, { payoffExtraMinor: 0 }))).toBe('invalid_input');
+    expect(
+      e.w.editLiability(l.id, { earlyFeePct: undefined, payoffExtraMinor: undefined })
+        .payoffExtraMinor,
+    ).toBeUndefined();
+  });
   it('không truy cập chéo người dùng', () => {
     const e = env();
     const l = e.w.createLiability({

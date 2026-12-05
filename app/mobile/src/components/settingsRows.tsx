@@ -13,9 +13,11 @@ export function SettingsGroup({ title, children }: { title: string; children: Re
   const rows = React.Children.toArray(children);
   return (
     <View style={{ gap: th.s.ssm }}>
-      <T v="secondary" color="inkSecondary" accessibilityRole="header">
-        {title}
-      </T>
+      {title ? (
+        <T v="secondary" color="inkSecondary" accessibilityRole="header">
+          {title}
+        </T>
+      ) : null}
       <Card style={{ padding: 0 }}>
         {rows.map((r, i) => (
           <View key={i} style={{ borderTopWidth: i === 0 ? 0 : 1, borderTopColor: th.c.hairline }}>

@@ -127,19 +127,21 @@ export function validateAssetEdit(f: AssetEditState): AssetEditResult {
   return { ok: true, patch: { name: f.name.trim(), type: f.type, acquiredOn: date ?? undefined } };
 }
 
-export interface LiabilityEditState { name: string; type: string; rateText: string; dueText: string }
+export interface LiabilityEditState { name: string; type: string; rateText: string; dueText: string; feeText?: string }
 export type LiabilityEditResult =
-  | { ok: true; patch: { name: string; type: string; annualRatePct?: number; dueDate?: string } }
-  | { ok: false; errors: Errs<'name' | 'rate' | 'due'> };
+  | { ok: true; patch: { name: string; type: string; annualRatePct?: number; dueDate?: string; earlyFeePct?: number } }
+  | { ok: false; errors: Errs<'name' | 'rate' | 'due' | 'fee'> };
 
 /** Sửa khoản nợ: tên bắt buộc; lãi suất và hạn tùy chọn (dư nợ đổi bằng "Cập nhật dư nợ"). */
 export function validateLiabilityEdit(f: LiabilityEditState): LiabilityEditResult {
-  const errors: Errs<'name' | 'rate' | 'due'> = {};
+  const errors: Errs<'name' | 'rate' | 'due' | 'fee'> = {};
   if (!f.name.trim()) errors.name = 'error.name_required';
   const rate = parsePercent(f.rateText);
   if (rate === null) errors.rate = 'error.rate_invalid';
+  const fee = parsePercent(f.feeText ?? '');
+  if (fee === null || (fee !== undefined && fee > 100)) errors.fee = 'error.rate_invalid';
   const due = f.dueText.trim() ? parseDateInput(f.dueText) : undefined;
   if (due === null) errors.due = 'error.date_invalid';
   if (Object.keys(errors).length > 0) return { ok: false, errors };
-  return { ok: true, patch: { name: f.name.trim(), type: f.type, annualRatePct: rate ?? undefined, dueDate: due ?? undefined } };
+  return { ok: true, patch: { name: f.name.trim(), type: f.type, annualRatePct: rate ?? undefined, dueDate: due ?? undefined, earlyFeePct: fee ?? undefined } };
 }

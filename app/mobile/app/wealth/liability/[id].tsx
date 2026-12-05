@@ -14,7 +14,8 @@ import { domainErrorKey } from '@/logic/authErrors';
 import { formatDate, formatMoney, parseAmountInput } from '@/logic/format';
 import { codeLabel } from '@/logic/labels';
 import { validateAdjustForm, validateRepayForm } from '@/logic/wealthForm';
-import { buildSchedule, changeHistory } from '@/logic/wealthVm';
+import { changeHistory } from '@/logic/wealthVm';
+import { ActionMenu } from '@/components/actionMenu';
 import { Badge, InfoCard } from '@/components/wealthRows';
 import { Button, Card, Choice, Field, MoneyText, PageHeader, ProgressBar, Screen, StateView, T } from '@/components/ui';
 import { useData, useRuntime } from '@/runtime/AppRuntime';
@@ -34,7 +35,6 @@ export default function LiabilityDetail() {
   const [interestCat, setInterestCat] = useState<string>();
   const [adjAmount, setAdjAmount] = useState('');
   const [adjReason, setAdjReason] = useState('');
-  const [months, setMonths] = useState(String(cfg.defaultScheduleMonths));
   const [errors, setErrors] = useState<Partial<Record<'principal' | 'interest' | 'amount' | 'reason', MessageKey>>>({});
   const [fail, setFail] = useState<MessageKey>();
   const shown = state.kind === 'ready' && !state.data.liabilities.some((l) => l.id === id) ? ({ kind: 'empty' } as const) : state;
@@ -51,7 +51,6 @@ export default function LiabilityDetail() {
           const bal = allBalances(d.accounts, d.txns);
           const cats = d.categories.filter((c) => !c.archived && c.type === 'expense');
           const history = changeHistory(d.liabilityChanges.filter((c) => c.liabilityId === l.id));
-          const rows = buildSchedule(l, Number(months));
           const exp = cfg.currencies.find((c) => c.code === l.currency)?.exponent ?? 0;
           const principalPreview = parseAmountInput(principal, exp) ?? 0;
           const interestPreview = interest.trim() ? (parseAmountInput(interest, exp) ?? 0) : 0;
@@ -107,7 +106,11 @@ export default function LiabilityDetail() {
           };
           return (
             <>
-              <PageHeader title={l.name} onBack={() => router.back()} />
+              <PageHeader
+                title={l.name}
+                onBack={() => router.back()}
+                right={<ActionMenu actions={[{ label: t('common.edit'), onPress: () => router.push({ pathname: '/wealth/liability-edit', params: { id: l.id } }) }, { label: l.archived ? t('liability.restore') : t('liability.archive'), onPress: archive, danger: !l.archived }]} />}
+              />
               <Card style={{ gap: th.s.ssm }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: th.s.ssm }}>
                   <T v="secondary" color="inkSecondary">{t('liability.outstanding')}</T>
@@ -126,14 +129,7 @@ export default function LiabilityDetail() {
               />
               {fail && !panel && <T v="secondary" color="error" accessibilityLiveRegion="polite">{t(fail)}</T>}
               {l.status === 'active' && <Button label={t('liability.repay')} onPress={() => setPanel(panel === 'repay' ? null : 'repay')} />}
-              <View style={{ flexDirection: 'row', gap: th.s.ssm }}>
-                <View style={{ flex: 1 }}>
-                  <Button kind="secondary" label={t('liability.adjust')} onPress={() => setPanel(panel === 'adjust' ? null : 'adjust')} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Button kind="secondary" label={t('common.edit')} onPress={() => router.push({ pathname: '/wealth/liability-edit', params: { id: l.id } })} />
-                </View>
-              </View>
+              <Button kind="secondary" label={t('liability.adjust')} onPress={() => setPanel(panel === 'adjust' ? null : 'adjust')} />
 
               {l.status === 'active' && panel === 'repay' && (
                 <>
@@ -176,18 +172,9 @@ export default function LiabilityDetail() {
 
               {l.status === 'active' && (
                 <>
-                  <T v="sectionTitle">{t('liability.schedule')}</T>
-                  <Field label={t('liability.schedule.months')} value={months} onChangeText={setMonths} keyboardType="number-pad" />
-                  {rows === null ? (
-                    <T v="secondary" color="inkSecondary">{l.annualRatePct === undefined ? t('liability.schedule.no_rate') : t('error.amount_zero')}</T>
-                  ) : (
-                    <>
-                      <T v="caption" color="inkTertiary">{t('liability.schedule.note')}</T>
-                      {rows.map((r) => (
-                        <T key={r.n} v="secondary" color="inkSecondary">{`${t('liability.schedule.period')} ${r.n}: ${t('liability.schedule.principal')} ${m(r.principalMinor)} · ${t('liability.schedule.interest')} ${m(r.interestMinor)} · ${t('liability.schedule.remaining')} ${m(r.balanceAfterMinor)}`}</T>
-                      ))}
-                    </>
-                  )}
+                  {l.payoffExtraMinor !== undefined && <T color="inkSecondary">{tf('liability.plan.line', { amount: m(l.payoffExtraMinor) })}</T>}
+                  <Button kind="secondary" label={t('liability.sched.link')} onPress={() => router.push({ pathname: '/wealth/liability/schedule', params: { id: l.id } })} />
+                  <Button kind="secondary" label={t('liability.sched.payoff_link')} onPress={() => router.push({ pathname: '/wealth/liability/payoff', params: { id: l.id } })} />
                 </>
               )}
 
@@ -222,7 +209,6 @@ export default function LiabilityDetail() {
                   )}
                 </Card>
               ))}
-              <Button kind="secondary" label={l.archived ? t('liability.restore') : t('liability.archive')} onPress={archive} />
             </>
           );
         }}

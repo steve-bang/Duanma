@@ -13,6 +13,7 @@ import { formatDate, formatMoney, localToday } from '@/logic/format';
 import { codeLabel } from '@/logic/labels';
 import { validateRevalueForm } from '@/logic/wealthForm';
 import { valuationHistory } from '@/logic/wealthVm';
+import { ActionMenu } from '@/components/actionMenu';
 import { Badge, InfoCard } from '@/components/wealthRows';
 import { Button, Card, Field, MoneyText, PageHeader, Screen, StateView, T } from '@/components/ui';
 import { useData, useRuntime } from '@/runtime/AppRuntime';
@@ -39,24 +40,6 @@ export default function AssetDetail() {
           const a = d.assets.find((x) => x.id === id)!;
           const m = (v: number) => formatMoney(v, a.currency, cfg, hide);
           const history = valuationHistory(d.assetValuations.filter((v) => v.assetId === a.id));
-          /** Xác nhận rồi hủy một bản ghi lịch sử; lỗi nghiệp vụ hiện thành thông báo. */
-          const confirmVoid = (f: () => void) =>
-            Alert.alert(t('history.void_confirm'), undefined, [
-              { text: t('common.cancel'), style: 'cancel' },
-              {
-                text: t('history.void'),
-                style: 'destructive',
-                onPress: () => {
-                  try {
-                    f();
-                    setFail(undefined);
-                    bump();
-                  } catch (e) {
-                    setFail(domainErrorKey(e, hasKey));
-                  }
-                },
-              },
-            ]);
           const revalue = () => {
             const r = validateRevalueForm({ valueText: value, dateText: date, note, currency: a.currency }, cfg);
             setErrors(r.ok ? {} : r.errors);
@@ -89,7 +72,11 @@ export default function AssetDetail() {
           };
           return (
             <>
-              <PageHeader title={a.name} onBack={() => router.back()} />
+              <PageHeader
+                title={a.name}
+                onBack={() => router.back()}
+                right={<ActionMenu actions={[{ label: t('common.edit'), onPress: () => router.push({ pathname: '/wealth/asset-edit', params: { id: a.id } }) }, { label: a.owned ? t('asset.archive') : t('asset.restore'), onPress: toggle, danger: a.owned }]} />}
+              />
               <Card style={{ gap: th.s.ssm }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: th.s.ssm }}>
                   <T v="secondary" color="inkSecondary">{t('asset.value')}</T>
@@ -101,14 +88,6 @@ export default function AssetDetail() {
               <InfoCard rows={[{ label: t('asset.acquired_on'), value: a.acquiredOn ? formatDate(a.acquiredOn) : undefined }]} />
               {fail && !panel && <T v="secondary" color="error" accessibilityLiveRegion="polite">{t(fail)}</T>}
               {a.owned && <Button label={t('asset.update_value')} onPress={() => setPanel(!panel)} />}
-              <View style={{ flexDirection: 'row', gap: th.s.ssm }}>
-                <View style={{ flex: 1 }}>
-                  <Button kind="secondary" label={t('common.edit')} onPress={() => router.push({ pathname: '/wealth/asset-edit', params: { id: a.id } })} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Button kind="secondary" label={a.owned ? t('asset.archive') : t('asset.restore')} onPress={toggle} />
-                </View>
-              </View>
               {a.owned && panel && (
                 <Card style={{ gap: th.s.ssm }}>
                   <T v="sectionTitle">{t('asset.revalue')}</T>
@@ -119,22 +98,7 @@ export default function AssetDetail() {
                   <Button label={t('asset.revalue')} onPress={revalue} />
                 </Card>
               )}
-              <T v="sectionTitle">{`${t('asset.history')} · ${tf('asset.history_count', { n: history.length })}`}</T>
-              {history.map((h, i) => (
-                <Card key={i} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  <View style={{ flex: 1 }}>
-                    <T>{m(h.valueMinor)}</T>
-                    <T v="caption" color="inkTertiary">{`${formatDate(h.asOf)} · ${t(`history.${h.kind}`)}${h.note ? ` · ${h.note}` : ''}`}</T>
-                  </View>
-                  {a.owned && h.kind === 'update' && h.id && (
-                    <Button
-                      kind="secondary"
-                      label={t('history.void')}
-                      onPress={() => confirmVoid(() => wealth?.voidValuation(h.id!))}
-                    />
-                  )}
-                </Card>
-              ))}
+              <Button kind="secondary" label={`${t('asset.vhist.link')} · ${tf('asset.history_count', { n: history.length })}`} onPress={() => router.push({ pathname: '/wealth/asset/history', params: { id: a.id } })} />
             </>
           );
         }}

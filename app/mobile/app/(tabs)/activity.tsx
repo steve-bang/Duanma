@@ -6,12 +6,13 @@
  */
 import { hasKey, t, tf, type MessageKey } from '@pfm/i18n';
 import { domainErrorKey } from '@/logic/authErrors';
-import { ChevronLeft, Plus, Search, SlidersHorizontal } from 'lucide-react-native';
-import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { ChevronLeft, ChevronRight, Plus, Search, SlidersHorizontal } from 'lucide-react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import React, { useEffect, useState } from 'react';
+import { Pressable, TextInput, View } from 'react-native';
 import { localToday } from '@/logic/format';
-import { EMPTY_FILTER, filterTxns, groupByDay, isFiltering, sheetFilterCount, type ActivityFilter } from '@/logic/activityVm';
+import { addMonthKey } from '@pfm/domain';
+import { EMPTY_FILTER, filterTxns, groupByDay, isFiltering, sheetFilterCount, monthOfFilter, withMonth, type ActivityFilter } from '@/logic/activityVm';
 import { readyOrEmpty } from '@/logic/screenState';
 import { ActivityFilterSheet } from '@/components/activityFilterSheet';
 import { ActivityGroups } from '@/components/activityList';
@@ -27,7 +28,12 @@ export default function Activity() {
   const router = useRouter();
   /** Ngăn xếp giao dịch vừa xóa (mới nhất cuối); hoàn tác từng cái một, tối đa `cfg.txn.undoStackMax`. */
   const undo = useUndoStack();
+  const { accountId: presetAccount } = useLocalSearchParams<{ accountId?: string }>();
   const [filter, setFilterRaw] = useState<ActivityFilter>(EMPTY_FILTER);
+  useEffect(() => {
+    // Mở từ chi tiết tài khoản: lọc sẵn theo tài khoản đó.
+    if (presetAccount) setFilterRaw({ ...EMPTY_FILTER, accountId: presetAccount });
+  }, [presetAccount]);
   const [shownCount, setShownCount] = useState(cfg.activityPageSize);
   const [searching, setSearching] = useState(false);
   const [sheet, setSheet] = useState(false);
@@ -137,6 +143,33 @@ export default function Activity() {
         </Card>
       )}
       {!searching && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: th.s.ssm }}>
+          {(() => {
+            const cur = monthOfFilter(filter);
+            const step = (n: number) => setFilter(withMonth(filter, addMonthKey(cur ?? localToday(new Date()).slice(0, 7), n)));
+            const label = cur ? `${cur.slice(5)}/${cur.slice(0, 4)}` : filter.from || filter.to ? t('activity.month.custom') : t('activity.month.all');
+            return (
+              <>
+                <IconButton label={t('activity.month.prev')} onPress={() => step(-1)}>
+                  <ChevronLeft color={th.c.ink} size={20} />
+                </IconButton>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${t('activity.month.toggle')}: ${label}`}
+                  onPress={() => setFilter(withMonth(filter, cur ? null : localToday(new Date()).slice(0, 7)))}
+                  style={{ minHeight: 40, paddingHorizontal: th.s.smd, justifyContent: 'center', borderRadius: th.r.pill, borderWidth: 1, borderColor: cur ? th.c.primary : th.c.borderControl, backgroundColor: cur ? th.c.primaryTint : th.c.surface }}
+                >
+                  <T color={cur ? 'primary' : 'ink'}>{label}</T>
+                </Pressable>
+                <IconButton label={t('activity.month.next')} onPress={() => step(1)}>
+                  <ChevronRight color={th.c.ink} size={20} />
+                </IconButton>
+              </>
+            );
+          })()}
+        </View>
+      )}
+      {!searching && (
         <Choice
           value={filter.type}
           onChange={(type) => setFilter({ ...filter, type })}
@@ -182,7 +215,7 @@ export default function Activity() {
               )}
               <ActivityGroups
                 groups={groupByDay(page, d.accounts, d.categories, today, cfg)}
-                onPress={(id) => router.push({ pathname: '/txn/[id]', params: { id } })}
+                onPress={(id) => router.push({ pathname: '/txn/detail', params: { id } })}
               />
               {all.length > shownCount && (
                 <Button

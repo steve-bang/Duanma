@@ -183,6 +183,14 @@ CREATE TABLE family_budget_categories (id TEXT PRIMARY KEY, group_id TEXT NOT NU
 CREATE UNIQUE INDEX ux_family_budget_cat ON family_budget_categories(group_id, name) WHERE deleted_at IS NULL;
 `,
   },
+  {
+    // Khoản nợ: phí tất toán sớm (%) và kế hoạch trả thêm mỗi tháng — cả hai tùy chọn.
+    version: 14,
+    sql: `
+ALTER TABLE liabilities ADD COLUMN early_fee_pct REAL;
+ALTER TABLE liabilities ADD COLUMN payoff_extra_minor INTEGER;
+`,
+  },
 ];
 
 /** Áp dụng các migration còn thiếu theo thứ tự; an toàn khi chạy lại. */

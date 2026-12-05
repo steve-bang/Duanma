@@ -6,12 +6,12 @@
 import { currentPlan } from '@pfm/config';
 import { t, tf } from '@pfm/i18n';
 import {
-  ChartLine, ChartPie, Coins, Crown, LogOut, Lock, Repeat, SlidersHorizontal, Target, TrendingUp,
+  ChartLine, ChartPie, Coins, Crown, LogOut, ShieldCheck, Repeat, SlidersHorizontal, Target, TrendingUp,
   Users, Wallet,
 } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import React, { useMemo } from 'react';
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
 import { SettingsGroup, SettingsRow } from '@/components/settingsRows';
 import { Card, Screen, T } from '@/components/ui';
 import { profileCard } from '@/logic/profileVm';
@@ -21,7 +21,7 @@ import { useTheme } from '@/theme';
 export default function Profile() {
   const rt = useRouter();
   const th = useTheme();
-  const { cfg, auth, userId, biometricEnabled, setBiometric, signOut } = useRuntime();
+  const { cfg, auth, userId, signOut } = useRuntime();
   const { state } = useData();
   const card = useMemo(() => profileCard(userId ? auth.profile(userId) : undefined), [auth, userId]);
   const plan = t(`premium.plan.${currentPlan(cfg)}`);
@@ -73,21 +73,7 @@ export default function Profile() {
         <SettingsRow icon={Crown} title={t('profile.premium')} subtitle={plan} onPress={() => rt.push('/premium')} />
         <SettingsRow icon={Users} title={t('profile.family')} onPress={() => rt.push('/family')} />
         <SettingsRow icon={SlidersHorizontal} title={t('profile.settings')} onPress={() => rt.push('/settings')} />
-        {cfg.featureFlags.biometricLogin && (
-          <SettingsRow
-            icon={Lock}
-            title={t('auth.biometric')}
-            right={
-              <View style={{ minWidth: 44, minHeight: 44, justifyContent: 'center' }}>
-                <Switch
-                  accessibilityLabel={t('auth.biometric')}
-                  value={biometricEnabled}
-                  onValueChange={(v) => void setBiometric(v)}
-                />
-              </View>
-            }
-          />
-        )}
+        <SettingsRow icon={ShieldCheck} title={t('profile.security')} onPress={() => rt.push('/security')} />
       </SettingsGroup>
       <Card style={{ padding: 0 }}>
         <SettingsRow icon={LogOut} title={t('auth.logout')} onPress={() => void signOut()} danger />

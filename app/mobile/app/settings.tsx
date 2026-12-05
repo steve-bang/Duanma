@@ -10,7 +10,7 @@ import { Share, Switch, View } from 'react-native';
 import { exportUserData } from '@pfm/data';
 import { exportFileName, exportText } from '@/logic/exportFile';
 import { THEME_PREFS } from '@/logic/themePref';
-import { Button, Card, Choice, Screen, T } from '@/components/ui';
+import { Button, Card, Choice, PageHeader, Screen, T } from '@/components/ui';
 import { useRuntime } from '@/runtime/AppRuntime';
 import { setHideBalances, useHideBalances } from '@/runtime/privacyPref';
 import { setThemePref, useThemePref } from '@/theme/preference';
@@ -34,9 +34,7 @@ export default function Settings() {
   };
   return (
     <Screen>
-      <T v="pageTitle" accessibilityRole="header">
-        {t('settings.title')}
-      </T>
+      <PageHeader title={t('settings.title')} onBack={() => router.back()} />
       <Card style={{ gap: 8 }}>
         <T v="sectionTitle" accessibilityRole="header">
           {t('settings.display')}
@@ -64,11 +62,6 @@ export default function Settings() {
           />
         </View>
       </Card>
-      <Button
-        kind="secondary"
-        label={t('settings.change_password')}
-        onPress={() => router.push('/password')}
-      />
       <Button kind="secondary" label={t('settings.export')} onPress={() => void doExport()} />
       <Button kind="secondary" label={t('settings.restore')} onPress={() => router.push('/restore')} />
       {exportErr && (
@@ -77,7 +70,6 @@ export default function Settings() {
         </T>
       )}
       <Button kind="danger" label={t('delete.title')} onPress={() => router.push('/delete-account')} />
-      <Button kind="secondary" label={t('common.back')} onPress={() => router.back()} />
     </Screen>
   );
 }

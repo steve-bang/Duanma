@@ -9,8 +9,9 @@ import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { formatMoney, localToday } from '@/logic/format';
-import { historyRows, rangeLabel } from '@/logic/wealthVm';
-import { BarChart, Card, Choice, MoneyText, PageHeader, Screen, StateView, T } from '@/components/ui';
+import { earliestDate, historyRows, monthsSince, rangeLabel } from '@/logic/wealthVm';
+import { NetWorthLine } from '@/components/netWorthLine';
+import { Card, Choice, MoneyText, PageHeader, Screen, StateView, T } from '@/components/ui';
 import { useData, useRuntime } from '@/runtime/AppRuntime';
 import { useHideBalances } from '@/runtime/privacyPref';
 import { useTheme } from '@/theme';
@@ -22,6 +23,7 @@ export default function WealthHistory() {
   const hide = useHideBalances();
   const { state, reload } = useData();
   const [months, setMonths] = useState(cfg.netWorthHistoryMonths);
+  const [all, setAll] = useState(false);
   const m = (v: number) => formatMoney(v, cfg.baseCurrency, cfg, hide);
   const today = localToday(new Date());
   const ranges = cfg.netWorthHistoryRanges.includes(months)
@@ -32,9 +34,16 @@ export default function WealthHistory() {
       <PageHeader title={t('wealth.history')} onBack={() => router.back()} />
       <StateView state={state} onRetry={reload}>
         {(d) => {
+          const span = all
+            ? monthsSince(
+                earliestDate([...d.txns.map((x) => x.date), ...d.assetValuations.map((x) => x.asOf), ...d.liabilityChanges.map((x) => x.asOf)]),
+                today,
+                cfg.netWorthHistoryAllMax,
+              )
+            : months;
           const hist = netWorthHistory(
             { accounts: d.accounts, txns: d.txns, assets: d.assets, liabilities: d.liabilities, valuations: d.assetValuations, changes: d.liabilityChanges, rates: d.rates },
-            months,
+            span,
             today,
             cfg,
           );
@@ -42,16 +51,15 @@ export default function WealthHistory() {
             <>
               <Choice
                 label={t('wealth.history')}
-                value={String(months)}
-                onChange={(v) => setMonths(Number(v))}
-                options={ranges.map((n) => ({ value: String(n), label: rangeLabel(n) }))}
+                value={all ? 'all' : String(months)}
+                onChange={(v) => {
+                  setAll(v === 'all');
+                  if (v !== 'all') setMonths(Number(v));
+                }}
+                options={[...ranges.map((n) => ({ value: String(n), label: rangeLabel(n) })), { value: 'all', label: t('wealth.history.range_all') }]}
               />
               <Card>
-                <BarChart
-                  title={t('wealth.history')}
-                  format={(v) => m(v)}
-                  data={hist.map((p) => ({ label: p.month.slice(5), value: p.netWorth.netWorthMinor }))}
-                />
+                <NetWorthLine hist={hist} format={(v) => m(v)} />
               </Card>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                 <T v="secondary" color="inkSecondary" accessibilityRole="header">

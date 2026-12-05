@@ -188,7 +188,7 @@ export default function AccountDetail() {
               {rows.length > 0 && (
                 <Pressable
                   accessibilityRole="link"
-                  onPress={() => router.push('/(tabs)/activity')}
+                  onPress={() => router.push({ pathname: '/(tabs)/activity', params: { accountId: id } })}
                   style={{ minHeight: MIN_TOUCH, justifyContent: 'center' }}
                 >
                   <T color="primary">{t('account.see_all_txns')}</T>

@@ -47,7 +47,7 @@ export default function CategoryDrill() {
                       key={x.id}
                       accessibilityRole="button"
                       accessibilityLabel={`${x.description ?? row.subtitle}, ${row.amountText}, ${formatDate(x.date)}`}
-                      onPress={() => router.push({ pathname: '/txn/[id]', params: { id: x.id } })}
+                      onPress={() => router.push({ pathname: '/txn/detail', params: { id: x.id } })}
                       style={{ minHeight: MIN_TOUCH, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}
                     >
                       <View style={{ flex: 1 }}>

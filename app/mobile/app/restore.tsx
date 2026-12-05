@@ -9,7 +9,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Alert } from 'react-native';
-import { Button, Card, Field, Screen, T } from '@/components/ui';
+import { Button, Card, Field, PageHeader, Screen, T } from '@/components/ui';
 import { formatDate } from '@/logic/format';
 import { restoreErrorKey, summaryLines, totalAdded } from '@/logic/restoreVm';
 import { useRuntime } from '@/runtime/AppRuntime';
@@ -66,9 +66,7 @@ export default function Restore() {
   const added = preview ? totalAdded(preview) : 0;
   return (
     <Screen>
-      <T v="pageTitle" accessibilityRole="header">
-        {t('restore.title')}
-      </T>
+      <PageHeader title={t('restore.title')} onBack={() => router.back()} />
       <T color="inkSecondary">{t('restore.body')}</T>
       <Button kind="secondary" label={t('restore.pick')} onPress={() => void pick()} disabled={busy} />
       <Field
@@ -114,7 +112,6 @@ export default function Restore() {
       {preview && added > 0 && (
         <Button label={t('restore.confirm')} onPress={apply} disabled={busy} />
       )}
-      <Button kind="secondary" label={t('common.back')} onPress={() => router.back()} />
     </Screen>
   );
 }

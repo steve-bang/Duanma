@@ -496,6 +496,14 @@ export function restoreUserData(
         currency: cur(r.currency),
         annualRatePct: typeof r.annualRatePct === 'number' ? r.annualRatePct : undefined,
         dueDate: dayOpt(r.dueDate),
+        earlyFeePct:
+          typeof r.earlyFeePct === 'number' && r.earlyFeePct >= 0 && r.earlyFeePct <= 100
+            ? r.earlyFeePct
+            : undefined,
+        payoffExtraMinor:
+          Number.isInteger(r.payoffExtraMinor) && (r.payoffExtraMinor as number) > 0
+            ? (r.payoffExtraMinor as number)
+            : undefined,
         status: oneOf(r.status, LIAB_STATUS),
         archived: r.archived === true,
         ...audit(r),

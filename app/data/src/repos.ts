@@ -541,6 +541,11 @@ export class Repos {
         l.deletedAt ?? null,
       ],
     );
+    if (l.earlyFeePct !== undefined || l.payoffExtraMinor !== undefined)
+      this.db.run(
+        'UPDATE liabilities SET early_fee_pct=?,payoff_extra_minor=? WHERE id=? AND user_id=?',
+        [l.earlyFeePct ?? null, l.payoffExtraMinor ?? null, l.id, this.userId],
+      );
   }
   getLiability(id: string): Liability | undefined {
     return this.listLiabilities().find((l) => l.id === id);
@@ -557,6 +562,8 @@ export class Repos {
         currency: s(r.currency),
         annualRatePct: no(r.annual_rate_pct),
         dueDate: so(r.due_date),
+        earlyFeePct: no(r.early_fee_pct),
+        payoffExtraMinor: no(r.payoff_extra_minor),
         status: s(r.status) as Liability['status'],
         archived: n(r.archived) === 1,
         ...audit(r),
@@ -584,13 +591,15 @@ export class Repos {
   /** Cập nhật mọi trường sửa được của khoản nợ (khóa lạc quan). */
   updateLiabilityFull(l: Liability, expectedVersion: number): void {
     const r = this.db.run(
-      'UPDATE liabilities SET name=?,type=?,outstanding_minor=?,annual_rate_pct=?,due_date=?,status=?,archived=?,version=?,updated_at=? WHERE id=? AND user_id=? AND version=? AND deleted_at IS NULL',
+      'UPDATE liabilities SET name=?,type=?,outstanding_minor=?,annual_rate_pct=?,due_date=?,early_fee_pct=?,payoff_extra_minor=?,status=?,archived=?,version=?,updated_at=? WHERE id=? AND user_id=? AND version=? AND deleted_at IS NULL',
       [
         l.name,
         l.type,
         l.outstandingMinor,
         l.annualRatePct ?? null,
         l.dueDate ?? null,
+        l.earlyFeePct ?? null,
+        l.payoffExtraMinor ?? null,
         l.status,
         l.archived ? 1 : 0,
         l.version,

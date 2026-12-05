@@ -35,9 +35,9 @@ function seed() {
 describe('migration', () => {
   it('chạy lại an toàn và ghi phiên bản', () => {
     const db = memoryDriver();
-    expect(migrate(db)).toBe(13);
-    expect(migrate(db)).toBe(13);
-    expect(db.all('SELECT * FROM schema_version').length).toBe(13);
+    expect(migrate(db)).toBe(14);
+    expect(migrate(db)).toBe(14);
+    expect(db.all('SELECT * FROM schema_version').length).toBe(14);
   });
 });
 
@@ -308,8 +308,11 @@ describe('đăng ký / đăng nhập', () => {
   it('đổi mật khẩu cần mật khẩu hiện tại; sinh trắc theo cờ cấu hình', async () => {
     const a = mk();
     const id = await a.register('a@b.vn', 'matkhau123');
+    expect(a.passwordLastChanged(id)).toBeNull();
     await expect(a.changePassword(id, 'sai', 'matkhaumoi1')).rejects.toBeInstanceOf(DomainError);
+    expect(a.passwordLastChanged(id)).toBeNull();
     await a.changePassword(id, 'matkhau123', 'matkhaumoi1');
+    expect(typeof a.passwordLastChanged(id)).toBe('string');
     expect(await a.login('a@b.vn', 'matkhaumoi1')).toBe(id);
     expect(await a.unlockWithBiometric(async () => true)).toBe(true);
     expect(await a.unlockWithBiometric(async () => false)).toBe(false);

@@ -21,7 +21,7 @@ export default function LiabilityEdit() {
   const { cfg, wealth, bump } = useRuntime();
   const { state, reload } = useData();
   const [form, setForm] = useState<LiabilityEditState>();
-  const [errors, setErrors] = useState<Partial<Record<'name' | 'rate' | 'due', MessageKey>>>({});
+  const [errors, setErrors] = useState<Partial<Record<'name' | 'rate' | 'due' | 'fee', MessageKey>>>({});
   const [fail, setFail] = useState<MessageKey>();
   const shown = state.kind === 'ready' && !state.data.liabilities.some((l) => l.id === id) ? ({ kind: 'empty' } as const) : state;
   return (
@@ -35,6 +35,7 @@ export default function LiabilityEdit() {
             type: l.type,
             rateText: l.annualRatePct === undefined ? '' : String(l.annualRatePct).replace('.', ','),
             dueText: l.dueDate ? formatDate(l.dueDate) : '',
+            feeText: l.earlyFeePct === undefined ? '' : String(l.earlyFeePct).replace('.', ','),
           };
           const set = (p: Partial<LiabilityEditState>) => setForm({ ...f, ...p });
           const save = () => {
@@ -53,6 +54,7 @@ export default function LiabilityEdit() {
             <>
               <Field label={t('liability.name')} value={f.name} onChangeText={(v) => set({ name: v })} error={errors.name} />
               <Field label={`${t('liability.rate')} (${t('common.optional')})`} value={f.rateText} onChangeText={(v) => set({ rateText: v })} keyboardType="decimal-pad" error={errors.rate} />
+              <Field label={`${t('liability.fee')} (${t('common.optional')})`} value={f.feeText ?? ''} onChangeText={(v) => set({ feeText: v })} keyboardType="decimal-pad" help={t('liability.fee.help')} error={errors.fee} />
               <Card style={{ padding: 0, overflow: 'hidden' }}>
                 <TypeRow first label={t('liability.type')} value={f.type} onChange={(type) => set({ type })} options={cfg.liabilityTypes.map((v) => ({ value: v, label: codeLabel('liability.type', v), look: wealthTypeLook('liability', v, cfg) }))} />
                 <DateRow optional label={t('liability.due')} value={f.dueText} onChange={(dueText) => set({ dueText })} help={t('txn.date.help')} error={errors.due ? t(errors.due) : undefined} />

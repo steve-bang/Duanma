@@ -172,3 +172,18 @@ export function liabilityListRows(w: WealthVm, cfg: AppConfig): LiabilityListRow
       });
   return out;
 }
+
+/**
+ * Số tháng cho chip "Tất cả": từ tháng có dữ liệu sớm nhất tới tháng của `today`, tối thiểu 1, tối đa `max` (cấu hình).
+ * `earliest` rỗng (chưa có dữ liệu) → 1.
+ */
+export function monthsSince(earliest: string | undefined, today: string, max: number): number {
+  if (!earliest) return 1;
+  const n = (Number(today.slice(0, 4)) - Number(earliest.slice(0, 4))) * 12 + (Number(today.slice(5, 7)) - Number(earliest.slice(5, 7))) + 1;
+  return Math.min(Math.max(1, max), Math.max(1, n));
+}
+
+/** Ngày sớm nhất có dữ liệu tài chính (giao dịch, định giá tài sản, thay đổi nợ); undefined khi chưa có. */
+export function earliestDate(dates: string[]): string | undefined {
+  return dates.reduce<string | undefined>((a, d) => (a === undefined || d < a ? d : a), undefined);
+}

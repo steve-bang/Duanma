@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Added (D-90)
+- Khoản nợ: phí tất toán sớm (tự nhập %), nút "Dùng phương án này" lưu kế hoạch trả thêm; migration 14.
+
+### Added (D-89)
+- Tài sản ròng: biểu đồ đường + "Tất cả"; Mục tiêu 4 trạng thái; Chi tiết thu/chi; Bảo mật; Lịch trả nợ; Phương án tất toán; Lịch sử định giá; menu ⋮; PageHeader cho các màn con còn lại.
+
 ### Changed (D-88)
 - Form tài sản, nợ, mục tiêu: dòng chọn có biểu tượng (loại, ngày) mở bảng đáy.
 

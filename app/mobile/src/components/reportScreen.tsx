@@ -8,7 +8,7 @@ import { t } from '@pfm/i18n';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { ReportFilterBar } from '@/components/reportFilter';
-import { Button, Screen, StateView, T } from '@/components/ui';
+import { Button, PageHeader, Screen, StateView, T } from '@/components/ui';
 import { formatMoney, localToday } from '@/logic/format';
 import type { ReportFilter } from '@/logic/periodReport';
 import { useData, useRuntime, type Data } from '@/runtime/AppRuntime';
@@ -48,9 +48,13 @@ export function ReportScreen({
     state.kind === 'ready' && empty?.({ d: state.data, f, cfg, today, m }) ? ({ kind: 'empty' } as const) : state;
   return (
     <Screen>
-      <T v="pageTitle" accessibilityRole="header">
-        {title}
-      </T>
+      {back ? (
+        <PageHeader title={title} onBack={() => router.back()} />
+      ) : (
+        <T v="pageTitle" accessibilityRole="header">
+          {title}
+        </T>
+      )}
       <ReportFilterBar accounts={accounts} open={sheet} onOpenChange={setSheet} />
       {shown.kind === 'empty' ? (
         <>
@@ -64,7 +68,6 @@ export function ReportScreen({
           {(d) => children({ d, f, cfg, today, m })}
         </StateView>
       )}
-      {back && <Button kind="secondary" label={t('common.back')} onPress={() => router.back()} />}
     </Screen>
   );
 }

@@ -355,6 +355,15 @@ export class AuthService {
     );
   }
 
+  /** Thời điểm đổi mật khẩu gần nhất (ISO); null nếu chưa đổi lần nào kể từ khi đăng ký (SET-03). */
+  passwordLastChanged(userId: string): string | null {
+    const rows = this.db.all<{ created_at: string }>(
+      'SELECT created_at FROM password_history WHERE user_id=? ORDER BY created_at DESC',
+      [userId],
+    );
+    return rows.length > 1 ? (rows[0]?.created_at ?? null) : null;
+  }
+
   /** Đổi mật khẩu sau khi xác minh mật khẩu hiện tại. */
   async changePassword(userId: string, current: string, next: string): Promise<void> {
     await this.verifyPassword(userId, current);

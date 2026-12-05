@@ -217,7 +217,14 @@ export class WealthService {
   /** Sửa thông tin khoản nợ (tên, loại, lãi suất, ngày đến hạn); dư nợ chỉ đổi qua `adjustOutstanding` hoặc trả nợ. */
   editLiability(
     id: ID,
-    patch: { name?: string; type?: string; annualRatePct?: number; dueDate?: string },
+    patch: {
+      name?: string;
+      type?: string;
+      annualRatePct?: number;
+      dueDate?: string;
+      earlyFeePct?: number;
+      payoffExtraMinor?: number;
+    },
   ): Liability {
     const l = this.liability(id);
     const next: Liability = {
@@ -235,6 +242,13 @@ export class WealthService {
       (!(next.annualRatePct >= 0) || next.annualRatePct > 1000)
     )
       throw new DomainError('invalid_input', 'rate');
+    if (next.earlyFeePct !== undefined && (!(next.earlyFeePct >= 0) || next.earlyFeePct > 100))
+      throw new DomainError('invalid_input', 'early fee');
+    if (
+      next.payoffExtraMinor !== undefined &&
+      (!Number.isInteger(next.payoffExtraMinor) || next.payoffExtraMinor <= 0)
+    )
+      throw new DomainError('invalid_input', 'payoff extra');
     this.repos.updateLiabilityFull(next, l.version);
     return next;
   }

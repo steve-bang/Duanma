@@ -11,7 +11,7 @@ import { domainErrorKey } from '@/logic/authErrors';
 import { amountToText, formatDate } from '@/logic/format';
 import { validateGoalForm, type GoalFormState } from '@/logic/planForm';
 import { DateRow } from '@/components/formRows';
-import { Button, Card, Field, Screen, T } from '@/components/ui';
+import { Button, Card, Field, PageHeader, Screen, T } from '@/components/ui';
 import { useRuntime } from '@/runtime/AppRuntime';
 
 export default function NewGoal() {
@@ -52,9 +52,7 @@ export default function NewGoal() {
   };
   return (
     <Screen>
-      <T v="pageTitle" accessibilityRole="header">
-        {id ? t('goal.edit') : t('goal.new')}
-      </T>
+      <PageHeader title={id ? t('goal.edit') : t('goal.new')} onBack={() => router.back()} />
       {id && (
         <T v="secondary" color="inkSecondary">
           {t('goal.edit.note')}
