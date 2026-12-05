@@ -6,7 +6,8 @@ import { Pressable, Switch, View } from 'react-native';
 import { hasKey } from '@pfm/i18n';
 import { domainErrorKey } from '@/logic/authErrors';
 import { parseAmountInput, parseSignedAmountInput } from '@/logic/format';
-import { Button, Card, Choice, Field, PageHeader, Screen, T } from '@/components/ui';
+import { CurrencyPicker } from '@/components/currencyPicker';
+import { Button, Card, Field, PageHeader, Screen, T } from '@/components/ui';
 import { AccountTile } from '@/components/accountIcon';
 import { useTheme } from '@/theme';
 import { useRuntime } from '@/runtime/AppRuntime';
@@ -87,12 +88,7 @@ export default function NewAccount() {
         maxLength={cfg.nameMaxLength}
         error={nameErr ? err : undefined}
       />
-      <T v="label">{t('account.currency')}</T>
-      <Choice
-        value={currency}
-        onChange={setCurrency}
-        options={cfg.currencies.map((c) => ({ value: c.code, label: c.code }))}
-      />
+      <CurrencyPicker value={currency} onChange={setCurrency} />
       <Field
         label={t('account.opening')}
         value={opening}

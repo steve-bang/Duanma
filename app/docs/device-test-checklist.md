@@ -184,3 +184,13 @@ Chạy trên **ít nhất một iPhone và một Android thật** (thêm máy c�
 - [ ] Ngân sách gia đình theo danh mục: tổng danh mục vượt hạn mức tổng bị chặn; nhãn Sắp vượt/Vượt hạn mức.
 - [ ] Sửa và xóa mục tiêu chung (chỉ Chủ nhóm).
 - [ ] Bị gỡ khỏi nhóm / nhóm giải tán: hiện thông báo một lần, "Về chế độ cá nhân".
+- [ ] Chọn tiền tệ: gõ "eur" hoặc "yen" lọc đúng, gõ sai hiện "Không có tiền tệ nào khớp"; tiền tệ gốc đứng đầu.
+- [ ] Tỷ giá: nhãn Mới/Cũ N ngày/Nhập tay/Chưa có đúng; nhập lệch quá ngưỡng thì hỏi lại.
+- [ ] Giao dịch định kỳ: tab Đang chạy/Tạm dừng/Đã kết thúc, thẻ tổng tháng, mở lịch sắp đến hạn, chọn ngày lọc danh sách.
+- [ ] Dự báo: biểu đồ đường có mốc Hôm nay, đổi giả định rồi Áp dụng, bấm tuần xem khoản đã biết, đọc bằng trình đọc màn hình (nhãn tóm tắt biểu đồ).
+
+- [ ] Cảnh báo số dư âm: bấm banner mở màn riêng, "Chuyển tiền vào…" mở chuyển khoản có sẵn tài khoản nhận.
+- [ ] Tổng quy đổi: tài khoản ngoại tệ thiếu tỷ giá bị loại khỏi tổng và có nút "Nhập tỷ giá".
+- [ ] Định kỳ: tạo quy tắc bằng các dòng chọn, đổi "Lặp lại" (Tháng, ngày 31), xác nhận lần đến hạn ở bảng đáy và xem "Số dư sau khi ghi".
+- [ ] Định kỳ lỗi: thiếu số dư và tài khoản đã lưu trữ hiện đúng hành động; Tạm dừng/Kết thúc hẳn ở chi tiết.
+- [ ] Thêm giao dịch với Lặp lại = Hằng tháng: giao dịch ghi ngay, quy tắc bắt đầu tháng sau; giao dịch sinh từ quy tắc có nhãn Từ định kỳ.

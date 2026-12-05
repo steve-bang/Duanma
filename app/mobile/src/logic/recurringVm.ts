@@ -4,7 +4,7 @@
  * Phụ thuộc: @pfm/domain, @pfm/config, ./format.
  */
 import type { AppConfig } from '@pfm/config';
-import { dueDateAt, type Account, type Category, type Frequency, type Occurrence, type RecurringRule } from '@pfm/domain';
+import { daysInMonth, dueDateAt, dueDates, parseDate, type Account, type Category, type Frequency, type Occurrence, type RecurringRule } from '@pfm/domain';
 import type { MessageKey } from '@pfm/i18n';
 import { parseAmountText, parseDateInput } from './format';
 import { amountError } from './txnForm';
@@ -85,4 +85,87 @@ export function validateRuleForm(f: RuleFormState, accounts: Account[], categori
   else if (end && start && end < start) errors.end = 'recurring.error.end_before_start';
   if (Object.keys(errors).length > 0 || amount === null || !start || !acc || !cat) return { ok: false, errors };
   return { ok: true, input: { name: f.name.trim(), kind: f.kind, amountMinor: amount, accountId: acc.id, categoryId: cat.id, frequency: f.frequency, interval, startDate: start, endDate: end ?? undefined, mode: f.mode } };
+}
+
+/** Ngày đến hạn của quy tắc đang chạy trong tháng `ym` (YYYY-MM), tôn trọng ngày kết thúc. */
+function datesInMonth(r: RecurringRule, ym: string): string[] {
+  if (r.status !== 'active') return [];
+  const [y, m] = ym.split('-').map(Number) as [number, number];
+  const first = `${ym}-01`;
+  const last = `${ym}-${String(daysInMonth(y, m)).padStart(2, '0')}`;
+  return dueDates(r, null, last).filter((d) => d >= first);
+}
+
+/** Thu/chi định kỳ dự kiến trong tháng (chỉ quy tắc đang chạy, tài khoản tiền tệ gốc — khác tiền tệ không cộng nhầm). */
+export function monthTotals(rules: RecurringRule[], accounts: Account[], ym: string, baseCurrency: string): { incomeMinor: number; expenseMinor: number } {
+  const base = new Set(accounts.filter((a) => a.currency === baseCurrency).map((a) => a.id));
+  let incomeMinor = 0;
+  let expenseMinor = 0;
+  for (const r of rules) {
+    if (!base.has(r.accountId)) continue;
+    const n = datesInMonth(r, ym).length;
+    if (r.kind === 'income') incomeMinor += n * r.amountMinor;
+    else expenseMinor += n * r.amountMinor;
+  }
+  return { incomeMinor, expenseMinor };
+}
+
+export interface CalendarItem {
+  date: string;
+  ruleId: string;
+  name: string;
+  kind: 'expense' | 'income';
+  amountMinor: number;
+  accountId: string;
+  categoryId: string;
+  mode: 'ask' | 'auto';
+  /** Lần đã sinh và đang chờ xác nhận (đã đến hạn). */
+  pending: boolean;
+}
+export interface CalendarVm {
+  /** Lưới tuần bắt đầu Thứ Hai; ô ngoài tháng = null. */
+  weeks: (string | null)[][];
+  /** Ngày có khoản đến hạn: có chi / có thu (chấm đỏ / chấm xanh, kèm nhãn chữ ở danh sách). */
+  marks: Record<string, { expense: boolean; income: boolean }>;
+  items: CalendarItem[];
+}
+
+/** Lịch đến hạn của tháng `ym`: lưới tuần, ngày đánh dấu và danh sách khoản đến hạn theo ngày. */
+export function buildCalendar(rules: RecurringRule[], occurrences: Occurrence[], ym: string): CalendarVm {
+  const [y, m] = ym.split('-').map(Number) as [number, number];
+  const n = daysInMonth(y, m);
+  const lead = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7;
+  const cells: (string | null)[] = [...Array(lead).fill(null), ...Array.from({ length: n }, (_, i) => `${ym}-${String(i + 1).padStart(2, '0')}`)];
+  while (cells.length % 7 !== 0) cells.push(null);
+  const weeks = Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
+  const pend = new Set(occurrences.filter((o) => o.status === 'pending').map((o) => `${o.ruleId}|${o.dueDate}`));
+  const items: CalendarItem[] = [];
+  const marks: CalendarVm['marks'] = {};
+  for (const r of rules)
+    for (const date of datesInMonth(r, ym)) {
+      items.push({ date, ruleId: r.id, name: r.name, kind: r.kind, amountMinor: r.amountMinor, accountId: r.accountId, categoryId: r.categoryId, mode: r.mode, pending: pend.has(`${r.id}|${date}`) });
+      const mk = (marks[date] ??= { expense: false, income: false });
+      mk[r.kind] = true;
+    }
+  items.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.name.localeCompare(b.name)));
+  return { weeks, marks, items };
+}
+
+/** Số ngày trong tháng của `date` — dùng để căn chữ "ngày N" của quy tắc hằng tháng. */
+export function dayOfMonth(date: string): number {
+  return parseDate(date).day;
+}
+
+export interface UpcomingRow {
+  rule: RecurringRule;
+  dueDate: string;
+}
+/** Các khoản đang chạy sắp đến hạn nhất (HOME-01b), gần nhất trước, tối đa `max`. */
+export function upcomingRules(rules: RecurringRule[], today: string, max: number): UpcomingRow[] {
+  return rules
+    .filter((r) => r.status === 'active')
+    .map((rule) => ({ rule, dueDate: nextDue(rule, today) }))
+    .filter((x): x is UpcomingRow => !!x.dueDate)
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.rule.name.localeCompare(b.rule.name))
+    .slice(0, Math.max(0, max));
 }

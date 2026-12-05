@@ -22,6 +22,8 @@ export interface CurrencyDef {
   /** Số chữ số thập phân (VND = 0, USD = 2). */
   exponent: number;
   symbol: string;
+  /** Tên tiếng Việt hiển thị trong danh sách chọn và ô tìm. */
+  name: string;
 }
 
 export interface PlanLimits {
@@ -54,6 +56,8 @@ export interface AppConfig {
   forecastHorizonDays: number[];
   /** Cửa sổ lịch sử (ngày) để tính chi tiêu trung bình mỗi ngày (FCS-BR-004). */
   forecastHistoryWindowDays: number;
+  /** Số ngày số dư thực tế vẽ phía trước hôm nay trên biểu đồ Dự báo (FCS-01). */
+  forecastChartHistoryDays: number;
   /** Số tháng hiển thị trong lịch sử Tài sản ròng (NW-BR). */
   netWorthHistoryMonths: number;
   /** Các lựa chọn số tháng ở màn Lịch sử tài sản ròng (chip "6 tháng / 12 tháng / …"). */
@@ -97,7 +101,15 @@ export interface AppConfig {
   /** Giao diện: thời gian tối đa (ms) giữ màn chờ để đợi font Inter; quá thời gian thì dùng font hệ thống. */
   ui: { fontWaitMs: number };
   /** Giao dịch định kỳ: số lần bị lỡ tối đa (gần nhất) được tự ghi trong một lần xử lý; các lần cũ hơn chờ người dùng xác nhận. */
-  recurring: { autoCatchUpMax: number };
+  recurring: {
+    autoCatchUpMax: number;
+    /** Gợi ý nhanh khi chưa có quy tắc nào: mã (nhãn lấy từ i18n `recurring.suggest.<mã>`) và loại thu/chi. */
+    suggestions: { id: string; kind: 'expense' | 'income' }[];
+    /** Số khoản sắp đến hạn hiển thị ở Tổng quan (HOME-01b). */
+    homeUpcomingMax: number;
+    /** Cách ghi mặc định của quy tắc mới (tạo từ form hoặc từ "Lặp lại" khi thêm giao dịch). */
+    defaultMode: 'ask' | 'auto';
+  };
   /** Nhập giao dịch (TXN-UI): hậu tố số tiền, danh mục phí chuyển tiền, hành vi sau khi lưu, số bước hoàn tác xóa. */
   txn: {
     /** Hậu tố nhân số khi nhập (ví dụ "50k" = 50.000); khóa viết thường, không dấu cách. */
@@ -162,9 +174,9 @@ export const defaultConfig: AppConfig = {
   baseCurrency: 'VND',
   timezone: 'Asia/Ho_Chi_Minh',
   currencies: [
-    { code: 'VND', exponent: 0, symbol: '₫' },
-    { code: 'USD', exponent: 2, symbol: '$' },
-    { code: 'EUR', exponent: 2, symbol: '€' },
+    { code: 'VND', exponent: 0, symbol: '₫', name: 'Đồng Việt Nam' },
+    { code: 'USD', exponent: 2, symbol: '$', name: 'Đô la Mỹ' },
+    { code: 'EUR', exponent: 2, symbol: '€', name: 'Euro' },
   ],
   maxAmountMinor: 999_999_999_999_999,
   budgetWarnThresholds: [0.8, 1],
@@ -173,6 +185,7 @@ export const defaultConfig: AppConfig = {
   forecastMinHistoryDays: 30,
   forecastHorizonDays: [30, 60, 90],
   forecastHistoryWindowDays: 90,
+  forecastChartHistoryDays: 30,
   netWorthHistoryMonths: 6,
   netWorthHistoryRanges: [6, 12, 24],
   activityPageSize: 50,
@@ -276,7 +289,17 @@ export const defaultConfig: AppConfig = {
   home: { recentCount: 5 },
   budgetMonths: { back: 12, ahead: 3 },
   ui: { fontWaitMs: 2500 },
-  recurring: { autoCatchUpMax: 31 },
+  recurring: {
+    autoCatchUpMax: 31,
+    homeUpcomingMax: 3,
+    defaultMode: 'ask',
+    suggestions: [
+      { id: 'rent', kind: 'expense' },
+      { id: 'salary', kind: 'income' },
+      { id: 'internet', kind: 'expense' },
+      { id: 'subscription', kind: 'expense' },
+    ],
+  },
   txn: {
     amountSuffixes: { k: 1_000, tr: 1_000_000, tỷ: 1_000_000_000, ty: 1_000_000_000 },
     transferFeeCategoryCode: 'bank_fee',

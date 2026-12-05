@@ -9,7 +9,8 @@ import { DomainError } from '@pfm/domain';
 import { hasKey, t, tf, type MessageKey } from '@pfm/i18n';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, Pressable } from 'react-native';
+import { StatusTag } from '@/components/statusTag';
 import { domainErrorKey } from '@/logic/authErrors';
 import {
   buildEditPatch,
@@ -106,8 +107,20 @@ export default function EditTxn() {
             }
             commit(r.patch);
           };
+          const fromRule = x.recurringRuleId ? d.rules.find((r) => r.id === x.recurringRuleId) : undefined;
           return (
             <>
+              {x.recurringRuleId && (
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={!fromRule}
+                  onPress={() => router.push({ pathname: '/recurring/[id]', params: { id: x.recurringRuleId! } })}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }}
+                >
+                  <StatusTag tone="info" text={t('txn.from_rule')} />
+                  {fromRule && <T color="primary">{fromRule.name}</T>}
+                </Pressable>
+              )}
               {x.type === 'transfer' ? (
                 <T v="secondary" color="inkTertiary">
                   {tf('txn.edit.transfer_accounts', { from: nameOf(x.fromAccountId), to: nameOf(x.toAccountId) })}

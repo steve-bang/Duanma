@@ -118,3 +118,6 @@ Mỗi file một dòng: mục đích, hàm/thành phần chính, phụ thuộc.
 - data/src/restore.ts — khôi phục sao lưu (parseBackup, restoreUserData); data/src/resetDelivery.ts — kênh gửi mã (createResetSender)
 - mobile/app/restore.tsx — màn Khôi phục; logic/restoreVm.ts; logic/resetDelivery.ts (chọn kênh theo môi trường)
 - README.md, docs/*.md, docs/legal/*.md — bộ tài liệu dự án (xem bảng ở README)
+- mobile/app/recurring/calendar.tsx — lịch sắp đến hạn (D-85). mobile/src/components/{currencyPicker,lineChart,statusTag}.tsx — chọn tiền tệ có ô tìm, biểu đồ đường, nhãn trạng thái. mobile/src/logic/{currencyPick,recurringLabel}.ts; rateInput.rateStatus; chart.lineLayout; recurringVm.monthTotals/buildCalendar; forecastVm (history, thu/chi, chi tiết tuần).
+- mobile/app/{forecast-warning,currency-total}.tsx, recurring/{[id],history,failed}.tsx — màn mới (D-86). mobile/src/components/{sheet,formRows,forecastBlocks,recurringConfirmSheet}.tsx — BottomSheet, SelectRow, khối Dự báo/Sắp đến hạn, xác nhận định kỳ. mobile/src/logic/{recurringForm,recurringHistory}.ts; recurringVm.upcomingRules; accountsVm.foreignInfo/currencyBreakdown.
+- mobile/src/components/formRows.tsx có thêm TypeRow, DateRow (D-88).

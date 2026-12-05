@@ -37,6 +37,8 @@ export interface ForecastResult {
   insufficientHistory: boolean;
   /** Ngày đầu tiên số dư âm cho từng tài khoản không cho phép âm (FCS-BR-005). */
   negativeWarnings: { accountId: ID; firstDate: ISODate }[];
+  /** Chi tiêu thường ngày dự kiến (đơn vị nhỏ nhất/ngày) đã dùng trong dự báo; 0 nếu không dùng nguồn nào. */
+  variablePerDayMinor: number;
 }
 
 /**
@@ -104,5 +106,11 @@ export function forecastAccount(
     const neg = points.find((p) => p.balanceMinor < 0);
     if (neg) negativeWarnings.push({ accountId: account.id, firstDate: neg.date });
   }
-  return { points, assumptions, insufficientHistory, negativeWarnings };
+  return {
+    points,
+    assumptions,
+    insufficientHistory,
+    negativeWarnings,
+    variablePerDayMinor: variablePerDay,
+  };
 }

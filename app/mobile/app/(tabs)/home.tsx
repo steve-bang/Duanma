@@ -9,6 +9,7 @@ import { CalendarDays, ChevronDown, ChevronRight, Eye, EyeOff, Plus } from 'luci
 import { ArrowDownLeft, ArrowUpRight } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { HomeForecastCard, HomeUpcomingCard } from '@/components/forecastBlocks';
 import { FamilyHome, ViewModeChip } from '@/components/familyHome';
 import { RecentRowsCard } from '@/components/recentRowsCard';
 import { buildHome, homeBudget, recentRows } from '@/logic/homeVm';
@@ -182,6 +183,13 @@ export default function HomeScreen() {
                     {t('home.fx_note')}
                   </T>
                 )}
+                {new Set(d.accounts.filter((a) => !a.archived).map((a) => a.currency)).size > 1 && (
+                  <Pressable accessibilityRole="link" onPress={() => router.push('/currency-total')} style={{ minHeight: MIN_TOUCH, justifyContent: 'center' }}>
+                    <T v="caption" color="primary">
+                      {tf('home.fx_detail', { n: new Set(d.accounts.filter((a) => !a.archived).map((a) => a.currency)).size })}
+                    </T>
+                  </Pressable>
+                )}
                 <Pressable
                   accessibilityRole="link"
                   accessibilityLabel={tf('home.accounts_link', { n: h.accounts.length })}
@@ -211,6 +219,8 @@ export default function HomeScreen() {
                   text={m(rep.expenseMinor, rep.currency)}
                 />
               </View>
+              <HomeUpcomingCard d={d} />
+              <HomeForecastCard d={d} hide={hide} />
               {budget && (
                 <Pressable
                   accessibilityRole="button"

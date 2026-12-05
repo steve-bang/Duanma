@@ -185,7 +185,7 @@ describe('xác nhận, bỏ qua, sửa', () => {
 
 describe('bị lỡ lâu và kết thúc (D-64)', () => {
   it('tự ghi chỉ cho các lần gần nhất; lần cũ hơn chờ xác nhận với mã catch_up_limit', () => {
-    const small = { ...cfg, recurring: { autoCatchUpMax: 2 } };
+    const small = { ...cfg, recurring: { ...cfg.recurring, autoCatchUpMax: 2 } };
     const r = rule({ mode: 'auto', frequency: 'day', startDate: '2026-12-01', amountMinor: 1_000 });
     const out = processDue(r, '2026-12-05', { ...ctxFor(1_000_000), cfg: small }, nid, NOW);
     expect(out.occurrences.map((o) => [o.dueDate, o.status, o.failure])).toEqual([
@@ -198,7 +198,7 @@ describe('bị lỡ lâu và kết thúc (D-64)', () => {
     expect(out.txns).toHaveLength(2);
   });
   it('chế độ hỏi không bị giới hạn: mọi lần đều chờ xác nhận', () => {
-    const small = { ...cfg, recurring: { autoCatchUpMax: 1 } };
+    const small = { ...cfg, recurring: { ...cfg.recurring, autoCatchUpMax: 1 } };
     const r = rule({ frequency: 'day', startDate: '2026-12-01' });
     const out = processDue(r, '2026-12-03', { ...ctxFor(0), cfg: small }, nid, NOW);
     expect(out.occurrences.map((o) => o.status)).toEqual(['pending', 'pending', 'pending']);

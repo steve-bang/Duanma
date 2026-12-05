@@ -26,3 +26,16 @@ export function suspiciousRateChange(prev: string | undefined, next: string, pct
   if (!prev || !(p > 0) || !(n > 0)) return false;
   return (Math.abs(n - p) / p) * 100 > pct;
 }
+
+export type RateStatus = { kind: 'none' } | { kind: 'manual'; oldDays?: number } | { kind: 'new' } | { kind: 'stale'; days: number };
+
+/**
+ * Nhãn trạng thái tỷ giá (CUR-02): chưa có / nhập tay / mới / cũ N ngày.
+ * Tỷ giá nhập tay không bao giờ "cũ" (CUR-BR-003) nhưng kèm `oldDays` khi quá ngưỡng để nhắc xem lại.
+ * @param ageDays số ngày từ ngày hiệu lực tới hôm nay
+ */
+export function rateStatus(rate: { source: 'auto' | 'manual' } | undefined, ageDays: number, staleAfterDays: number): RateStatus {
+  if (!rate) return { kind: 'none' };
+  if (rate.source === 'manual') return ageDays > staleAfterDays ? { kind: 'manual', oldDays: ageDays } : { kind: 'manual' };
+  return ageDays > staleAfterDays ? { kind: 'stale', days: ageDays } : { kind: 'new' };
+}

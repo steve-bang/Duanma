@@ -6,11 +6,11 @@
  * Phụ thuộc: useData, logic/txnForm, ui.
  */
 import { t, tf, hasKey, type MessageKey } from '@pfm/i18n';
-import { suggestCrossAmount, uuidv7 } from '@pfm/domain';
+import { dueDateAt, suggestCrossAmount, uuidv7, type Frequency } from '@pfm/domain';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Crypto from 'expo-crypto';
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, View } from 'react-native';
 import { domainErrorKey } from '@/logic/authErrors';
 import { buildBudgetRows, newlyCrossed } from '@/logic/planVm';
 import { amountToText, formatDate, formatMoney, localToday, parseAmountText } from '@/logic/format';
@@ -27,6 +27,8 @@ import {
   type TxnFormState,
   type TxnKind,
 } from '@/logic/txnForm';
+import { foreignInfo } from '@/logic/accountsVm';
+import { StatusTag } from '@/components/statusTag';
 import { Button, Card, Choice, Field, Screen, StateView, T } from '@/components/ui';
 import { useData, useRuntime } from '@/runtime/AppRuntime';
 import { categoryOption } from '@/logic/categoryStyle';
@@ -45,16 +47,17 @@ const fresh = (): TxnFormState => ({
 });
 
 export default function AddTxn() {
-  const { cfg, ledger, repos, bump } = useRuntime();
+  const { cfg, ledger, repos, recurring, bump } = useRuntime();
   const { state, reload } = useData();
   const router = useRouter();
-  const { from, transferFrom } = useLocalSearchParams<{ from?: string; transferFrom?: string }>();
+  const { from, transferFrom, transferTo } = useLocalSearchParams<{ from?: string; transferFrom?: string; transferTo?: string }>();
   const applied = useRef<string>('');
   const [f, setF] = useState<TxnFormState>(fresh);
   const [errors, setErrors] = useState<FormErrors>({});
   const [newCat, setNewCat] = useState('');
   const [fail, setFail] = useState<MessageKey>();
   const [savedNote, setSavedNote] = useState(false);
+  const [repeat, setRepeat] = useState<'none' | Frequency>('none');
   const [budgetAlert, setBudgetAlert] = useState<string[]>([]);
   const set = (p: Partial<TxnFormState>) => {
     setSavedNote(false);
@@ -83,6 +86,14 @@ export default function AddTxn() {
         return;
       }
     }
+    // Từ cảnh báo số dư âm: mở sẵn Chuyển khoản với tài khoản đích đã chọn.
+    if (transferTo && applied.current !== `tt:${transferTo}`) {
+      applied.current = `tt:${transferTo}`;
+      if (d.accounts.some((a) => a.id === transferTo && !a.archived)) {
+        setF((x) => ({ ...fresh(), idempotencyKey: x.idempotencyKey, kind: 'transfer', toAccountId: transferTo }));
+        return;
+      }
+    }
     if (f.accountId) return;
     const sug = suggestDefaults(
       d.txns,
@@ -91,7 +102,7 @@ export default function AddTxn() {
       f.kind,
     );
     if (sug.accountId) setF((x) => ({ ...x, ...sug }));
-  }, [state.kind, f.kind, from, transferFrom]);
+  }, [state.kind, f.kind, from, transferFrom, transferTo]);
 
   /** Dùng lại danh mục cùng tên (khôi phục nếu đang lưu trữ) hoặc tạo mới; gọi trong transaction của lần lưu. */
   const ensureCategory = (name: string, type: 'expense' | 'income'): string => {
@@ -146,6 +157,30 @@ export default function AddTxn() {
         usedCat = input.categoryId as string | undefined;
         ledger.createTxn(input as never, fee);
       });
+      if (repeat !== 'none' && (f.kind === 'expense' || f.kind === 'income') && usedCat) {
+        // Giao dịch này đã ghi, quy tắc bắt đầu từ kỳ kế tiếp (REC-BR-001); lỗi tạo quy tắc (ví dụ hết giới hạn gói) không làm mất giao dịch.
+        const date = String(r.input.date ?? '');
+        const start = dueDateAt({ frequency: repeat, interval: 1, startDate: date } as never, 1);
+        const cat = d.categories.find((c) => c.id === usedCat);
+        try {
+          recurring?.createRule({
+            name: f.note.trim() || cat?.name || t('recurring.new'),
+            kind: f.kind,
+            amountMinor: Number(r.input.amountMinor),
+            categoryId: usedCat,
+            accountId: String(r.input.accountId),
+            frequency: repeat,
+            interval: 1,
+            startDate: start,
+            mode: cfg.recurring.defaultMode,
+          });
+          setRepeat('none');
+        } catch (e) {
+          bump();
+          setFail(domainErrorKey(e, hasKey));
+          return;
+        }
+      }
       bump();
       setFail(undefined);
       setNewCat('');
@@ -222,6 +257,26 @@ export default function AddTxn() {
                 keyboardType="decimal-pad"
                 error={errors.amount}
               />
+              {(() => {
+                const cur = currencyOfAccount(d.accounts, f.accountId, cfg);
+                const exp = cfg.currencies.find((c) => c.code === cur)?.exponent ?? 0;
+                const p = parseAmountText(f.amountText, exp, cfg.txn.amountSuffixes);
+                const fx =
+                  cur !== cfg.baseCurrency && p.ok && p.minor > 0
+                    ? foreignInfo({ currency: cur }, p.minor, d.rates, localToday(new Date()), cfg)
+                    : null;
+                return (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <StatusTag tone="info" text={cur} />
+                    {cur !== cfg.baseCurrency && fx?.convertedMinor !== undefined && (
+                      <T v="caption" color="inkSecondary">{`≈ ${formatMoney(fx.convertedMinor, cfg.baseCurrency, cfg)}`}</T>
+                    )}
+                    {cur !== cfg.baseCurrency && fx && fx.convertedMinor === undefined && (
+                      <T v="caption" color="warning">{t('txn.fx.no_rate')}</T>
+                    )}
+                  </View>
+                );
+              })()}
               <T v="label">{f.kind === 'transfer' ? t('txn.from') : t('txn.account')}</T>
               <Choice
                 value={f.accountId}
@@ -375,6 +430,20 @@ export default function AddTxn() {
                 value={f.note}
                 onChangeText={(v) => set({ note: v })}
               />
+              {(f.kind === 'expense' || f.kind === 'income') && (
+                <>
+                  <T v="label">{t('txn.repeat.label')}</T>
+                  <Choice
+                    value={repeat}
+                    onChange={setRepeat}
+                    options={(['none', 'day', 'week', 'month', 'year'] as const).map((v) => ({
+                      value: v,
+                      label: t(`txn.repeat.${v}` as MessageKey),
+                    }))}
+                  />
+                  {repeat !== 'none' && <T v="caption" color="inkTertiary">{t('txn.repeat.hint')}</T>}
+                </>
+              )}
               {fail && (
                 <T v="secondary" color="error" accessibilityLiveRegion="polite">
                   {t(fail)}

@@ -1,18 +1,24 @@
 /**
- * Mục đích: Giao dịch định kỳ — lần chờ xác nhận (xác nhận/đổi số tiền riêng lần đó/bỏ qua), danh sách quy tắc, tạm dừng/tiếp tục/kết thúc.
+ * Mục đích: Giao dịch định kỳ (REC-01/09) — lần chờ xác nhận, tab Đang chạy/Tạm dừng/Đã kết thúc, thẻ dự kiến tháng, danh sách quy tắc.
+ * Bấm quy tắc → chi tiết (REC-05); Xác nhận → bảng đáy (REC-04); lần không ghi được → màn lỗi (REC-10).
  * Quy tắc: REC-BR-003/005/008/010 (hỏi trước khi ghi, snapshot, lỗi giữ chờ xử lý kèm lý do), REC-BR-009 (giới hạn gói), D-06.
  * Phụ thuộc: logic/recurringVm, RecurringService, useData, ui.
  */
 import { hasKey, t, tf, type MessageKey } from '@pfm/i18n';
+import { allBalances, type Occurrence } from '@pfm/domain';
 import { useRouter } from 'expo-router';
+import { Plus, Repeat } from 'lucide-react-native';
+import { Repeat as RepeatIcon } from 'lucide-react-native';
 import React, { useState } from 'react';
-import { Alert, View } from 'react-native';
-import { domainErrorKey } from '@/logic/authErrors';
-import { formatDate, formatMoney, localToday, parseAmountText } from '@/logic/format';
-import { amountError } from '@/logic/txnForm';
-import { codeLabel } from '@/logic/labels';
-import { buildPending, buildRuleRows } from '@/logic/recurringVm';
-import { Button, Card, Field, Screen, StateView, T } from '@/components/ui';
+import { Alert, Pressable, View } from 'react-native';
+import { CategoryTile } from '@/components/categoryIcon';
+import { RecurringConfirmSheet } from '@/components/recurringConfirmSheet';
+import { StatusTag } from '@/components/statusTag';
+import { categoryLook } from '@/logic/categoryStyle';
+import { formatDate, formatMoney, localToday } from '@/logic/format';
+import { freqText } from '@/logic/recurringLabel';
+import { buildPending, buildRuleRows, monthTotals } from '@/logic/recurringVm';
+import { Button, Card, IconButton, MoneyText, PageHeader, Screen, StateView, T, UnderlineTabs } from '@/components/ui';
 import { ErrorNote, useActionError } from '@/components/actionError';
 import { useData, useRuntime } from '@/runtime/AppRuntime';
 import { useTheme } from '@/theme';
@@ -23,121 +29,177 @@ export default function Recurring() {
   const { cfg, recurring, bump } = useRuntime();
   const { state, reload } = useData();
   const guard = useActionError();
-  const [amount, setAmount] = useState<Record<string, string>>({});
-  const [err, setErr] = useState<Record<string, MessageKey | undefined>>({});
-  const shown = state.kind === 'ready' && state.data.rules.length === 0 ? ({ kind: 'empty' } as const) : state;
+  const [tab, setTab] = useState<'active' | 'paused' | 'ended'>('active');
+  const [confirming, setConfirming] = useState<Occurrence | null>(null);
+  const empty = state.kind === 'ready' && state.data.rules.length === 0;
   return (
     <Screen>
-      <T v="pageTitle" accessibilityRole="header">{t('recurring.title')}</T>
-      <Button label={t('recurring.new')} onPress={() => router.push('/recurring/edit')} />
+      <PageHeader
+        title={t('recurring.title')}
+        onBack={() => router.back()}
+        right={
+          <IconButton label={t('recurring.new')} onPress={() => router.push('/recurring/edit')}>
+            <Plus size={24} color={th.c.ink} />
+          </IconButton>
+        }
+      />
+      {!empty && (
+        <UnderlineTabs
+          value={tab}
+          onChange={setTab}
+          options={(['active', 'paused', 'ended'] as const).map((v) => ({ value: v, label: t(`recurring.status.${v}`) }))}
+        />
+      )}
       <ErrorNote error={guard.error} />
-      <StateView state={shown} onRetry={reload} empty={{ title: t('recurring.empty.title'), body: t('recurring.empty.body') }}>
+      <StateView state={state} onRetry={reload}>
         {(d) => {
           const today = localToday(new Date());
-          const pending = buildPending(d.rules, d.occurrences);
           const money = (v: number, accId: string) => formatMoney(v, d.accounts.find((a) => a.id === accId)?.currency ?? cfg.baseCurrency, cfg);
-          const confirm = (ruleId: string, due: string, accId: string) => {
-            const key = `${ruleId}|${due}`;
-            let override: number | undefined;
-            if ((amount[key] ?? '').trim()) {
-              const exp = cfg.currencies.find((c) => c.code === d.accounts.find((a) => a.id === accId)?.currency)?.exponent ?? 0;
-              const p = parseAmountText(amount[key] ?? '', exp, cfg.txn.amountSuffixes);
-              const bad = amountError(p, cfg.maxAmountMinor);
-              if (bad || !p.ok) return setErr({ ...err, [key]: bad ?? 'error.amount_format' });
-              override = p.minor;
-            }
-            try {
-              recurring?.confirm(ruleId, due, override);
-              setErr({ ...err, [key]: undefined });
-              bump();
-              Alert.alert(t('recurring.recorded'));
-            } catch (e) {
-              setErr({ ...err, [key]: domainErrorKey(e, hasKey) });
-            }
-          };
-          const act = (id: string, a: 'pause' | 'resume' | 'end') => {
-            const run = () => {
-              if (guard.run(() => recurring?.setRuleStatus(id, a))) bump();
-            };
-            if (a !== 'end') return run();
-            Alert.alert(t('recurring.end.confirm'), undefined, [
+          if (d.rules.length === 0)
+            return (
+              <>
+                <Card style={{ alignItems: 'center', gap: th.s.ssm }}>
+                  <View style={{ width: 44, height: 44, borderRadius: th.r.md, backgroundColor: th.c.primaryTint, alignItems: 'center', justifyContent: 'center' }}>
+                    <RepeatIcon size={22} color={th.c.primary} />
+                  </View>
+                  <T v="cardTitle" style={{ textAlign: 'center' }}>{t('recurring.empty.title')}</T>
+                  <T color="inkSecondary" style={{ textAlign: 'center' }}>{t('recurring.empty.body')}</T>
+                  <View style={{ alignSelf: 'stretch' }}>
+                    <Button label={t('recurring.empty.cta')} onPress={() => router.push('/recurring/edit')} />
+                  </View>
+                </Card>
+                <T v="caption" color="inkTertiary">{t('recurring.suggest.title')}</T>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: th.s.ssm }}>
+                  {cfg.recurring.suggestions.map((s) => (
+                    <Pressable
+                      key={s.id}
+                      accessibilityRole="button"
+                      onPress={() => router.push({ pathname: '/recurring/edit', params: { name: t(`recurring.suggest.${s.id}` as MessageKey), kind: s.kind } })}
+                      style={{ minHeight: 40, paddingHorizontal: th.s.smd, justifyContent: 'center', borderRadius: th.r.pill, borderWidth: 1, borderColor: th.c.borderControl, backgroundColor: th.c.surface }}
+                    >
+                      <T>{t(`recurring.suggest.${s.id}` as MessageKey)}</T>
+                    </Pressable>
+                  ))}
+                </View>
+              </>
+            );
+          const pending = buildPending(d.rules, d.occurrences);
+          const skipAll = (ruleId: string, n: number, name: string) =>
+            Alert.alert(tf('recurring.skip_all', { n, name }), undefined, [
               { text: t('common.cancel'), style: 'cancel' },
-              { text: t('recurring.end'), style: 'destructive', onPress: run },
+              { text: t('recurring.skip'), style: 'destructive', onPress: () => { if (guard.run(() => recurring?.skipAllPending(ruleId))) bump(); } },
             ]);
-          };
+          const bal = allBalances(d.accounts, d.txns);
+          const confirmRule = confirming ? d.rules.find((r) => r.id === confirming.ruleId) : undefined;
           return (
             <>
               {pending.length > 0 && <T v="sectionTitle">{t('recurring.pending')}</T>}
               {[...new Set(pending.map((p) => p.occurrence.ruleId))].map((ruleId) => {
                 const rows = pending.filter((p) => p.occurrence.ruleId === ruleId);
                 if (rows.length < 2) return null;
-                return (
-                  <Button
-                    key={`skipall-${ruleId}`}
-                    kind="secondary"
-                    label={tf('recurring.skip_all', { n: rows.length, name: rows[0]?.ruleName ?? '' })}
-                    onPress={() =>
-                      Alert.alert(tf('recurring.skip_all', { n: rows.length, name: rows[0]?.ruleName ?? '' }), undefined, [
-                        { text: t('common.cancel'), style: 'cancel' },
-                        {
-                          text: t('recurring.skip'),
-                          style: 'destructive',
-                          onPress: () => {
-                            if (guard.run(() => recurring?.skipAllPending(ruleId))) bump();
-                          },
-                        },
-                      ])
-                    }
-                  />
-                );
+                return <Button key={`skipall-${ruleId}`} kind="secondary" label={tf('recurring.skip_all', { n: rows.length, name: rows[0]?.ruleName ?? '' })} onPress={() => skipAll(ruleId, rows.length, rows[0]?.ruleName ?? '')} />;
               })}
-              {pending.map(({ occurrence: o, ruleName, failure }) => {
-                const key = `${o.ruleId}|${o.dueDate}`;
-                return (
-                  <Card key={key} style={{ gap: th.s.ssm }}>
-                    <T v="cardTitle">{ruleName}</T>
-                    <T v="secondary" color="inkSecondary">{`${formatDate(o.dueDate)} · ${money(o.snapshot.amountMinor, o.snapshot.accountId)}`}</T>
-                    {failure && (
-                      <T v="secondary" color="warning">{`${t('recurring.failed')}: ${hasKey(`error.${failure}`) ? t(`error.${failure}` as MessageKey) : failure}`}</T>
-                    )}
-                    <Field label={`${t('recurring.confirm.amount')} (${t('common.optional')})`} value={amount[key] ?? ''} onChangeText={(v) => setAmount({ ...amount, [key]: v })} keyboardType="decimal-pad" error={err[key]} />
-                    <View style={{ flexDirection: 'row', gap: th.s.ssm }}>
-                      <View style={{ flex: 1 }}>
-                        <Button label={t('recurring.confirm')} onPress={() => confirm(o.ruleId, o.dueDate, o.snapshot.accountId)} />
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Button kind="secondary" label={t('recurring.skip')} onPress={() => { recurring?.skip(o.ruleId, o.dueDate); bump(); }} />
-                      </View>
+              {pending.map(({ occurrence: o, ruleName, failure }) => (
+                <Card key={`${o.ruleId}|${o.dueDate}`} style={{ gap: th.s.ssm }}>
+                  <StatusTag tone={failure ? 'error' : 'warning'} text={failure ? t('recurring.failed') : t('recurring.pending')} />
+                  <T v="cardTitle">{ruleName}</T>
+                  <T v="secondary" color="inkSecondary">{`${formatDate(o.dueDate)} · ${money(o.snapshot.amountMinor, o.snapshot.accountId)}`}</T>
+                  {failure && <T v="secondary" color="warning">{hasKey(`error.${failure}`) ? t(`error.${failure}` as MessageKey) : failure}</T>}
+                  <View style={{ flexDirection: 'row', gap: th.s.ssm }}>
+                    <View style={{ flex: 1 }}>
+                      {failure && failure !== 'catch_up_limit' ? (
+                        <Button label={t('recurring.fail.handle')} onPress={() => router.push({ pathname: '/recurring/failed', params: { ruleId: o.ruleId, due: o.dueDate } })} />
+                      ) : (
+                        <Button label={t('recurring.confirm')} onPress={() => setConfirming(o)} />
+                      )}
                     </View>
-                  </Card>
-                );
-              })}
-              <T v="sectionTitle">{t('recurring.title')}</T>
-              {buildRuleRows(d.rules, today).map(({ rule: r, nextDue }) => (
-                <Card key={r.id} style={{ gap: th.s.ssm, opacity: r.status === 'ended' ? 0.6 : 1 }}>
-                  <T v="cardTitle">{r.name}</T>
-                  <T v="secondary" color="inkSecondary">{`${money(r.amountMinor, r.accountId)} · ${t('recurring.every')} ${r.interval} ${codeLabel('frequency', r.frequency)} · ${t(`recurring.status.${r.status}`)}`}</T>
-                  {nextDue && <T v="caption" color="inkTertiary">{`${t('recurring.next')}: ${formatDate(nextDue)}`}</T>}
-                  {r.status !== 'ended' && (
-                    <View style={{ flexDirection: 'row', gap: th.s.ssm }}>
-                      <View style={{ flex: 1 }}>
-                        <Button kind="secondary" label={t('common.edit')} onPress={() => router.push({ pathname: '/recurring/edit', params: { id: r.id } })} />
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Button kind="secondary" label={r.status === 'active' ? t('recurring.pause') : t('recurring.resume')} onPress={() => act(r.id, r.status === 'active' ? 'pause' : 'resume')} />
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Button kind="danger" label={t('recurring.end')} onPress={() => act(r.id, 'end')} />
-                      </View>
+                    <View style={{ flex: 1 }}>
+                      <Button kind="secondary" label={t('recurring.skip')} onPress={() => { recurring?.skip(o.ruleId, o.dueDate); bump(); }} />
                     </View>
-                  )}
+                  </View>
                 </Card>
               ))}
+              {tab === 'active' && <MonthCard rules={d.rules} accounts={d.accounts} ym={today.slice(0, 7)} />}
+              {(() => {
+                const rows = buildRuleRows(d.rules, today).filter((x) => x.rule.status === tab);
+                if (rows.length === 0) return <T color="inkSecondary">{t('recurring.tab_empty')}</T>;
+                return (
+                  <Card style={{ padding: 0 }}>
+                    {rows.map(({ rule: r, nextDue }, k) => {
+                      const cat = d.categories.find((c) => c.id === r.categoryId);
+                      const look = cat ? categoryLook(cat, cfg) : { icon: cfg.categoryStyle.fallbackIcon, color: th.c.inkSecondary };
+                      const accName = d.accounts.find((a) => a.id === r.accountId)?.name ?? '';
+                      return (
+                        <Pressable
+                          key={r.id}
+                          accessibilityRole="button"
+                          accessibilityLabel={`${r.name}, ${money(r.amountMinor, r.accountId)}`}
+                          onPress={() => router.push({ pathname: '/recurring/[id]', params: { id: r.id } })}
+                          style={{ flexDirection: 'row', alignItems: 'center', gap: th.s.s12, padding: th.s.smd, minHeight: 72, borderTopWidth: k === 0 ? 0 : 1, borderTopColor: th.c.hairline, opacity: r.status === 'ended' ? 0.7 : 1 }}
+                        >
+                          <CategoryTile icon={look.icon} color={look.color} />
+                          <View style={{ flex: 1, gap: 2 }}>
+                            <T style={{ fontWeight: '600' }}>{r.name}</T>
+                            <T v="caption" color="inkSecondary">{`${freqText(r, { t, tf })} · ${accName}`}</T>
+                            <View style={{ flexDirection: 'row', gap: th.s.ssm, alignItems: 'center' }}>
+                              <StatusTag tone={r.mode === 'auto' ? 'info' : 'neutral'} text={t(r.mode === 'auto' ? 'recurring.mode_tag.auto' : 'recurring.mode_tag.ask')} />
+                              {r.status !== 'active' && <StatusTag tone={r.status === 'paused' ? 'warning' : 'neutral'} text={t(`recurring.status.${r.status}`)} />}
+                            </View>
+                          </View>
+                          <View style={{ alignItems: 'flex-end', gap: 2 }}>
+                            <MoneyText kind={r.kind} text={`${r.kind === 'expense' ? '−' : '+'}${money(r.amountMinor, r.accountId)}`} />
+                            {nextDue && (
+                              <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
+                                <Repeat size={12} color={th.c.inkTertiary} />
+                                <T v="caption" color="inkTertiary">{tf('recurring.next_on', { date: formatDate(nextDue).slice(0, 5) })}</T>
+                              </View>
+                            )}
+                          </View>
+                        </Pressable>
+                      );
+                    })}
+                  </Card>
+                );
+              })()}
+              <Button kind="secondary" label={t('recurring.calendar')} onPress={() => router.push('/recurring/calendar')} />
+              <T v="caption" color="inkTertiary">{t('recurring.footer_note')}</T>
+              <RecurringConfirmSheet
+                occurrence={confirming}
+                rule={confirmRule}
+                account={confirming ? d.accounts.find((a) => a.id === confirming.snapshot.accountId) : undefined}
+                balanceMinor={confirming ? (bal.get(confirming.snapshot.accountId) ?? 0) : 0}
+                onClose={() => setConfirming(null)}
+                onDone={() => {
+                  setConfirming(null);
+                  bump();
+                }}
+              />
             </>
           );
         }}
       </StateView>
-      <Button kind="secondary" label={t('common.back')} onPress={() => router.back()} />
     </Screen>
+  );
+}
+
+function MonthCard({ rules, accounts, ym }: { rules: Parameters<typeof monthTotals>[0]; accounts: Parameters<typeof monthTotals>[1]; ym: string }) {
+  const th = useTheme();
+  const { cfg } = useRuntime();
+  const tot = monthTotals(rules, accounts, ym, cfg.baseCurrency);
+  const m = (v: number) => formatMoney(v, cfg.baseCurrency, cfg);
+  return (
+    <Card style={{ gap: th.s.ssm }}>
+      <T v="secondary" color="inkSecondary">{tf('recurring.month_forecast', { m: `${ym.slice(5)}/${ym.slice(0, 4)}` })}</T>
+      <View style={{ flexDirection: 'row', gap: th.s.s20 }}>
+        <View style={{ gap: 2 }}>
+          <T v="caption" color="inkSecondary">{t('recurring.month_income')}</T>
+          <MoneyText kind="income" v="sectionTitle" text={`+${m(tot.incomeMinor)}`} />
+        </View>
+        <View style={{ gap: 2 }}>
+          <T v="caption" color="inkSecondary">{t('recurring.month_expense')}</T>
+          <MoneyText kind="expense" v="sectionTitle" text={`−${m(tot.expenseMinor)}`} />
+        </View>
+      </View>
+    </Card>
   );
 }

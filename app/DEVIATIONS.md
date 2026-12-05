@@ -292,3 +292,37 @@ Ghi lại mọi chỗ lệch tài liệu BA/thiết kế hoặc phải chọn kh
 - **Mục tiêu chung**: Chủ nhóm sửa tên/số tiền đích (`family/goal-edit`), xóa mềm, đóng góp cũ vẫn lưu.
 - Còn lại: chuyển quyền cho người Chỉ xem gán thẳng Chủ nhóm; chia sẻ giữa thiết bị cần backend.
 - Chuỗi i18n mới đều `pending: true`.
+
+## D-85 — Dự báo (c19), Giao dịch định kỳ (c17), Tỷ giá và chọn tiền tệ (c18)
+- **Chọn tiền tệ (CUR-01)**: `CurrencyPicker` — bấm mở bảng đáy có ô tìm theo mã hoặc tên (không phân biệt hoa thường và dấu), tiền tệ gốc đứng đầu, dấu chọn. Dùng ở Thêm tài khoản, Thêm tài sản, Thêm khoản nợ. Danh sách vẫn lấy từ cấu hình; thêm trường `currencies[].name` (tên tiếng Việt). Canvas có thêm JPY/KRW/SGD nhưng cấu hình hiện chỉ có VND/USD/EUR: **không tự thêm tiền tệ** (là quyết định kinh doanh, cần anh duyệt).
+- **Tỷ giá (CUR-02)**: thẻ tiền tệ gốc, mỗi ngoại tệ một dòng có huy hiệu mã, "1 USD = 25.380 ₫", nguồn và ngày, nhãn trạng thái **Mới / Cũ N ngày / Nhập tay / Chưa có** (`rateStatus`, ngưỡng `fxStaleAfterDays`). Nhập tay mở ô nhập ngay tại dòng, vẫn có hỏi lại khi lệch quá `fxSuspiciousChangePct`. Tỷ giá nhập tay không bao giờ "Cũ" (CUR-BR-003) nhưng nhắc xem lại khi quá ngưỡng.
+- **Giao dịch định kỳ (REC-01/03)**: tab Đang chạy/Tạm dừng/Đã kết thúc, thẻ "Dự kiến tháng" (thu/chi định kỳ, chỉ quy tắc đang chạy ở tài khoản tiền tệ gốc), dòng có biểu tượng danh mục, tần suất ("Hằng tháng · ngày 5"), nhãn Tự ghi/Hỏi trước, "Tiếp theo dd/mm"; bấm dòng để Sửa/Tạm dừng/Kết thúc. Lần chờ xác nhận có nhãn "Chờ xác nhận" hoặc "Không tự ghi được". Màn **lịch sắp đến hạn** mới (`recurring/calendar`): lưới tháng bắt đầu Thứ Hai, chấm đỏ/xanh kèm chú thích chữ và nhãn truy cập, danh sách theo ngày, chọn ngày để lọc.
+- **Dự báo (FCS-01/02/03)**: thẻ số dư dự kiến có nhãn **Ước tính** và dấu "≈", biểu đồ đường thực tế (nét liền) rồi dự báo (nét đứt, vùng tô) có mốc Hôm nay, hai thẻ Thu/Chi dự kiến, banner số dư âm có biểu tượng, chi tiết theo tuần dạng Bảng/Biểu đồ (bấm tuần để xem các khoản đã biết và chi tiêu thường ngày), bảng giả định mở từ nút đầu trang (công tắc nguồn + tầm nhìn + Áp dụng). Thêm `forecastChartHistoryDays` (30) vào cấu hình; domain trả thêm `variablePerDayMinor`.
+- **Sai khác còn lại**: FCS-04 (màn Cảnh báo số dư âm riêng có nút "Chuyển tiền vào…"), REC-02 (form tạo quy tắc dạng dòng chọn), REC-04 (xác nhận dạng bảng đáy, hiện vẫn là thẻ ngay trong danh sách), CUR-03 (chi tiết tài khoản ngoại tệ), CUR-04 (tiền tệ gốc và tổng quy đổi) chưa vẽ lại theo canvas; bản tối và biến thể B..E chưa so.
+- Chuỗi i18n mới đều `pending: true`.
+
+## D-86 — Cảnh báo số dư âm, định kỳ dạng dòng chọn, đa tiền tệ (c17/c18/c19)
+- **Cảnh báo số dư âm (FCS-04/05)**: màn riêng `forecast-warning` (số dư hiện tại, khoản đến hạn làm âm, số dư dự kiến; nút "Chuyển tiền vào…" mở chuyển khoản có sẵn tài khoản nhận, "Xem tài khoản"). Banner ở Dự báo, Tổng quan và chi tiết tài khoản đều bấm được. Trạng thái trống (FCS-05) có thanh "Dữ liệu hiện có a/b ngày".
+- **Đa tiền tệ (CUR-03/04/07, ACC-01b, HOME-01c)**: chi tiết tài khoản ngoại tệ có "≈ quy đổi", tỷ giá + ngày + nhãn Cũ, hoặc "Nhập tỷ giá" khi thiếu; màn `currency-total` liệt kê từng tiền tệ, tài khoản chưa có tỷ giá bị **loại khỏi tổng và báo rõ** (không đoán tỷ giá). Danh sách tài khoản và Tổng quan có liên kết sang màn này.
+- **Định kỳ (REC-02/06)**: form tạo/sửa dạng dòng chọn (danh mục, tài khoản, lặp lại, bắt đầu, kết thúc) mở bảng đáy; bảng "Lặp lại" có Ngày/Tuần/Tháng/Năm, bước − +, lưới "Vào ngày" 1–31 và ghi chú ngày cuối tháng. Gợi ý nhanh (REC-09) lấy từ cấu hình `recurring.suggestions`.
+- **Xác nhận dạng bảng đáy (REC-04)**: số tiền, tài khoản, **số dư sau khi ghi** (đỏ nếu âm); "Sửa số tiền lần này" chỉ áp cho lần đó, quy tắc giữ nguyên (REC-BR-005).
+- **Chi tiết/lịch sử/lỗi (REC-05/07/08/10/10b)**: chi tiết quy tắc, hộp Tạm dừng / Kết thúc hẳn / Hủy, lịch sử các lần (chạm lần đã ghi mở giao dịch), màn xử lý lần lỗi (thiếu số dư: chuyển tiền vào; tài khoản đã lưu trữ: khôi phục, chọn tài khoản khác, tạm dừng). **Lưu ý**: lần chờ đã chụp snapshot nên "Đổi tài khoản của quy tắc" chỉ áp dụng các lần sau; lần hiện tại xử lý bằng Thử ghi lại hoặc Bỏ qua.
+- **Tổng quan (HOME-01b)**: khối "Sắp đến hạn" (cấu hình `recurring.homeUpcomingMax` = 3).
+- **Thêm giao dịch (TXN-02p/02c, CUR-05/06)**: dòng "Lặp lại" (Không/Hằng ngày/tuần/tháng/năm) cho giao dịch chi/thu: giao dịch ghi ngay, quy tắc định kỳ bắt đầu từ **kỳ kế tiếp**, cách ghi lấy từ cấu hình mới `recurring.defaultMode` (cũng dùng cho form quy tắc). Nếu tạo quy tắc lỗi (ví dụ hết giới hạn gói) thì giao dịch vẫn được giữ và báo lỗi. Chip tiền tệ của tài khoản cạnh ô số tiền, tài khoản ngoại tệ có "≈ quy đổi" hoặc "Chưa có tỷ giá". Chuyển khoản khác tiền tệ (CUR-05/06) đã có sẵn: gợi ý số tiền nhận theo tỷ giá, có test.
+- **Chi tiết giao dịch (ACT-04b)**: giao dịch do quy tắc sinh ra có nhãn "Từ định kỳ" và liên kết sang quy tắc.
+- **Đã chụp và so (sáng và tối)**: form định kỳ, bảng danh mục/lặp lại, xác nhận bảng đáy, chi tiết, hộp tạm dừng, lịch sử, cảnh báo số dư âm, Tổng quan. Bản tối đọc được, không lỗi tương phản rõ. Màn lỗi lần định kỳ (REC-10/10b) và tổng quy đổi nhiều tiền tệ chưa chụp được qua harness (cần dữ liệu lỗi/ngoại tệ), mới có test logic.
+- **Khác canvas còn lại (nhỏ)**: nút "Lưu quy tắc" cuộn theo trang thay vì ghim đáy; bảng xác nhận chưa có biểu tượng danh mục và "Bỏ qua lần này" là nút viền thay vì liên kết chữ.
+- **Chưa làm (biến thể C..E của c17, B của c18, c19)**: LIA-11 lịch trả nợ, LIA-12 kế hoạch tất toán, LIA-02b, GOAL-10 cột mốc, GOAL-12 dự phóng, GOAL-02p, TXN-10, REP-04b, GBR-01, SET-11. Domain đã có sẵn phần tính cho LIA-11/12 và GOAL-10/12.
+- **Đổi tài khoản của quy tắc (REC-10)**: lần chờ đã chụp tài khoản cũ nên chỉ áp dụng các lần sau; lần hiện tại dùng Thử ghi lại hoặc Bỏ qua (giữ đúng REC-BR-005).
+- **Cần anh quyết (không tự đặt)**: LIA-13 nhắc nợ, GOAL-11 tự góp, CUR-08 đổi tiền tệ gốc, thêm JPY/KRW/SGD.
+- Chuỗi i18n mới đều `pending: true`.
+
+## D-87 — Chi theo danh mục có thanh tỷ lệ theo màu (REP-02a, c12)
+- Dạng Biểu đồ: thanh chồng ngang chia theo số tiền từng danh mục, rồi thẻ danh sách có ô màu, tên, số tiền và thanh 8px theo màu danh mục (độ dài so với danh mục lớn nhất, như canvas). Màu lấy từ kiểu danh mục trong cấu hình (`categoryLook`), không đặt cứng. Thanh chồng có nhãn truy cập liệt kê tên và tỷ lệ; dạng Bảng giữ nguyên (REP-BR-003).
+- Đã chụp bản sáng, so với canvas c12: khớp. Chưa chụp bản tối của riêng màn này.
+
+## D-88 — Form tài sản, nợ, mục tiêu dạng dòng chọn có biểu tượng
+- Thêm hai thành phần dùng chung trong `formRows`: `TypeRow` (loại có biểu tượng màu, bấm mở bảng đáy chọn loại từ cấu hình) và `DateRow` (ngày DD/MM/YYYY, bấm mở bảng đáy có ô nhập, báo lỗi ngay trong bảng, có "Xóa ngày" khi không bắt buộc).
+- Áp dụng cho Thêm/Sửa tài sản (loại, ngày), Thêm/Sửa khoản nợ (loại, ngày đến hạn), Mục tiêu (hạn đặt mục tiêu); tiền tệ dùng `CurrencyPicker` đã có. Tên và số tiền giữ ô nhập như canvas. Logic kiểm tra và dữ liệu không đổi. Form định kỳ đã làm ở D-86, form tài khoản ở bước Tài khoản.
+- Đã chụp bản sáng (tài sản, bảng loại, lỗi ngày, nợ, mục tiêu); chưa chụp bản tối và các màn Sửa. Mục tiêu vẫn dùng tiêu đề trang không có nút quay lại như trước (chưa sửa).
+- Chuỗi i18n mới (`form.done`, `form.date.clear`, `form.date.none`) đều `pending: true`.

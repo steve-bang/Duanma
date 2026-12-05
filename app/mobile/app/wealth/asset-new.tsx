@@ -10,7 +10,9 @@ import { domainErrorKey } from '@/logic/authErrors';
 import { codeLabel } from '@/logic/labels';
 import { validateAssetForm, type AssetFormState } from '@/logic/wealthForm';
 import { wealthTypeLook } from '@/logic/wealthVm';
-import { Button, Choice, Field, PageHeader, Screen, T } from '@/components/ui';
+import { CurrencyPicker } from '@/components/currencyPicker';
+import { DateRow, TypeRow } from '@/components/formRows';
+import { Button, Card, Field, PageHeader, Screen, T } from '@/components/ui';
 import { useRuntime } from '@/runtime/AppRuntime';
 
 export default function AssetNew() {
@@ -35,18 +37,13 @@ export default function AssetNew() {
   return (
     <Screen>
       <PageHeader title={t('asset.new')} onBack={() => router.back()} />
-      <T v="label">{t('asset.type')}</T>
-      <Choice
-        label={t('asset.type')}
-        value={f.type}
-        onChange={(type) => set({ type })}
-        options={cfg.assetTypes.map((v) => ({ value: v, label: codeLabel('asset.type', v), look: wealthTypeLook('asset', v, cfg) }))}
-      />
       <Field label={t('asset.name')} value={f.name} onChangeText={(v) => set({ name: v })} error={errors.name} />
-      <T v="label">{t('account.currency')}</T>
-      <Choice value={f.currency} onChange={(currency) => set({ currency })} options={cfg.currencies.map((c) => ({ value: c.code, label: c.code }))} />
       <Field label={t('asset.value')} value={f.valueText} onChangeText={(v) => set({ valueText: v })} keyboardType="decimal-pad" help={t('asset.value.help')} error={errors.value} />
-      <Field label={`${t('txn.date')} (${t('common.optional')})`} value={f.dateText} onChangeText={(v) => set({ dateText: v })} keyboardType="numbers-and-punctuation" help={t('txn.date.help')} error={errors.date} />
+      <Card style={{ padding: 0, overflow: 'hidden' }}>
+        <TypeRow first label={t('asset.type')} value={f.type} onChange={(type) => set({ type })} options={cfg.assetTypes.map((v) => ({ value: v, label: codeLabel('asset.type', v), look: wealthTypeLook('asset', v, cfg) }))} />
+        <DateRow optional label={t('txn.date')} value={f.dateText} onChange={(dateText) => set({ dateText })} help={t('txn.date.help')} error={errors.date ? t(errors.date) : undefined} />
+      </Card>
+      <CurrencyPicker value={f.currency} onChange={(currency) => set({ currency })} />
       <T v="caption" color="inkTertiary">{t('asset.new.note')}</T>
       {fail && <T v="secondary" color="error" accessibilityLiveRegion="polite">{t(fail)}</T>}
       <Button label={t('asset.save')} onPress={save} />

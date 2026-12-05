@@ -46,3 +46,43 @@ export function barLayout(values: number[], height: number): ChartLayout {
     downArea,
   };
 }
+
+export interface LineLayout {
+  /** Đường nét liền (thực tế) và nét đứt (dự báo, nối từ điểm cuối của thực tế), dạng chuỗi path SVG. */
+  actual: string;
+  forecast: string;
+  /** Vùng tô dưới đường dự báo. */
+  area: string;
+  today: { x: number; y: number } | null;
+  /** Vị trí đường số 0 nếu giá trị đi qua 0; null nếu toàn dương hoặc toàn âm. */
+  zeroY: number | null;
+}
+
+/**
+ * Hình học biểu đồ đường: thực tế rồi dự báo trên cùng một thang (logic thuần).
+ * @param actual số dư thực tế, kết thúc ở hôm nay (có thể rỗng)
+ * @param forecast số dư dự báo từ ngày mai
+ */
+export function lineLayout(actual: number[], forecast: number[], width: number, height: number, pad = 8): LineLayout {
+  const all = [...actual, ...forecast];
+  if (all.length === 0) return { actual: '', forecast: '', area: '', today: null, zeroY: null };
+  const lo = Math.min(...all);
+  const hi = Math.max(...all);
+  const span = hi - lo || 1;
+  const x = (i: number) => (all.length === 1 ? width / 2 : pad + (i * (width - 2 * pad)) / (all.length - 1));
+  const y = (v: number) => pad + ((hi - v) * (height - 2 * pad)) / span;
+  const pt = (i: number) => `${x(i).toFixed(1)} ${y(all[i]!).toFixed(1)}`;
+  const n1 = actual.length;
+  const seg = (from: number, to: number) => (to < from ? '' : Array.from({ length: to - from + 1 }, (_, k) => `${k === 0 ? 'M' : 'L'}${pt(from + k)}`).join(' '));
+  const fcStart = n1 > 0 ? n1 - 1 : 0;
+  const fc = seg(fcStart, all.length - 1);
+  const bottom = (height - pad).toFixed(1);
+  const area = fc ? `${fc} L${x(all.length - 1).toFixed(1)} ${bottom} L${x(fcStart).toFixed(1)} ${bottom} Z` : '';
+  return {
+    actual: seg(0, n1 - 1),
+    forecast: fc,
+    area,
+    today: n1 > 0 ? { x: x(n1 - 1), y: y(all[n1 - 1]!) } : null,
+    zeroY: lo < 0 && hi > 0 ? y(0) : null,
+  };
+}

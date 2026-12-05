@@ -9,11 +9,11 @@ import { Archive, ChevronRight, Plus } from 'lucide-react-native';
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { AccountTile } from '@/components/accountIcon';
-import { accountList, type AccountRowVm } from '@/logic/accountsVm';
+import { accountList, foreignInfo, type AccountRowVm } from '@/logic/accountsVm';
 import { formatMoney, localToday } from '@/logic/format';
 import { readyOrEmpty } from '@/logic/screenState';
 import { Button, Card, IconButton, MoneyText, PageHeader, Screen, StateView, T } from '@/components/ui';
-import { useData, useRuntime } from '@/runtime/AppRuntime';
+import { useData, useRuntime, type Data } from '@/runtime/AppRuntime';
 import { useHideBalances } from '@/runtime/privacyPref';
 import { MIN_TOUCH, useTheme } from '@/theme';
 
@@ -28,7 +28,9 @@ export default function Accounts() {
     state.kind === 'ready' ? readyOrEmpty(state.data, state.data.accounts.length === 0) : state;
   const add = () => router.push('/accounts/new');
 
-  const row = (r: AccountRowVm, i: number) => (
+  const row = (r: AccountRowVm, i: number, rates: Data['rates'] = []) => {
+    const fx = foreignInfo(r.account, r.balanceMinor, rates, localToday(new Date()), cfg);
+    return (
     <Pressable
       key={r.account.id}
       accessibilityRole="button"
@@ -52,10 +54,17 @@ export default function Accounts() {
           {t(`account.kind.${r.account.kind}`)}
         </T>
       </View>
-      <MoneyText text={formatMoney(r.balanceMinor, r.account.currency, cfg, hide)} />
+      <View style={{ alignItems: 'flex-end' }}>
+        <MoneyText text={formatMoney(r.balanceMinor, r.account.currency, cfg, hide)} />
+        {fx && fx.convertedMinor !== undefined && (
+          <T v="caption" color="inkTertiary">{tf('account.fx.approx', { amount: formatMoney(fx.convertedMinor, cfg.baseCurrency, cfg, hide) })}</T>
+        )}
+        {fx && fx.convertedMinor === undefined && <T v="caption" color="warning">{t('account.row.no_rate')}</T>}
+      </View>
       <ChevronRight color={th.c.inkTertiary} size={20} />
     </Pressable>
   );
+  };
 
   return (
     <Screen>
@@ -87,9 +96,19 @@ export default function Accounts() {
                     {t('home.fx_note')}
                   </T>
                 )}
+                {foreignCounts(vm.active.map((r) => r.account), cfg.baseCurrency).length > 0 && (
+                  <Pressable accessibilityRole="link" onPress={() => router.push('/currency-total')} style={{ minHeight: MIN_TOUCH, justifyContent: 'center' }}>
+                    <T v="caption" color="primary">{t('currency.total.title')}</T>
+                  </Pressable>
+                )}
+                {foreignCounts(vm.active.map((r) => r.account), cfg.baseCurrency).map(([cur, n]) => (
+                  <T key={cur} v="caption" color="inkTertiary">
+                    {tf('account.total_includes', { n, cur })}
+                  </T>
+                ))}
               </View>
               {vm.active.length > 0 && (
-                <Card style={{ padding: 0, overflow: 'hidden' }}>{vm.active.map(row)}</Card>
+                <Card style={{ padding: 0, overflow: 'hidden' }}>{vm.active.map((r, i) => row(r, i, d.rates))}</Card>
               )}
               <T v="caption" color="inkTertiary">
                 {t('account.list_note')}
@@ -131,4 +150,11 @@ export default function Accounts() {
       <Button kind="secondary" label={t('account.new')} onPress={add} />
     </Screen>
   );
+}
+
+/** Số tài khoản theo từng ngoại tệ (để ghi "Gồm n tài khoản USD"). */
+function foreignCounts(accounts: { currency: string }[], base: string): [string, number][] {
+  const m = new Map<string, number>();
+  for (const a of accounts) if (a.currency !== base) m.set(a.currency, (m.get(a.currency) ?? 0) + 1);
+  return [...m.entries()];
 }

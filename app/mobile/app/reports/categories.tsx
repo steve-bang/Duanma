@@ -9,6 +9,7 @@ import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { ReportScreen, type ReportCtx } from '@/components/reportScreen';
 import { Card, Choice, MoneyText, T, TableRow } from '@/components/ui';
+import { categoryLook } from '@/logic/categoryStyle';
 import { buildFilteredReport } from '@/logic/periodReport';
 import { MIN_TOUCH, useTheme } from '@/theme';
 
@@ -23,6 +24,11 @@ export default function Categories() {
         const r = report(c);
         const m = (v: number) => c.m(v, r.currency);
         const name = (id: string) => c.d.categories.find((k) => k.id === id)?.name ?? t('txn.no_category');
+        const color = (id: string) => {
+          const k = c.d.categories.find((x) => x.id === id);
+          return k ? categoryLook(k, c.cfg).color : th.c.inkSecondary;
+        };
+        const maxMinor = Math.max(1, ...r.categories.map((x) => x.minor));
         const open = (id: string) => router.push({ pathname: '/reports/category/[id]', params: { id } });
         return (
           <>
@@ -41,23 +47,38 @@ export default function Categories() {
             </Card>
             {view === 'chart' ? (
               <>
-                {r.categories.map((x) => (
-                  <Pressable
-                    key={x.categoryId}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${name(x.categoryId)}: ${m(x.minor)}, ${x.pct.toFixed(0)}%`}
-                    onPress={() => open(x.categoryId)}
-                    style={{ minHeight: MIN_TOUCH, gap: th.s.sxs, justifyContent: 'center' }}
-                  >
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                      <T>{name(x.categoryId)}</T>
-                      <MoneyText text={m(x.minor)} kind="expense" />
-                    </View>
-                    <View style={{ height: 6, borderRadius: 3, backgroundColor: th.c.hairline }}>
-                      <View style={{ width: `${Math.max(2, x.pct)}%`, height: 6, borderRadius: 3, backgroundColor: th.c.primary }} />
-                    </View>
-                  </Pressable>
-                ))}
+                <View
+                  accessible
+                  accessibilityRole="image"
+                  accessibilityLabel={r.categories.map((x) => `${name(x.categoryId)} ${x.pct.toFixed(0)}%`).join(', ')}
+                  style={{ flexDirection: 'row', height: 14, gap: 2 }}
+                >
+                  {r.categories.map((x) => (
+                    <View key={x.categoryId} style={{ flex: x.minor, backgroundColor: color(x.categoryId), borderRadius: 3 }} />
+                  ))}
+                </View>
+                <Card style={{ padding: 0, overflow: 'hidden' }}>
+                  {r.categories.map((x, k) => (
+                    <Pressable
+                      key={x.categoryId}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${name(x.categoryId)}: ${m(x.minor)}, ${x.pct.toFixed(0)}%`}
+                      onPress={() => open(x.categoryId)}
+                      style={{ minHeight: MIN_TOUCH + 12, padding: th.s.smd, gap: th.s.sxs, justifyContent: 'center', borderTopWidth: k === 0 ? 0 : 1, borderTopColor: th.c.hairline }}
+                    >
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: th.s.ssm }}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: th.s.ssm, flexShrink: 1 }}>
+                          <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: color(x.categoryId) }} />
+                          <T style={{ flexShrink: 1 }}>{name(x.categoryId)}</T>
+                        </View>
+                        <MoneyText text={m(x.minor)} kind="expense" />
+                      </View>
+                      <View style={{ height: 8, borderRadius: 4, backgroundColor: th.c.hairline }}>
+                        <View style={{ width: `${Math.max(2, (x.minor / maxMinor) * 100)}%`, height: 8, borderRadius: 4, backgroundColor: color(x.categoryId) }} />
+                      </View>
+                    </Pressable>
+                  ))}
+                </Card>
                 {r.refundSurplusMinor > 0 && (
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                     <T color="inkSecondary">{t('reports.cat.refund_surplus')}</T>

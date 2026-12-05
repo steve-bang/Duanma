@@ -16,20 +16,20 @@ Nguồn: rà soát bằng ảnh chụp bản web (24 màn) so với canvas `merg
 | c09 | Khoản nợ | Xong LIA-01..04 (D-81); **còn** Đã trả lãi, Tài khoản trả mặc định, "Thanh lý", menu ⋮ |
 | c10 | Tài sản ròng | Xong NW-01..03 (D-80); NW-04/05 đã có (D-81); **còn** biểu đồ đường, chip "Tất cả" |
 | c11 | Mục tiêu | **Chưa làm** (chưa chụp có dữ liệu; canvas có 4 trạng thái) |
-| c12 | Báo cáo | Gần đúng; thiếu thanh tỷ lệ theo màu danh mục ở REP-02 |
+| c12 | Báo cáo | REP-02 đã có thanh tỷ lệ chồng và thanh từng danh mục theo màu danh mục (D-87); còn lại gần đúng |
 | c13 | Gói dịch vụ | **Chưa làm** — canvas: bảng so sánh gói, paywall theo ngữ cảnh, chọn kỳ hạn; code: 2 thẻ chữ |
 | c14 | Cài đặt | Xong SET-01 (D-79); **còn** Hồ sơ cá nhân (SET-02), Bảo mật (SET-03), Đổi mật khẩu (SET-04), Thông báo |
 | c15 | Quyền riêng tư, Face ID, che nội dung | **Chưa so** |
 | c16 | Trạng thái trống/cực trị | **Chưa so** |
-| c17 | Giao dịch định kỳ | **Chưa làm** (đúng chức năng, thiếu thẻ/nhãn trạng thái) |
-| c18 | Đa tiền tệ, tỷ giá | **Chưa làm** — thiếu ô tìm tiền tệ, thẻ tỷ giá |
-| c19 | Dự báo | **Chưa làm** (đúng chức năng, thiếu thẻ/biểu đồ như canvas) |
+| c17 | Giao dịch định kỳ | D-85 xong danh sách (tab, thẻ tháng, nhãn), lịch đến hạn; D-86 xong REC-02/04/05/06/07/08/09/10/10b, HOME-01b; TXN-02p, ACT-04b xong, đã so bản tối; **còn** biến thể C..E (LIA-11/12, GOAL-10/12, LIA-02b, GOAL-02p) |
+| c18 | Đa tiền tệ, tỷ giá | D-85 xong chọn tiền tệ có ô tìm (CUR-01) và Tỷ giá có nhãn (CUR-02); D-86 xong CUR-03/04/07, ACC-01b, HOME-01c; TXN-02c, CUR-05/06 xong; **còn** CUR-08, TXN-10; chưa có JPY/KRW/SGD trong cấu hình |
+| c19 | Dự báo | D-85 xong FCS-01..03 (biểu đồ đường, thu/chi, chi tiết tuần, bảng giả định); D-86 xong FCS-04/05, banner Tổng quan và tài khoản; đã so bản tối; **còn** REP-04b |
 | c20, c22 | Gia đình, chuyển quyền chủ nhóm | Xong FAM-01..04, 05 (một phần), 10/10b, 15..17, SET-10b (D-82); D-83 làm tiếp FAM-05..09, 11..14, GOAL-13, mã lời mời, gửi lại; D-84 xong thêm giao dịch vào tài khoản của người khác, quy đổi tiền tệ, ngân sách theo danh mục, sửa/xóa mục tiêu chung; **còn** PLN-01/04 |
 | c21 | Cập nhật MVP (ngân sách có định kỳ sắp tới, mục tiêu cá nhân/gia đình) | **Chưa so** |
 
 ## Lỗi chung còn lại
 - Thanh tiêu đề có mũi tên quay lại: đã có `PageHeader` (D-75) nhưng mới dùng ở Tài khoản và Danh mục; các màn còn lại vẫn nút "Quay lại"/"Hủy" ở cuối.
-- Form dài (tài sản, nợ, mục tiêu, định kỳ): cột ô trống + chip xếp dọc, chưa có biểu tượng/nhóm như canvas.
+- Form dài (tài sản, nợ, mục tiêu, định kỳ): đã chuyển sang dòng chọn có biểu tượng (D-86, D-88); còn lại gần đúng.
 - Tab gạch chân `UnderlineTabs` mới dùng ở Danh mục.
 
 ## Còn thiếu ở các màn đã làm

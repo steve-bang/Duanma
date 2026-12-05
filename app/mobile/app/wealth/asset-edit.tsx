@@ -11,7 +11,8 @@ import { formatDate } from '@/logic/format';
 import { codeLabel } from '@/logic/labels';
 import { validateAssetEdit, type AssetEditState } from '@/logic/wealthForm';
 import { wealthTypeLook } from '@/logic/wealthVm';
-import { Button, Choice, Field, PageHeader, Screen, StateView, T } from '@/components/ui';
+import { DateRow, TypeRow } from '@/components/formRows';
+import { Button, Card, Field, PageHeader, Screen, StateView, T } from '@/components/ui';
 import { useData, useRuntime } from '@/runtime/AppRuntime';
 
 export default function AssetEdit() {
@@ -45,15 +46,11 @@ export default function AssetEdit() {
           };
           return (
             <>
-              <T v="label">{t('asset.type')}</T>
-              <Choice
-                label={t('asset.type')}
-                value={f.type}
-                onChange={(type) => set({ type })}
-                options={cfg.assetTypes.map((v) => ({ value: v, label: codeLabel('asset.type', v), look: wealthTypeLook('asset', v, cfg) }))}
-              />
               <Field label={t('asset.name')} value={f.name} onChangeText={(v) => set({ name: v })} error={errors.name} />
-              <Field label={`${t('asset.acquired_on')} (${t('common.optional')})`} value={f.dateText} onChangeText={(v) => set({ dateText: v })} keyboardType="numbers-and-punctuation" help={t('txn.date.help')} error={errors.date} />
+              <Card style={{ padding: 0, overflow: 'hidden' }}>
+                <TypeRow first label={t('asset.type')} value={f.type} onChange={(type) => set({ type })} options={cfg.assetTypes.map((v) => ({ value: v, label: codeLabel('asset.type', v), look: wealthTypeLook('asset', v, cfg) }))} />
+                <DateRow optional label={t('asset.acquired_on')} value={f.dateText} onChange={(dateText) => set({ dateText })} help={t('txn.date.help')} error={errors.date ? t(errors.date) : undefined} />
+              </Card>
               <T v="caption" color="inkTertiary">{t('asset.edit.hint')}</T>
               {fail && <T v="secondary" color="error" accessibilityLiveRegion="polite">{t(fail)}</T>}
               <Button label={t('common.save')} onPress={save} />

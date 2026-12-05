@@ -2,9 +2,24 @@
 
 ## [Unreleased]
 
+### Changed (D-88)
+- Form tài sản, nợ, mục tiêu: dòng chọn có biểu tượng (loại, ngày) mở bảng đáy.
+
+### Changed (D-87)
+- Chi theo danh mục: thanh tỷ lệ chồng và thanh từng danh mục theo màu danh mục.
+
+### Added (D-86)
+- Màn Cảnh báo số dư âm, trạng thái trống Dự báo, khối "Sắp đến hạn" ở Tổng quan; quy đổi và màn tổng quy đổi đa tiền tệ.
+- Định kỳ: form dạng dòng chọn + bảng Lặp lại, xác nhận dạng bảng đáy, chi tiết quy tắc, hộp Tạm dừng, lịch sử, xử lý lần lỗi, gợi ý nhanh. Cấu hình `recurring.suggestions`, `recurring.homeUpcomingMax`, `recurring.defaultMode`.
+- Thêm giao dịch có dòng Lặp lại và chip tiền tệ; chi tiết giao dịch có nhãn Từ định kỳ.
+
 ### Added (Đăng nhập/Đăng ký và Tổng quan theo canvas, D-74)
 - Màn Chào; đăng ký có tên hiển thị, đồng ý Điều khoản, hiện/ẩn mật khẩu (đăng nhập cũng có mắt hiện/ẩn). Migration 10 lưu tên hiển thị và bằng chứng đồng ý Điều khoản; cấu hình `legal.*`, `home.recentCount`.
 - Tổng quan có chip chọn kỳ (dùng chung với Báo cáo), thẻ Thu/Chi theo kỳ, ngân sách tháng, giao dịch gần đây.
+
+### Added (Dự báo, Định kỳ, Tỷ giá, D-85)
+- Chọn tiền tệ có ô tìm (mã/tên); Tỷ giá có thẻ và nhãn Mới/Cũ N ngày/Nhập tay/Chưa có; Giao dịch định kỳ có tab trạng thái, thẻ tổng tháng, nhãn Tự ghi/Hỏi trước và màn lịch sắp đến hạn; Dự báo có biểu đồ đường thực tế/dự báo, thu/chi dự kiến, chi tiết tuần Bảng/Biểu đồ và bảng giả định.
+- Cấu hình mới: `forecastChartHistoryDays`, `currencies[].name`.
 
 ### Added (Gia đình, D-84)
 - Thành viên ghi giao dịch vào tài khoản chung của người khác (có người ghi, xóa theo quyền); dashboard/ngân sách quy đổi tiền tệ gốc kèm ghi chú thiếu tỷ giá; ngân sách theo danh mục; sửa/xóa mục tiêu chung.

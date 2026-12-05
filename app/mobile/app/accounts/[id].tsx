@@ -10,9 +10,12 @@ import { ArrowLeftRight, MoreVertical, SlidersHorizontal } from 'lucide-react-na
 import React, { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import { ErrorNote, useActionError } from '@/components/actionError';
+import { AccountForecastBanner } from '@/components/forecastBlocks';
 import { RecentRowsCard } from '@/components/recentRowsCard';
-import { accountTxns } from '@/logic/accountsVm';
-import { formatMoney, localToday } from '@/logic/format';
+import { accountTxns, foreignInfo } from '@/logic/accountsVm';
+import { StatusTag } from '@/components/statusTag';
+import { formatRate } from '@/logic/rateInput';
+import { formatDate, formatMoney, localToday } from '@/logic/format';
 import { recentRows } from '@/logic/homeVm';
 import { Button, Card, IconButton, MoneyText, PageHeader, Screen, StateView, T } from '@/components/ui';
 import { useData, useRuntime } from '@/runtime/AppRuntime';
@@ -75,6 +78,7 @@ export default function AccountDetail() {
           const a = d.accounts.find((x) => x.id === id);
           if (!a) return <T>{t('error.account_missing')}</T>;
           const bal = allBalances(d.accounts, d.txns).get(a.id) ?? 0;
+          const fx = foreignInfo(a, bal, d.rates, localToday(new Date()), cfg);
           const rows = recentRows(
             accountTxns(a.id, d.txns),
             d.accounts,
@@ -141,7 +145,24 @@ export default function AccountDetail() {
                   </View>
                 </View>
                 <MoneyText v="amountLg" text={formatMoney(bal, a.currency, cfg, hide)} />
+                {fx && fx.convertedMinor !== undefined && fx.rate && (
+                  <>
+                    <T color="inkSecondary">{tf('account.fx.approx', { amount: formatMoney(fx.convertedMinor, cfg.baseCurrency, cfg, hide) })}</T>
+                    <View style={{ flexDirection: 'row', gap: th.s.ssm, alignItems: 'center', flexWrap: 'wrap' }}>
+                      <T v="caption" color="inkTertiary">{tf('account.fx.rate', { cur: a.currency, rate: formatRate(fx.rate.value) + ' ' + (cfg.currencies.find((c) => c.code === cfg.baseCurrency)?.symbol ?? cfg.baseCurrency), date: formatDate(fx.rate.asOf) })}</T>
+                      {fx.rate.source === 'auto' && fx.rate.ageDays > cfg.fxStaleAfterDays && <StatusTag tone="warning" text={tf('rates.tag.stale', { n: fx.rate.ageDays })} />}
+                    </View>
+                  </>
+                )}
+                {fx && !fx.rate && (
+                  <>
+                    <T color="warning">{tf('account.fx.missing', { cur: a.currency })}</T>
+                    <Button kind="secondary" label={tf('account.fx.enter_rate', { cur: a.currency })} onPress={() => router.push('/rates')} />
+                  </>
+                )}
               </Card>
+              {fx && <T v="caption" color="inkTertiary">{tf('account.fx.note', { cur: a.currency })}</T>}
+              {!a.archived && <AccountForecastBanner d={d} accountId={a.id} />}
               {!a.archived && (
                 <View style={{ flexDirection: 'row', gap: th.s.ssm }}>
                   {action(

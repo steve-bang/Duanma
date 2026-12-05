@@ -34,3 +34,26 @@ describe('biểu đồ cột', () => {
     expect(r.bars[1]!.down).toBeGreaterThanOrEqual(1);
   });
 });
+
+import { lineLayout } from '../src/logic/chart';
+describe('biểu đồ đường', () => {
+  it('rỗng: không vẽ gì', () => {
+    expect(lineLayout([], [], 100, 50)).toEqual({ actual: '', forecast: '', area: '', today: null, zeroY: null });
+  });
+  it('điểm cao nhất ở trên, thấp nhất ở dưới, hôm nay là điểm cuối thực tế', () => {
+    const r = lineLayout([0, 50], [100], 100, 100, 0);
+    expect(r.actual).toBe('M0.0 100.0 L50.0 50.0');
+    expect(r.forecast).toBe('M50.0 50.0 L100.0 0.0');
+    expect(r.today).toEqual({ x: 50, y: 50 });
+    expect(r.zeroY).toBeNull();
+  });
+  it('chỉ có dự báo: nét dự báo bắt đầu từ điểm đầu, không có hôm nay', () => {
+    const r = lineLayout([], [10, 20], 100, 100, 0);
+    expect(r.actual).toBe('');
+    expect(r.forecast.startsWith('M0.0')).toBe(true);
+    expect(r.today).toBeNull();
+  });
+  it('đi qua 0: có đường số 0', () => {
+    expect(lineLayout([10], [-10], 100, 100, 0).zeroY).toBe(50);
+  });
+});

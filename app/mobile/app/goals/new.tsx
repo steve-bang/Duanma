@@ -10,7 +10,8 @@ import React, { useState } from 'react';
 import { domainErrorKey } from '@/logic/authErrors';
 import { amountToText, formatDate } from '@/logic/format';
 import { validateGoalForm, type GoalFormState } from '@/logic/planForm';
-import { Button, Field, Screen, T } from '@/components/ui';
+import { DateRow } from '@/components/formRows';
+import { Button, Card, Field, Screen, T } from '@/components/ui';
 import { useRuntime } from '@/runtime/AppRuntime';
 
 export default function NewGoal() {
@@ -64,14 +65,9 @@ export default function NewGoal() {
       {!id && (
         <Field label={`${t('goal.current')} (${t('common.optional')})`} value={f.currentText} onChangeText={(v) => set({ currentText: v })} keyboardType="decimal-pad" error={errors.current} />
       )}
-      <Field
-        label={`${t('goal.date')} (${t('common.optional')})`}
-        value={f.dateText}
-        onChangeText={(v) => set({ dateText: v })}
-        keyboardType="numbers-and-punctuation"
-        help={t('txn.date.help')}
-        error={errors.date}
-      />
+      <Card style={{ padding: 0, overflow: 'hidden' }}>
+        <DateRow first optional label={t('goal.date')} value={f.dateText} onChange={(dateText) => set({ dateText })} help={t('txn.date.help')} error={errors.date ? t(errors.date) : undefined} />
+      </Card>
       {fail && <T v="secondary" color="error" accessibilityLiveRegion="polite">{t(fail)}</T>}
       <Button label={t('common.save')} onPress={save} />
       <Button kind="secondary" label={t('common.cancel')} onPress={() => router.back()} />

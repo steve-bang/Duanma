@@ -20,6 +20,11 @@ Nguồn: `config/src/index.ts` (`defaultConfig`). Ghi đè một phần bằng `
 | `forecastHorizonDays` | 30/60/90 | Tầm nhìn dự báo; phần tử đầu là mặc định |
 | `forecastMinHistoryDays` | 30 | Số ngày dữ liệu tối thiểu để dự báo từ chi tiêu trung bình |
 | `forecastHistoryWindowDays` | 90 | Cửa sổ tính chi tiêu trung bình |
+| `recurring.homeUpcomingMax` | 3 | Số khoản định kỳ sắp đến hạn hiện ở Tổng quan |
+| `recurring.defaultMode` | ask | Cách ghi mặc định của quy tắc mới: ask (hỏi trước) hoặc auto (tự ghi) |
+| `recurring.suggestions` | tiền nhà, lương, internet, đăng ký | Gợi ý nhanh khi chưa có quy tắc định kỳ (nhãn i18n `recurring.suggest.<mã>`) |
+| `forecastChartHistoryDays` | 30 | Số ngày số dư thực tế vẽ trước hôm nay trên biểu đồ Dự báo |
+| `currencies[].name` | — | Tên tiếng Việt của tiền tệ, hiện trong danh sách chọn và ô tìm |
 | `netWorthHistoryMonths` | 6 | Số tháng lịch sử Tài sản ròng |
 | `assetTypes`, `liabilityTypes` | xem mã | Loại hợp lệ; nhãn ở i18n `asset.type.*`, `liability.type.*` |
 | `defaultScheduleMonths` | 12 | Số kỳ mặc định của lịch trả nợ |
