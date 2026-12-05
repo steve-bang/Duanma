@@ -356,3 +356,14 @@ Ghi lại mọi chỗ lệch tài liệu BA/thiết kế hoặc phải chọn kh
 - **Chưa làm ACT-08, SET-03 thiết bị/phiên** (như đề xuất: hoãn). Form Thêm khoản nợ chưa có ô phí (chỉ có ở Sửa).
 - Ghi các việc chưa làm vào `docs/roadmap.md` (mục "Việc chưa làm sau D-90").
 - Chuỗi i18n mới `pending: true`.
+
+## D-91 — Trả nợ định kỳ (LIA-13)
+- Quy tắc định kỳ có loại thứ ba `debt` (gắn `liabilityId`, migration 15). `amountMinor` là tổng gốc + lãi mỗi kỳ; `categoryId` là danh mục chi của tiền lãi.
+- **Luôn chế độ "hỏi trước"** (domain từ chối `auto`; màn hình ẩn lựa chọn): trả nợ làm giảm dư nợ và số tiền chỉ là ước tính nên không tự ghi. Đây là quyết định của mình, ghi để anh duyệt; muốn cho tự ghi thì cần thêm bước chống ghi vượt dư nợ.
+- Khi xác nhận một kỳ: tách gốc/lãi theo **dư nợ và lãi suất lúc xác nhận** (`splitDebtPayment`: lãi tháng = dư nợ × lãi suất năm / 12, không vượt số trả, gốc không vượt dư nợ; không có lãi suất thì toàn bộ là gốc), rồi dùng đường trả nợ chung (`repayDebt`): giao dịch trả nợ giảm dư nợ + khoản chi lãi, ghi lịch sử dư nợ. Giao dịch ghi **theo ngày xác nhận** (không theo ngày đến hạn) để lịch sử dư nợ không bị lùi ngày. Có thể đổi số tiền riêng lần đó; bỏ qua không đổi dư nợ. Trả hết thì khoản nợ chuyển đã tất toán và các kỳ sau không xác nhận được.
+- Số tách trong bảng xác nhận là ước tính theo cách trên, có thể khác số thực của ngân hàng (anh sửa bằng cách đổi số tiền riêng lần đó hoặc "Cập nhật dư nợ").
+- Tạo từ màn Lịch trả nợ (nút "Tạo nhắc trả nợ định kỳ", điền sẵn tên, số tiền kỳ đầu, ngày kỳ tới; mỗi khoản nợ một nhắc đang chạy); sửa/tạm dừng/kết thúc dùng màn Định kỳ có sẵn. Tài khoản chọn được là tài khoản cùng tiền tệ với khoản nợ.
+- Dự báo, lịch tháng, tổng thu/chi dự kiến coi trả nợ như khoản chi (sửa cả chỗ trước đây coi mọi loại không phải chi là thu).
+- Khôi phục: quy tắc `debt` phải trỏ tới khoản nợ có trong tệp, nếu không từ chối (`corrupt`).
+- Chưa làm: nhãn "Trả nợ" riêng trong danh sách định kỳ (hiện nhận biết qua tên điền sẵn "Trả nợ …"); ô phí ở form Thêm khoản nợ; chụp màn hình.
+- Chuỗi i18n mới `pending: true`.

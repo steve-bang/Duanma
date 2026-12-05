@@ -104,3 +104,20 @@ describe('tiện ích', () => {
     expect(Array.isArray(pendingKeys())).toBe(true); // chuỗi AI viết mới phải đặt pending: true cho tới khi được duyệt
   });
 });
+
+import { splitDebtPayment as _split } from '../src';
+describe('splitDebtPayment (LIA-13)', () => {
+  it('tách gốc/lãi; không lãi suất → toàn gốc; không vượt dư nợ; lãi không nuốt hết gốc', () => {
+    expect(_split(12_000_000, 12, 1_120_000)).toEqual({
+      principalMinor: 1_000_000,
+      interestMinor: 120_000,
+    });
+    expect(_split(12_000_000, undefined, 500_000)).toEqual({
+      principalMinor: 500_000,
+      interestMinor: 0,
+    });
+    expect(_split(100, 0, 500)).toEqual({ principalMinor: 100, interestMinor: 0 });
+    expect(_split(12_000_000, 12, 100_000)).toEqual({ principalMinor: 1, interestMinor: 99_999 });
+    expect(_split(0, 12, 100)).toEqual({ principalMinor: 0, interestMinor: 0 });
+  });
+});

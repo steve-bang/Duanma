@@ -127,3 +127,9 @@ Mỗi file một dòng: mục đích, hàm/thành phần chính, phụ thuộc.
 - `mobile/src/logic/goalVm.ts`, `liabilityPlan.ts`; `wealthVm.ts` (+`monthsSince`, `earliestDate`); `activityVm.ts` (+`monthOfFilter`, `withMonth`)
 - `mobile/app/goals/[id].tsx`, `txn/detail.tsx`, `security.tsx`, `wealth/liability/schedule.tsx`, `wealth/liability/payoff.tsx`, `wealth/asset/history.tsx`
 - `data/src/auth.ts` (+`passwordLastChanged`)
+
+## D-91 (thêm)
+- `domain/src/liability.ts` (+`splitDebtPayment`), `domain/src/recurring.ts` (+`RuleKind` 'debt', `liabilityId`)
+- `data/src/services.ts` (`RecurringService.confirmDebt`, `LedgerService.repayDebt` nhận `link`), `repos.ts`, `restore.ts`, `migrations.ts` (v15)
+- `mobile/src/logic/recurringVm.ts` (+`moneyKind`), `mobile/app/recurring/edit.tsx` (chế độ trả nợ), `wealth/liability/schedule.tsx` (nút nhắc)
+- Test: `data/test/recurring-debt.test.ts`

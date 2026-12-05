@@ -21,7 +21,7 @@ Nguồn: rà soát bằng ảnh chụp bản web (24 màn) so với canvas `merg
 | c14 | Cài đặt | Xong SET-01 (D-79); D-89 xong SET-03 (trừ thiết bị/phiên, cần backend) và SET-04; **còn** SET-02 (chờ quyết định), Thông báo |
 | c15 | Quyền riêng tư, Face ID, che nội dung | **Chưa so** |
 | c16 | Trạng thái trống/cực trị | **Chưa so** |
-| c17 | Giao dịch định kỳ | D-85 xong danh sách (tab, thẻ tháng, nhãn), lịch đến hạn; D-86 xong REC-02/04/05/06/07/08/09/10/10b, HOME-01b; TXN-02p, ACT-04b xong, đã so bản tối; D-89 xong LIA-11/12; **còn** LIA-13 (chờ quyết định), LIA-02b, GOAL-02p |
+| c17 | Giao dịch định kỳ | D-85 xong danh sách (tab, thẻ tháng, nhãn), lịch đến hạn; D-86 xong REC-02/04/05/06/07/08/09/10/10b, HOME-01b; TXN-02p, ACT-04b xong, đã so bản tối; D-89 xong LIA-11/12; D-91 xong LIA-13 (nhắc trả nợ định kỳ); **còn** LIA-02b, GOAL-02p |
 | c18 | Đa tiền tệ, tỷ giá | D-85 xong chọn tiền tệ có ô tìm (CUR-01) và Tỷ giá có nhãn (CUR-02); D-86 xong CUR-03/04/07, ACC-01b, HOME-01c; TXN-02c, CUR-05/06 xong; **còn** CUR-08, TXN-10; chưa có JPY/KRW/SGD trong cấu hình |
 | c19 | Dự báo | D-85 xong FCS-01..03 (biểu đồ đường, thu/chi, chi tiết tuần, bảng giả định); D-86 xong FCS-04/05, banner Tổng quan và tài khoản; đã so bản tối; **còn** REP-04b |
 | c20, c22 | Gia đình, chuyển quyền chủ nhóm | Xong FAM-01..04, 05 (một phần), 10/10b, 15..17, SET-10b (D-82); D-83 làm tiếp FAM-05..09, 11..14, GOAL-13, mã lời mời, gửi lại; D-84 xong thêm giao dịch vào tài khoản của người khác, quy đổi tiền tệ, ngân sách theo danh mục, sửa/xóa mục tiêu chung; **còn** PLN-01/04 |

@@ -10,6 +10,8 @@ import { validateNewTxn, type LedgerCtx } from './ledger';
 import type { ID, Txn } from './types';
 
 export type Frequency = 'day' | 'week' | 'month' | 'year';
+/** 'debt' = trả nợ định kỳ: luôn chờ xác nhận, khi xác nhận tách gốc/lãi và giảm dư nợ khoản nợ (LIA-13). */
+export type RuleKind = 'expense' | 'income' | 'debt';
 export type RuleStatus = 'active' | 'paused' | 'ended';
 export type OccStatus = 'pending' | 'recorded' | 'auto_recorded' | 'skipped';
 
@@ -17,9 +19,13 @@ export interface RecurringRule {
   id: ID;
   userId: ID;
   name: string;
-  kind: 'expense' | 'income';
+  kind: RuleKind;
+  /** Số tiền mỗi kỳ; với 'debt' là tổng gốc + lãi. */
   amountMinor: number;
+  /** Danh mục chi; với 'debt' là danh mục của tiền lãi. */
   categoryId: ID;
+  /** Khoản nợ được trả (bắt buộc khi kind = 'debt'). */
+  liabilityId?: ID;
   accountId: ID;
   frequency: Frequency;
   /** Mỗi N đơn vị (>= 1). */
@@ -38,7 +44,10 @@ export interface Occurrence {
   dueDate: ISODate;
   status: OccStatus;
   /** Ảnh chụp thông số tại thời điểm sinh: sửa quy tắc không đổi lần đã sinh (REC-BR-005). */
-  snapshot: Pick<RecurringRule, 'kind' | 'amountMinor' | 'categoryId' | 'accountId' | 'name'>;
+  snapshot: Pick<
+    RecurringRule,
+    'kind' | 'amountMinor' | 'categoryId' | 'accountId' | 'name' | 'liabilityId'
+  >;
   /** Lý do lỗi khi không tự ghi được (REC-BR-008). */
   failure?: string;
   txnId?: ID;
@@ -50,6 +59,11 @@ export function validateRule(r: RecurringRule): void {
   if (!Number.isInteger(r.amountMinor) || r.amountMinor <= 0) throw new DomainError('amount_zero');
   if (!Number.isInteger(r.interval) || r.interval < 1)
     throw new DomainError('invalid_input', 'interval');
+  if (r.kind === 'debt') {
+    if (!r.liabilityId) throw new DomainError('invalid_input', 'liability');
+    // Trả nợ thay đổi dư nợ và số tiền chỉ là ước tính: không tự ghi, luôn hỏi xác nhận.
+    if (r.mode !== 'ask') throw new DomainError('invalid_input', 'debt mode');
+  }
   parseDate(r.startDate);
   if (r.endDate && r.endDate < r.startDate) throw new DomainError('invalid_input', 'endDate');
 }
@@ -112,9 +126,12 @@ export function processDue(
       categoryId: r.categoryId,
       accountId: r.accountId,
       name: r.name,
+      ...(r.liabilityId ? { liabilityId: r.liabilityId } : {}),
     };
     const occ: Occurrence = { ruleId: r.id, dueDate: d, status: 'pending', snapshot };
-    if (r.mode === 'auto' && i < autoFrom) {
+    if (r.kind === 'debt') {
+      // luôn chờ xác nhận
+    } else if (r.mode === 'auto' && i < autoFrom) {
       occ.failure = 'catch_up_limit';
     } else if (r.mode === 'auto') {
       const t = buildTxn(r, occ, newTxnId(), nowIso);
@@ -147,6 +164,7 @@ export function buildTxn(
   nowIso: string,
   overrideAmountMinor?: number,
 ): Txn {
+  if (occ.snapshot.kind === 'debt') throw new DomainError('invalid_input', 'debt');
   return {
     id,
     type: occ.snapshot.kind,

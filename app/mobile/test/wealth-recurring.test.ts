@@ -76,6 +76,15 @@ describe('định kỳ: hiển thị và biểu mẫu', () => {
     ]);
     expect(p.map((x) => [x.occurrence.dueDate, x.failure])).toEqual([['2026-11-04', undefined], ['2026-12-04', 'insufficient_balance']]);
   });
+  it('biểu mẫu quy tắc trả nợ: danh mục lãi là khoản chi, luôn chế độ hỏi, mang mã khoản nợ', () => {
+    const s = setup();
+    const a = s.ledger.createAccount({ name: 'Ví', kind: 'cash', currency: 'VND', openingMinor: 1 });
+    const exp = s.ledger.createCategory({ name: 'Lãi vay', type: 'expense' });
+    const inc = s.ledger.createCategory({ name: 'Lương', type: 'income' });
+    const f: RuleFormState = { name: 'Trả nợ xe', kind: 'debt', liabilityId: 'l1', amountText: '1.120.000', accountId: a.id, categoryId: exp.id, frequency: 'month', intervalText: '1', startText: '10/12/2026', endText: '', mode: 'auto' };
+    expect(validateRuleForm(f, s.repos.listAccounts(), s.repos.listCategories(), cfg)).toMatchObject({ ok: true, input: { kind: 'debt', liabilityId: 'l1', mode: 'ask', amountMinor: 1_120_000 } });
+    expect(validateRuleForm({ ...f, categoryId: inc.id }, s.repos.listAccounts(), s.repos.listCategories(), cfg)).toMatchObject({ ok: false, errors: { category: 'error.category_missing' } });
+  });
   it('biểu mẫu quy tắc', () => {
     const s = setup();
     const a = s.ledger.createAccount({ name: 'Ví', kind: 'cash', currency: 'VND', openingMinor: 1 });

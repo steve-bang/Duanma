@@ -110,6 +110,7 @@ const VAL_KIND = ['initial', 'update'] as const;
 const FREQ = ['day', 'week', 'month', 'year'] as const;
 const RULE_STATUS = ['active', 'paused', 'ended'] as const;
 const RULE_MODE = ['ask', 'auto'] as const;
+const RULE_KIND = ['income', 'expense', 'debt'] as const;
 const OCC_STATUS = ['pending', 'recorded', 'auto_recorded', 'skipped'] as const;
 const TXN_TYPES = [
   'expense',
@@ -538,6 +539,13 @@ export function restoreUserData(
       },
     );
 
+    const liabKnown = liabOk;
+    /** Quy tắc trả nợ phải trỏ tới khoản nợ có trong bản sao lưu; loại khác không mang mã khoản nợ. */
+    const ruleLiability = (r: Record<string, unknown>): string | undefined => {
+      if (r.kind !== 'debt') return undefined;
+      const id = str(r.liabilityId);
+      return liabKnown(id) ? id : fail('corrupt');
+    };
     const ruleIds = take(
       'recurringRules',
       list(data, 'recurringRules'),
@@ -549,7 +557,7 @@ export function restoreUserData(
           id: str(r.id),
           userId,
           name: label(r.name),
-          kind: oneOf(r.kind, CATEGORY_TYPES),
+          kind: oneOf(r.kind, RULE_KIND),
           amountMinor: pos(r.amountMinor),
           categoryId: catOk(str(r.categoryId)) ? str(r.categoryId) : fail('corrupt'),
           accountId: str(r.accountId),
@@ -560,6 +568,7 @@ export function restoreUserData(
           mode: oneOf(r.mode, RULE_MODE),
           status: oneOf(r.status, RULE_STATUS),
           processedThrough: dayOpt(r.processedThrough) ?? null,
+          liabilityId: ruleLiability(r),
         };
       },
       (r) => repos.saveRule(r, nowIso),

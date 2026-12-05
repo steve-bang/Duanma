@@ -8,6 +8,7 @@ import {
   allBalances,
   applyEdit,
   applyPrincipalPayment,
+  splitDebtPayment,
   buildTransferFee,
   assertCanCreateRule,
   confirmOccurrence,
@@ -29,6 +30,7 @@ import {
   type Liability,
   type Occurrence,
   type Frequency,
+  type RuleKind,
   type RecurringRule,
   type Txn,
 } from '@pfm/domain';
@@ -607,6 +609,7 @@ export class LedgerService {
     accountId: ID,
     principalMinor: number,
     interest?: { amountMinor: number; categoryId: ID },
+    link?: { recurringRuleId: ID; idempotencyKey: string },
   ): Liability {
     return this.repos.atomic(() => {
       const l = this.repos.getLiability(liabilityId);
@@ -621,6 +624,9 @@ export class LedgerService {
         liabilityId,
         amountMinor: principalMinor,
         date: this.today(),
+        ...(link
+          ? { recurringRuleId: link.recurringRuleId, idempotencyKey: link.idempotencyKey }
+          : {}),
       });
       // Tiền lãi gắn với khoản trả: xóa/khôi phục khoản trả thì lãi đi cùng, không để lại khoản chi mồ côi.
       if (interest && interest.amountMinor > 0)
@@ -707,6 +713,7 @@ export class RecurringService {
         .listOccurrences()
         .find((o) => o.ruleId === ruleId && o.dueDate === dueDate);
       if (!rule || !occ) throw new DomainError('invalid_input', 'occurrence');
+      if (rule.kind === 'debt') return this.confirmDebt(rule, occ, overrideAmountMinor);
       const accounts = this.repos.listAccounts();
       const txns = this.repos.listTxns();
       const ctx: LedgerCtx = {
@@ -729,6 +736,38 @@ export class RecurringService {
       this.repos.saveOccurrence(r.occurrence);
       return r.txn;
     });
+  }
+
+  /**
+   * Xác nhận một lần trả nợ định kỳ: tách số tiền thành gốc và lãi theo dư nợ và lãi suất hiện tại, ghi khoản trả nợ
+   * (giảm dư nợ) cùng khoản chi lãi qua đường trả nợ chung; giao dịch ghi theo ngày xác nhận để lịch sử dư nợ không bị lùi ngày.
+   * @returns giao dịch trả nợ (phần gốc)
+   */
+  private confirmDebt(rule: RecurringRule, occ: Occurrence, overrideAmountMinor?: number): Txn {
+    if (occ.status !== 'pending') throw new DomainError('invalid_input', 'not pending');
+    const l = this.repos.getLiability(rule.liabilityId ?? '');
+    if (!l) throw new DomainError('invalid_input', 'liability');
+    if (l.status === 'settled' || l.outstandingMinor <= 0)
+      throw new DomainError('invalid_input', 'settled');
+    const total = overrideAmountMinor ?? occ.snapshot.amountMinor;
+    if (!Number.isInteger(total) || total <= 0) throw new DomainError('amount_zero');
+    const { principalMinor, interestMinor } = splitDebtPayment(
+      l.outstandingMinor,
+      l.annualRatePct,
+      total,
+    );
+    const key = `rec:${rule.id}:${occ.dueDate}`;
+    this.ledger.repayDebt(
+      l.id,
+      rule.accountId,
+      principalMinor,
+      interestMinor > 0 ? { amountMinor: interestMinor, categoryId: rule.categoryId } : undefined,
+      { recurringRuleId: rule.id, idempotencyKey: key },
+    );
+    const txn = this.repos.findTxnByKey(key);
+    if (!txn) throw new DomainError('invalid_input', 'txn');
+    this.repos.saveOccurrence({ ...occ, status: 'recorded', txnId: txn.id, failure: undefined });
+    return txn;
   }
 
   /** Bỏ qua tất cả các lần đang chờ của một quy tắc (dọn khi bị lỡ nhiều lần). @returns số lần đã bỏ qua */
@@ -757,9 +796,10 @@ export class RecurringService {
    */
   createRule(input: {
     name: string;
-    kind: 'expense' | 'income';
+    kind: RuleKind;
     amountMinor: number;
     categoryId: ID;
+    liabilityId?: ID;
     accountId: ID;
     frequency: Frequency;
     interval: number;
@@ -785,13 +825,23 @@ export class RecurringService {
     });
   }
 
-  private checkRefs(r: Pick<RecurringRule, 'kind' | 'accountId' | 'categoryId'>): void {
+  private checkRefs(
+    r: Pick<RecurringRule, 'kind' | 'accountId' | 'categoryId' | 'liabilityId'>,
+  ): void {
     const acc = this.repos.listAccounts().find((a) => a.id === r.accountId);
     if (!acc) throw new DomainError('account_missing');
     if (acc.archived) throw new DomainError('account_archived');
     const cat = this.repos.listCategories().find((c) => c.id === r.categoryId);
     if (!cat || cat.archived) throw new DomainError('category_missing');
-    if (cat.type !== r.kind) throw new DomainError('category_mismatch');
+    // Trả nợ: danh mục là của tiền lãi (khoản chi).
+    if (cat.type !== (r.kind === 'debt' ? 'expense' : r.kind))
+      throw new DomainError('category_mismatch');
+    if (r.kind === 'debt') {
+      const l = this.repos.getLiability(r.liabilityId ?? '');
+      if (!l) throw new DomainError('invalid_input', 'liability');
+      if (l.status === 'settled') throw new DomainError('invalid_input', 'settled');
+      if (acc.currency !== l.currency) throw new DomainError('currency_mismatch');
+    }
   }
 
   /** Sửa quy tắc: chỉ áp dụng cho các lần sau, lần đã sinh giữ snapshot (REC-BR-005). */

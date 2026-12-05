@@ -774,11 +774,11 @@ export class Repos {
   // ---------- Định kỳ ----------
   saveRule(r: RecurringRule, nowIso: string): void {
     this.db.run(
-      `INSERT INTO recurring_rules (id,user_id,name,kind,amount_minor,category_id,account_id,frequency,interval_n,start_date,end_date,mode,status,processed_through,version,created_at,updated_at)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?)
+      `INSERT INTO recurring_rules (id,user_id,name,kind,amount_minor,category_id,account_id,frequency,interval_n,start_date,end_date,mode,status,processed_through,liability_id,version,created_at,updated_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?)
        ON CONFLICT(id) DO UPDATE SET name=excluded.name,amount_minor=excluded.amount_minor,category_id=excluded.category_id,account_id=excluded.account_id,
         frequency=excluded.frequency,interval_n=excluded.interval_n,start_date=excluded.start_date,end_date=excluded.end_date,mode=excluded.mode,status=excluded.status,
-        processed_through=excluded.processed_through,version=recurring_rules.version+1,updated_at=excluded.updated_at WHERE recurring_rules.user_id=excluded.user_id`,
+        processed_through=excluded.processed_through,liability_id=excluded.liability_id,version=recurring_rules.version+1,updated_at=excluded.updated_at WHERE recurring_rules.user_id=excluded.user_id`,
       [
         r.id,
         this.userId,
@@ -794,6 +794,7 @@ export class Repos {
         r.mode,
         r.status,
         r.processedThrough,
+        r.liabilityId ?? null,
         nowIso,
         nowIso,
       ],
@@ -819,6 +820,7 @@ export class Repos {
         mode: s(r.mode) as RecurringRule['mode'],
         status: s(r.status) as RecurringRule['status'],
         processedThrough: so(r.processed_through) ?? null,
+        liabilityId: so(r.liability_id),
       }));
   }
   saveOccurrence(o: Occurrence): void {

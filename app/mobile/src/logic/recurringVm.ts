@@ -48,9 +48,14 @@ export function buildPending(rules: RecurringRule[], occurrences: Occurrence[]):
     .map((occurrence) => ({ occurrence, ruleName: name.get(occurrence.ruleId) ?? '', failure: occurrence.failure }));
 }
 
+/** Trả nợ cũng là tiền ra khỏi tài khoản: hiển thị và tính như một khoản chi. */
+export const moneyKind = (kind: RecurringRule['kind']): 'income' | 'expense' => (kind === 'income' ? 'income' : 'expense');
+
 export interface RuleFormState {
   name: string;
-  kind: 'expense' | 'income';
+  kind: RecurringRule['kind'];
+  /** Khoản nợ (khi kind = 'debt'). */
+  liabilityId?: string;
   amountText: string;
   accountId?: string;
   categoryId?: string;
@@ -61,7 +66,7 @@ export interface RuleFormState {
   mode: 'ask' | 'auto';
 }
 export type RuleFormResult =
-  | { ok: true; input: { name: string; kind: 'expense' | 'income'; amountMinor: number; accountId: string; categoryId: string; frequency: Frequency; interval: number; startDate: string; endDate?: string; mode: 'ask' | 'auto' } }
+  | { ok: true; input: { name: string; kind: RecurringRule['kind']; liabilityId?: string; amountMinor: number; accountId: string; categoryId: string; frequency: Frequency; interval: number; startDate: string; endDate?: string; mode: 'ask' | 'auto' } }
   | { ok: false; errors: Partial<Record<'name' | 'amount' | 'account' | 'category' | 'interval' | 'start' | 'end', MessageKey>> };
 
 /** Kiểm tra biểu mẫu quy tắc; số tiền theo tiền tệ của tài khoản được chọn. */
@@ -75,7 +80,7 @@ export function validateRuleForm(f: RuleFormState, accounts: Account[], categori
   const amountErr = amountError(parsed, cfg.maxAmountMinor);
   if (amountErr) errors.amount = amountErr;
   const cat = categories.find((c) => c.id === f.categoryId);
-  if (!cat || cat.type !== f.kind) errors.category = 'error.category_missing';
+  if (!cat || cat.type !== moneyKind(f.kind)) errors.category = 'error.category_missing';
   const interval = /^\d{1,4}$/.test(f.intervalText.trim()) ? Number(f.intervalText.trim()) : 0;
   if (interval < 1) errors.interval = 'recurring.error.interval';
   const start = parseDateInput(f.startText);
@@ -84,7 +89,7 @@ export function validateRuleForm(f: RuleFormState, accounts: Account[], categori
   if (end === null) errors.end = 'error.date_invalid';
   else if (end && start && end < start) errors.end = 'recurring.error.end_before_start';
   if (Object.keys(errors).length > 0 || amount === null || !start || !acc || !cat) return { ok: false, errors };
-  return { ok: true, input: { name: f.name.trim(), kind: f.kind, amountMinor: amount, accountId: acc.id, categoryId: cat.id, frequency: f.frequency, interval, startDate: start, endDate: end ?? undefined, mode: f.mode } };
+  return { ok: true, input: { name: f.name.trim(), kind: f.kind, liabilityId: f.kind === 'debt' ? f.liabilityId : undefined, amountMinor: amount, accountId: acc.id, categoryId: cat.id, frequency: f.frequency, interval, startDate: start, endDate: end ?? undefined, mode: f.kind === 'debt' ? 'ask' : f.mode } };
 }
 
 /** Ngày đến hạn của quy tắc đang chạy trong tháng `ym` (YYYY-MM), tôn trọng ngày kết thúc. */
@@ -143,9 +148,9 @@ export function buildCalendar(rules: RecurringRule[], occurrences: Occurrence[],
   const marks: CalendarVm['marks'] = {};
   for (const r of rules)
     for (const date of datesInMonth(r, ym)) {
-      items.push({ date, ruleId: r.id, name: r.name, kind: r.kind, amountMinor: r.amountMinor, accountId: r.accountId, categoryId: r.categoryId, mode: r.mode, pending: pend.has(`${r.id}|${date}`) });
+      items.push({ date, ruleId: r.id, name: r.name, kind: moneyKind(r.kind), amountMinor: r.amountMinor, accountId: r.accountId, categoryId: r.categoryId, mode: r.mode, pending: pend.has(`${r.id}|${date}`) });
       const mk = (marks[date] ??= { expense: false, income: false });
-      mk[r.kind] = true;
+      mk[moneyKind(r.kind)] = true;
     }
   items.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.name.localeCompare(b.name)));
   return { weeks, marks, items };

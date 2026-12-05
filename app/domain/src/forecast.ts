@@ -64,7 +64,7 @@ export function forecastAccount(
     for (const r of rules) {
       if (r.status !== 'active' || r.accountId !== account.id) continue;
       for (const d of dueDates(r, today, horizonEnd))
-        bump(d, r.kind === 'expense' ? -r.amountMinor : r.amountMinor);
+        bump(d, r.kind === 'income' ? r.amountMinor : -r.amountMinor);
     }
   }
 

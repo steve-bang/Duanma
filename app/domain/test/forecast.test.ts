@@ -36,6 +36,18 @@ describe('dự báo', () => {
     expect(r.points.find((p) => p.date === '2026-12-10')?.balanceMinor).toBe(5 * M);
     expect(r.assumptions).toEqual(['recurring']);
   });
+  it('trả nợ định kỳ trừ vào số dư như khoản chi (LIA-13)', () => {
+    const r = forecastAccount(
+      acc('A', 10 * M),
+      10 * M,
+      [rule({ kind: 'debt', liabilityId: 'L1' })],
+      { recurring: true },
+      '2026-12-04',
+      '2026-12-12',
+      cfg,
+    );
+    expect(r.points.find((p) => p.date === '2026-12-10')?.balanceMinor).toBe(5 * M);
+  });
   it('cảnh báo số dư âm chỉ với tài khoản không cho âm (FCS-BR-005)', () => {
     const args: [RecurringRule[], { recurring: boolean }, string, string, typeof cfg] = [
       [rule()],

@@ -191,6 +191,13 @@ ALTER TABLE liabilities ADD COLUMN early_fee_pct REAL;
 ALTER TABLE liabilities ADD COLUMN payoff_extra_minor INTEGER;
 `,
   },
+  {
+    // Quy tắc định kỳ loại "trả nợ" (LIA-13): gắn với khoản nợ.
+    version: 15,
+    sql: `
+ALTER TABLE recurring_rules ADD COLUMN liability_id TEXT;
+`,
+  },
 ];
 
 /** Áp dụng các migration còn thiếu theo thứ tự; an toàn khi chạy lại. */

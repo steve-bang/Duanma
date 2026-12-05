@@ -50,6 +50,24 @@ export function estimateSchedule(
 }
 
 /**
+ * Tách một khoản trả định kỳ thành gốc và lãi theo dư nợ hiện tại (lãi một tháng = dư nợ × lãi suất năm / 12).
+ * Không có lãi suất → toàn bộ là gốc. Lãi không vượt quá số trả (luôn còn ít nhất 1 đơn vị gốc nếu còn nợ);
+ * gốc không vượt dư nợ (phần dư không tính). Dư nợ <= 0 → gốc 0.
+ */
+export function splitDebtPayment(
+  outstandingMinor: number,
+  annualRatePct: number | undefined,
+  totalMinor: number,
+): { principalMinor: number; interestMinor: number } {
+  if (outstandingMinor <= 0 || totalMinor <= 0) return { principalMinor: 0, interestMinor: 0 };
+  const rawInterest =
+    annualRatePct === undefined ? 0 : Math.round((outstandingMinor * annualRatePct) / 100 / 12);
+  const interest = Math.min(rawInterest, Math.max(0, totalMinor - 1));
+  const principal = Math.min(totalMinor - interest, outstandingMinor);
+  return { principalMinor: principal, interestMinor: interest };
+}
+
+/**
  * Phương án tất toán: số kỳ để trả hết khi trả cố định mỗi tháng và tổng lãi ước tính.
  * Trả null nếu khoản trả không đủ bù lãi (không bao giờ hết nợ).
  */

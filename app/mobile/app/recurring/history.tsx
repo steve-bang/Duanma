@@ -4,6 +4,7 @@
  */
 import { t, type MessageKey } from '@pfm/i18n';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { moneyKind } from '@/logic/recurringVm';
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { StatusTag } from '@/components/statusTag';
@@ -49,7 +50,7 @@ export default function RecurringHistory() {
                           <T>{formatDate(o.dueDate)}</T>
                           <StatusTag tone={tone} text={t(`recurring.occ.${key}` as MessageKey)} />
                         </View>
-                        <MoneyText kind={o.snapshot.kind} text={`${o.snapshot.kind === 'expense' ? '−' : '+'}${formatMoney(o.snapshot.amountMinor, cur, cfg)}`} />
+                        <MoneyText kind={moneyKind(o.snapshot.kind)} text={`${o.snapshot.kind === 'income' ? '+' : '−'}${formatMoney(o.snapshot.amountMinor, cur, cfg)}`} />
                       </Pressable>
                     );
                   })}

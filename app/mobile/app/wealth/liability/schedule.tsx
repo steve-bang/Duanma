@@ -6,7 +6,7 @@ import { t, tf } from '@pfm/i18n';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { View } from 'react-native';
-import { formatDate, formatMoney, localToday } from '@/logic/format';
+import { amountToText, formatDate, formatMoney, localToday } from '@/logic/format';
 import { periodDate } from '@/logic/liabilityPlan';
 import { buildSchedule } from '@/logic/wealthVm';
 import { StatusTag } from '@/components/statusTag';
@@ -37,6 +37,8 @@ export default function LiabilitySchedule() {
           const m = (v: number) => formatMoney(v, l.currency, cfg, hide);
           const rows = buildSchedule(l, Number(months));
           const first = rows?.[0];
+          const exp = cfg.currencies.find((c) => c.code === l.currency)?.exponent ?? 0;
+          const hasRule = d.rules.some((r) => r.kind === 'debt' && r.liabilityId === l.id && r.status !== 'ended');
           return (
             <>
               <Card style={{ gap: th.s.sxs }}>
@@ -69,6 +71,20 @@ export default function LiabilitySchedule() {
                 </Card>
               )}
               <T v="caption" color="inkTertiary">{t('liability.sched.note')}</T>
+              {first && l.status === 'active' &&
+                (hasRule ? (
+                  <T v="caption" color="inkTertiary">{t('liability.sched.remind_exists')}</T>
+                ) : (
+                  <Button
+                    label={t('liability.sched.remind')}
+                    onPress={() =>
+                      router.push({
+                        pathname: '/recurring/edit',
+                        params: { kind: 'debt', liabilityId: l.id, name: `${t('recurring.debt.tag')} ${l.name}`, amountText: amountToText(first.principalMinor + first.interestMinor, exp), start: periodDate(today, l.dueDate, 1) },
+                      })
+                    }
+                  />
+                ))}
               {rows !== null && <Button kind="secondary" label={t('liability.sched.payoff_link')} onPress={() => router.push({ pathname: '/wealth/liability/payoff', params: { id: l.id, months } })} />}
             </>
           );

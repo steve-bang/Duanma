@@ -21,7 +21,7 @@ SQLite cục bộ, phiên bản lược đồ hiện tại **v9** (`schema_versi
 | `liabilities` | v2, v3, v14 | Khoản nợ: `outstanding_minor`, `annual_rate_pct`, `due_date`, `status`, `archived`, `early_fee_pct`, `payoff_extra_minor` |
 | `goals` | v2 | `target_minor`, `current_minor`, `status`, `milestones_json` |
 | `goal_contributions` | v2, v5 | Đóng góp; `voided_at` khi hủy |
-| `recurring_rules` | v2 | Quy tắc định kỳ (`frequency`, `interval_n`, `mode`, `status`, `processed_through`) |
+| `recurring_rules` | v2, v15 | Quy tắc định kỳ (`frequency`, `interval_n`, `mode`, `status`, `processed_through`, `liability_id` cho loại `debt`) |
 | `recurring_occurrences` | v2 | Lần đến hạn (khóa `rule_id`+`due_date`), `snapshot_json`, `txn_id` |
 | `asset_valuations` | v3, v6 | Lịch sử định giá; `voided_at` |
 | `liability_changes` | v3, v6 | Lịch sử dư nợ; `voided_at` |

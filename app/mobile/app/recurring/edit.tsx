@@ -26,7 +26,7 @@ const FREQ = ['day', 'week', 'month', 'year'] as const;
 type SheetName = 'category' | 'account' | 'repeat' | 'start' | 'end' | null;
 
 export default function RecurringEdit() {
-  const { id, name: presetName, kind: presetKind } = useLocalSearchParams<{ id?: string; name?: string; kind?: string }>();
+  const { id, name: presetName, kind: presetKind, liabilityId: presetLiability, amountText: presetAmount, start: presetStart } = useLocalSearchParams<{ id?: string; name?: string; kind?: string; liabilityId?: string; amountText?: string; start?: string }>();
   const router = useRouter();
   const th = useTheme();
   const { cfg, recurring, bump } = useRuntime();
@@ -44,22 +44,26 @@ export default function RecurringEdit() {
       <StateView state={state} onRetry={reload}>
         {(d) => {
           const cur = id ? d.rules.find((r) => r.id === id) : undefined;
-          const accounts = d.accounts.filter((a) => !a.archived);
+          const liabilityId = cur?.liabilityId ?? (presetKind === 'debt' ? presetLiability : undefined);
+          const liability = d.liabilities.find((x) => x.id === liabilityId);
+          const isDebt = (cur?.kind ?? presetKind) === 'debt';
+          const accounts = d.accounts.filter((a) => !a.archived && (!isDebt || !liability || a.currency === liability.currency));
           const exp = cfg.currencies.find((c) => c.code === d.accounts.find((a) => a.id === cur?.accountId)?.currency)?.exponent ?? 0;
           const f: RuleFormState = form ?? {
             name: cur?.name ?? presetName ?? '',
-            kind: cur?.kind ?? (presetKind === 'income' ? 'income' : 'expense'),
-            amountText: cur ? amountToText(cur.amountMinor, exp) : '',
+            kind: cur?.kind ?? (presetKind === 'income' ? 'income' : presetKind === 'debt' && liabilityId ? 'debt' : 'expense'),
+            liabilityId,
+            amountText: cur ? amountToText(cur.amountMinor, exp) : (presetAmount ?? ''),
             accountId: cur?.accountId ?? accounts[0]?.id,
             categoryId: cur?.categoryId,
             frequency: cur?.frequency ?? 'month',
             intervalText: String(cur?.interval ?? 1),
-            startText: formatDate(cur?.startDate ?? today),
+            startText: formatDate(cur?.startDate ?? presetStart ?? today),
             endText: cur?.endDate ? formatDate(cur.endDate) : '',
             mode: cur?.mode ?? cfg.recurring.defaultMode,
           };
           const set = (p: Partial<RuleFormState>) => setForm({ ...f, ...p });
-          const cats = d.categories.filter((c) => !c.archived && c.type === f.kind);
+          const cats = d.categories.filter((c) => !c.archived && c.type === (f.kind === 'income' ? 'income' : 'expense'));
           const cat = d.categories.find((c) => c.id === f.categoryId);
           const acc = accounts.find((a) => a.id === f.accountId);
           const currencyCode = acc?.currency ?? cfg.baseCurrency;
@@ -93,6 +97,9 @@ export default function RecurringEdit() {
           };
           return (
             <>
+              {f.kind === 'debt' ? (
+                <T color="inkSecondary">{tf('recurring.debt.for', { name: liability?.name ?? '' })}</T>
+              ) : (
               <Choice
                 label={t('recurring.kind')}
                 value={f.kind}
@@ -102,16 +109,21 @@ export default function RecurringEdit() {
                   { value: 'income', label: t('txn.type.income') },
                 ]}
               />
+              )}
               <Field label={t('recurring.name')} value={f.name} onChangeText={(v) => set({ name: v })} error={errors.name} />
               <Field label={`${t('recurring.amount')} (${currencyCode})`} value={f.amountText} onChangeText={(v) => set({ amountText: v })} keyboardType="decimal-pad" error={errors.amount} />
               <Card style={{ padding: 0, overflow: 'hidden' }}>
-                <SelectRow first icon={<Tag size={20} color={th.c.inkSecondary} />} label={t('recurring.row.category')} value={cat ? cat.name : t('recurring.pick.category')} error={errors.category ? t(errors.category) : cats.length === 0 ? t('recurring.no_category') : undefined} onPress={() => setSheet('category')} />
+                <SelectRow first icon={<Tag size={20} color={th.c.inkSecondary} />} label={f.kind === 'debt' ? t('recurring.debt.category_row') : t('recurring.row.category')} value={cat ? cat.name : t('recurring.pick.category')} error={errors.category ? t(errors.category) : cats.length === 0 ? t('recurring.no_category') : undefined} onPress={() => setSheet('category')} />
                 <SelectRow icon={<Wallet size={20} color={th.c.inkSecondary} />} label={t('recurring.row.account')} value={acc?.name ?? t('recurring.pick.account')} error={errors.account ? t(errors.account) : undefined} onPress={() => setSheet('account')} />
                 <SelectRow icon={<Repeat size={20} color={th.c.inkSecondary} />} label={t('recurring.row.repeat')} value={repeatText} error={errors.interval ? t(errors.interval) : undefined} onPress={() => setSheet('repeat')} />
                 <SelectRow icon={<CalendarDays size={20} color={th.c.inkSecondary} />} label={t('recurring.row.start')} value={f.startText} error={errors.start ? t(errors.start) : undefined} onPress={() => openDate('start')} />
                 <SelectRow icon={<CalendarOff size={20} color={th.c.inkSecondary} />} label={t('recurring.row.end')} value={f.endText || t('recurring.end_never')} error={errors.end ? t(errors.end) : undefined} onPress={() => openDate('end')} />
               </Card>
               {startIso && startIso < today && !id && <T v="secondary" color="warning">{t('recurring.past_start_warn')}</T>}
+              {f.kind === 'debt' ? (
+                <T v="caption" color="inkTertiary">{`${t('recurring.debt.amount_hint')} ${t('recurring.debt.mode_note')}`}</T>
+              ) : (
+              <>
               <T v="label">{t('recurring.when_due')}</T>
               <OptionCards
                 label={t('recurring.when_due')}
@@ -122,6 +134,8 @@ export default function RecurringEdit() {
                   { value: 'auto', title: t('recurring.mode.auto'), hint: t('recurring.mode.auto_hint') },
                 ]}
               />
+              </>
+              )}
               {id && <T v="caption" color="inkTertiary">{t('recurring.edit.note')}</T>}
               {fail && <T v="secondary" color="error" accessibilityLiveRegion="polite">{t(fail)}</T>}
               <Button label={t('recurring.save')} onPress={save} />

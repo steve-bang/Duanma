@@ -203,3 +203,4 @@ Chạy trên **ít nhất một iPhone và một Android thật** (thêm máy c�
 - Nợ: Lịch trả nợ, Phương án tất toán (nhập số trả thêm); Tài sản: Lịch sử định giá; menu ⋮ (Sửa, Lưu trữ).
 - Khôi phục dữ liệu, Gói dịch vụ, các màn báo cáo con: nút quay lại ở đầu trang.
 - D-90: Sửa khoản nợ nhập "Phí tất toán sớm"; màn Tất toán nhập số trả thêm → thấy dòng phí; "Dùng phương án này" → chi tiết nợ hiện "Kế hoạch"; "Bỏ phương án" xóa kế hoạch.
+- D-91: Lịch trả nợ → "Tạo nhắc trả nợ định kỳ" (điền sẵn) → lưu; đến hạn xác nhận ở Định kỳ/Trang chủ: thấy dòng tách gốc/lãi, dư nợ giảm, có thêm khoản chi lãi; nút nhắc đổi thành thông báo đã có.

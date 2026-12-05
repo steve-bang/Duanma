@@ -160,7 +160,7 @@ export function buildForecast(
       pendingBy.set(
         o.snapshot.accountId,
         (pendingBy.get(o.snapshot.accountId) ?? 0) +
-          (o.snapshot.kind === 'expense' ? -o.snapshot.amountMinor : o.snapshot.amountMinor),
+          (o.snapshot.kind === 'income' ? o.snapshot.amountMinor : -o.snapshot.amountMinor),
       );
   const pendingTotal = [...pendingBy.values()].reduce((x, y) => x + y, 0);
   const res = forecastAccount(
@@ -186,10 +186,10 @@ export function buildForecast(
     for (const r of pooledRules)
       if (r.status === 'active')
         for (const d of dueDates(r, today, horizonEnd))
-          known.push({ date: d, name: r.name, amountMinor: r.kind === 'expense' ? -r.amountMinor : r.amountMinor });
+          known.push({ date: d, name: r.name, amountMinor: r.kind === 'income' ? r.amountMinor : -r.amountMinor });
     for (const o of input.occurrences ?? [])
       if (o.status === 'pending' && o.dueDate <= today && baseIds.has(o.snapshot.accountId))
-        known.push({ date: addDays(today, 1), name: o.snapshot.name, amountMinor: o.snapshot.kind === 'expense' ? -o.snapshot.amountMinor : o.snapshot.amountMinor });
+        known.push({ date: addDays(today, 1), name: o.snapshot.name, amountMinor: o.snapshot.kind === 'income' ? o.snapshot.amountMinor : -o.snapshot.amountMinor });
   }
   known.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.name.localeCompare(b.name)));
   const incomeOn = (from: string, to: string) =>
@@ -241,7 +241,7 @@ export function buildForecast(
       for (const w of r.negativeWarnings) {
         const due = input.rules
           .filter((x) => x.status === 'active' && x.accountId === a.id && dueDates(x, today, w.firstDate).includes(w.firstDate))
-          .map((x) => ({ name: x.name, amountMinor: x.kind === 'expense' ? -x.amountMinor : x.amountMinor }))
+          .map((x) => ({ name: x.name, amountMinor: x.kind === 'income' ? x.amountMinor : -x.amountMinor }))
           .sort((p, q) => p.amountMinor - q.amountMinor)[0];
         accountWarnings.push({
           ...w,

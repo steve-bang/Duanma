@@ -5,6 +5,7 @@
 import { t, tf } from '@pfm/i18n';
 import { useRouter } from 'expo-router';
 import { AlertCircle } from 'lucide-react-native';
+import { moneyKind } from '@/logic/recurringVm';
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { StatusTag } from '@/components/statusTag';
@@ -104,7 +105,7 @@ export function HomeUpcomingCard({ d }: { d: Data }) {
               <T style={{ fontWeight: '600' }}>{r.name}</T>
               <T v="caption" color="inkSecondary">{formatDate(dueDate).slice(0, 5)}</T>
             </View>
-            <MoneyText kind={r.kind} text={`${r.kind === 'expense' ? '−' : '+'}${formatMoney(r.amountMinor, cur, cfg)}`} />
+            <MoneyText kind={moneyKind(r.kind)} text={`${r.kind === 'income' ? '+' : '−'}${formatMoney(r.amountMinor, cur, cfg)}`} />
           </Pressable>
         );
       })}

@@ -9,6 +9,7 @@ import { allBalances, type Occurrence } from '@pfm/domain';
 import { useRouter } from 'expo-router';
 import { Plus, Repeat } from 'lucide-react-native';
 import { Repeat as RepeatIcon } from 'lucide-react-native';
+import { moneyKind } from '@/logic/recurringVm';
 import React, { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import { CategoryTile } from '@/components/categoryIcon';
@@ -147,7 +148,7 @@ export default function Recurring() {
                             </View>
                           </View>
                           <View style={{ alignItems: 'flex-end', gap: 2 }}>
-                            <MoneyText kind={r.kind} text={`${r.kind === 'expense' ? '−' : '+'}${money(r.amountMinor, r.accountId)}`} />
+                            <MoneyText kind={moneyKind(r.kind)} text={`${r.kind === 'income' ? '+' : '−'}${money(r.amountMinor, r.accountId)}`} />
                             {nextDue && (
                               <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
                                 <Repeat size={12} color={th.c.inkTertiary} />

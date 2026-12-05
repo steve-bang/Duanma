@@ -4,7 +4,8 @@
  * Phụ thuộc: logic/recurringForm.balanceAfter, BottomSheet, format.
  */
 import { hasKey, t, tf, type MessageKey } from '@pfm/i18n';
-import type { Account, Occurrence, RecurringRule } from '@pfm/domain';
+import { splitDebtPayment, type Account, type Occurrence, type RecurringRule } from '@pfm/domain';
+import { moneyKind } from '@/logic/recurringVm';
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { BottomSheet } from '@/components/sheet';
@@ -14,7 +15,7 @@ import { freqText } from '@/logic/recurringLabel';
 import { balanceAfter } from '@/logic/recurringForm';
 import { amountError } from '@/logic/txnForm';
 import { Button, Card, Field, MoneyText, T } from '@/components/ui';
-import { useRuntime } from '@/runtime/AppRuntime';
+import { useData, useRuntime } from '@/runtime/AppRuntime';
 import { useTheme } from '@/theme';
 
 export function RecurringConfirmSheet({
@@ -35,6 +36,7 @@ export function RecurringConfirmSheet({
 }) {
   const th = useTheme();
   const { cfg, recurring } = useRuntime();
+  const { state } = useData();
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState('');
   const [err, setErr] = useState<MessageKey>();
@@ -64,6 +66,8 @@ export function RecurringConfirmSheet({
     }
   };
   const shown = editing && text.trim() ? (() => { const p = parseAmountText(text, exp, cfg.txn.amountSuffixes); return p.ok ? p.minor : s.amountMinor; })() : s.amountMinor;
+  const debt = s.kind === 'debt' && state.kind === 'ready' ? state.data.liabilities.find((l) => l.id === s.liabilityId) : undefined;
+  const split = debt ? splitDebtPayment(debt.outstandingMinor, debt.annualRatePct, shown) : undefined;
   const row = (label: string, node: React.ReactNode, first = false) => (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: th.s.smd, borderTopWidth: first ? 0 : 1, borderTopColor: th.c.hairline }}>
       <T color="inkSecondary">{label}</T>
@@ -79,9 +83,10 @@ export function RecurringConfirmSheet({
         </T>
       </View>
       <Card style={{ padding: 0 }}>
-        {row(t('recurring.confirm.amount_row'), <MoneyText kind={s.kind} text={`${s.kind === 'expense' ? '−' : '+'}${m(shown)}`} />, true)}
+        {row(t('recurring.confirm.amount_row'), <MoneyText kind={moneyKind(s.kind)} text={`${s.kind === 'income' ? '+' : '−'}${m(shown)}`} />, true)}
         {row(t('recurring.confirm.account_row'), <T>{account?.name ?? ''}</T>)}
-        {row(t('recurring.confirm.balance_after'), <MoneyText kind={balanceAfter(balanceMinor, s.kind, shown) < 0 ? 'expense' : 'neutral'} text={m(balanceAfter(balanceMinor, s.kind, shown))} />)}
+        {s.kind === 'debt' && split && row(t('recurring.debt.split_row'), <T>{tf('recurring.debt.split', { principal: m(split.principalMinor), interest: m(split.interestMinor) })}</T>)}
+        {row(t('recurring.confirm.balance_after'), <MoneyText kind={balanceAfter(balanceMinor, moneyKind(s.kind), shown) < 0 ? 'expense' : 'neutral'} text={m(balanceAfter(balanceMinor, moneyKind(s.kind), shown))} />)}
       </Card>
       {editing && <Field label={t('recurring.confirm.amount')} value={text} onChangeText={(v) => { setText(v); setErr(undefined); }} keyboardType="decimal-pad" />}
       {err && <T v="secondary" color="error" accessibilityLiveRegion="polite">{t(err)}</T>}

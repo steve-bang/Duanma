@@ -5,6 +5,7 @@
 import { t, tf } from '@pfm/i18n';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ChevronRight } from 'lucide-react-native';
+import { moneyKind } from '@/logic/recurringVm';
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { ErrorNote, useActionError } from '@/components/actionError';
@@ -59,7 +60,7 @@ export default function RecurringDetail() {
                   <StatusTag tone={r.mode === 'auto' ? 'info' : 'neutral'} text={t(r.mode === 'auto' ? 'recurring.mode_tag.auto' : 'recurring.mode_tag.ask')} />
                 </View>
                 <T v="cardTitle">{r.name}</T>
-                <MoneyText kind={r.kind} v="sectionTitle" text={`${r.kind === 'expense' ? '−' : '+'}${formatMoney(r.amountMinor, cur, cfg)}`} />
+                <MoneyText kind={moneyKind(r.kind)} v="sectionTitle" text={`${r.kind === 'income' ? '+' : '−'}${formatMoney(r.amountMinor, cur, cfg)}`} />
               </Card>
               <Card style={{ padding: 0 }}>
                 {row(t('recurring.row.category'), cat?.name ?? '', true)}

@@ -325,6 +325,8 @@ describe('kiểm tra nội dung tệp sao lưu (D-70)', () => {
       type: 'other',
       outstandingMinor: 5 * M,
       currency: 'VND',
+      earlyFeePct: 1.5,
+      payoffExtraMinor: 100_000,
       status: 'active',
       version: 1,
       createdAt: NOW,
@@ -332,10 +334,43 @@ describe('kiểm tra nội dung tệp sao lưu (D-70)', () => {
       deletedAt: null,
     });
     s.ledger.repayDebt('l1', a.id, M, { amountMinor: 50_000, categoryId: fee.id });
+    s.repos.saveRule(
+      {
+        id: 'rd1',
+        userId: 'u1',
+        name: 'Trả nợ Vay',
+        kind: 'debt',
+        liabilityId: 'l1',
+        amountMinor: 500_000,
+        categoryId: fee.id,
+        accountId: a.id,
+        frequency: 'month',
+        interval: 1,
+        startDate: '2026-12-10',
+        mode: 'ask',
+        status: 'active',
+        processedThrough: null,
+      },
+      NOW,
+    );
     const backup = JSON.parse(JSON.stringify(exportUserData(s.repos, NOW)));
     const t = setup();
     restoreUserData(t.db, t.repos, 'u1', parseBackup(JSON.stringify(backup)), NOW, false, rules);
     expect(strip(exportUserData(t.repos, NOW))).toEqual(strip(backup));
     expect(t.ledger.balances().get(a.id)).toBe(s.ledger.balances().get(a.id));
+    expect(t.repos.listRules()[0]).toMatchObject({ kind: 'debt', liabilityId: 'l1' });
+    expect(t.repos.getLiability('l1')).toMatchObject({
+      earlyFeePct: 1.5,
+      payoffExtraMinor: 100_000,
+    });
+    // Quy tắc trả nợ trỏ tới khoản nợ không có trong tệp → từ chối.
+    const bad = JSON.parse(JSON.stringify(backup));
+    bad.recurringRules[0].liabilityId = 'khong-co';
+    const u = setup();
+    expect(
+      codeOf(() =>
+        restoreUserData(u.db, u.repos, 'u1', parseBackup(JSON.stringify(bad)), NOW, false, rules),
+      ),
+    ).toBe('corrupt');
   });
 });

@@ -21,6 +21,16 @@ describe('thu/chi định kỳ dự kiến trong tháng', () => {
   });
 });
 
+describe('trả nợ định kỳ (LIA-13)', () => {
+  const debt = rule({ id: 'd1', kind: 'debt', liabilityId: 'l1', amountMinor: 1_120_000, startDate: '2026-01-10' });
+  it('tính như khoản chi trong tổng tháng; lịch đánh dấu chấm chi', () => {
+    expect(monthTotals([debt], [acc('a1', 'VND')], '2026-12', 'VND')).toEqual({ incomeMinor: 0, expenseMinor: 1_120_000 });
+    const c = buildCalendar([debt], [], '2026-12');
+    expect(c.items[0]).toMatchObject({ kind: 'expense', amountMinor: 1_120_000 });
+    expect(c.marks['2026-12-10']).toEqual({ expense: true, income: false });
+  });
+});
+
 describe('lịch đến hạn', () => {
   it('lưới bắt đầu Thứ Hai, 1/12/2026 là Thứ Ba', () => {
     const c = buildCalendar([], [], '2026-12');

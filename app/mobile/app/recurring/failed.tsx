@@ -7,6 +7,7 @@ import { hasKey, t, type MessageKey } from '@pfm/i18n';
 import { allBalances } from '@pfm/domain';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { AlertTriangle } from 'lucide-react-native';
+import { moneyKind } from '@/logic/recurringVm';
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { ErrorNote, useActionError } from '@/components/actionError';
@@ -70,7 +71,7 @@ export default function RecurringFailed() {
               <T v="cardTitle">{`${o.snapshot.name} · ${formatDate(o.dueDate)}`}</T>
               <Card style={{ padding: 0 }}>
                 {row(t('recurring.row.account'), <T>{acc?.name ?? ''}</T>, true)}
-                {row(t('recurring.failed.need'), <MoneyText kind={o.snapshot.kind} text={m(o.snapshot.amountMinor)} />)}
+                {row(t('recurring.failed.need'), <MoneyText kind={moneyKind(o.snapshot.kind)} text={m(o.snapshot.amountMinor)} />)}
                 {kind === 'insufficient' && row(t('recurring.failed.balance'), <MoneyText kind="neutral" text={m(balance)} />)}
                 {kind === 'insufficient' && row(t('recurring.failed.missing'), <MoneyText kind="expense" text={m(missing)} />)}
               </Card>

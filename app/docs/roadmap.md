@@ -51,7 +51,7 @@ Màn dán tệp lớn đọc hết vào bộ nhớ (D-60); nhật ký thay đổ
 
 
 ## Việc chưa làm sau D-90 (ghi 2026-12-05)
-- **LIA-13 — nhắc trả nợ định kỳ** (giai đoạn riêng, làm sau khi commit D-89/D-90). Quy tắc định kỳ hiện chỉ có loại thu/chi; tạo quy tắc chi cho khoản nợ sẽ trừ tài khoản mà không giảm dư nợ, làm Tài sản ròng sai. Cần: loại quy tắc "trả nợ" gắn khoản nợ (cột bảng dữ liệu mới, migration), xác nhận kỳ tạo giao dịch trả nợ biết tách gốc/lãi, form tạo quy tắc từ màn Lịch trả nợ, danh sách và dự báo hiểu loại mới, khôi phục từ bản sao lưu. Số tiền gợi ý lấy từ kỳ đầu của lịch ước tính, chế độ mặc định "hỏi trước".
+- ~~LIA-13~~ — xong ở D-91.
 - **Ô "Phí tất toán sớm" ở form Thêm khoản nợ**: hiện chỉ có ở form Sửa.
 - **ACT-08 — lịch sử thay đổi giao dịch**: hoãn; cần bảng nhật ký mỗi lần sửa (chỉ ghi từ lúc bật, không dựng lại dữ liệu cũ).
 - **SET-03 — danh sách thiết bị/phiên đăng nhập**: hoãn đến khi có backend (server quản lý phiên).

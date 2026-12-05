@@ -1866,6 +1866,24 @@ const vi = {
   },
   'liability.plan.line': { text: 'Kế hoạch: trả thêm {amount}/tháng', pending: true },
   'liability.plan.link': { text: 'Xem phương án', pending: true },
+  'recurring.debt.for': { text: 'Trả nợ: {name}', pending: true },
+  'recurring.debt.category_row': { text: 'Danh mục tiền lãi', pending: true },
+  'recurring.debt.mode_note': {
+    text: 'Trả nợ luôn hỏi xác nhận trước khi ghi, vì số tiền chỉ là ước tính và sẽ làm giảm dư nợ.',
+    pending: true,
+  },
+  'recurring.debt.amount_hint': {
+    text: 'Số tiền mỗi kỳ gồm cả gốc và lãi. Khi xác nhận, ứng dụng tách phần lãi theo dư nợ và lãi suất lúc đó.',
+    pending: true,
+  },
+  'recurring.debt.split': { text: 'Gốc {principal} · Lãi {interest}', pending: true },
+  'recurring.debt.split_row': { text: 'Tách gốc/lãi (ước tính)', pending: true },
+  'recurring.debt.tag': { text: 'Trả nợ', pending: true },
+  'liability.sched.remind': { text: 'Tạo nhắc trả nợ định kỳ', pending: true },
+  'liability.sched.remind_exists': {
+    text: 'Đã có nhắc trả nợ định kỳ cho khoản này',
+    pending: true,
+  },
 } as const satisfies Record<string, Entry>;
 
 export type MessageKey = keyof typeof vi;
