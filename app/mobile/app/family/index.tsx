@@ -1,52 +1,33 @@
 /**
- * Mục đích: nhóm gia đình — tạo nhóm, mời/nhận lời mời, vai trò, chia sẻ tài khoản, rời/chuyển quyền/giải tán.
- * Quy tắc: FAM-BR-001..012; nút không đủ quyền hiện disabled kèm lý do (FAM-BR-009); quyền và giới hạn từ cấu hình.
- * Phụ thuộc: FamilyService (qua runtime), logic/familyVm, useData (danh sách tài khoản), ui.
+ * Mục đích: nhóm gia đình — giới thiệu + tạo nhóm (FAM-01) khi chưa có nhóm; danh sách thành viên, lời mời chờ, tài khoản chia sẻ,
+ * rời nhóm / chuyển quyền / giải tán (FAM-04, FAM-10, FAM-15..17) khi đã có nhóm.
+ * Quy tắc: FAM-BR-001..013; nút không đủ quyền hiện disabled kèm lý do (FAM-BR-009); quyền và giới hạn từ cấu hình.
+ * Phụ thuộc: FamilyService (qua runtime), logic/familyVm, useData (danh sách tài khoản), ui, familyUi.
  */
-import { hasKey, t, type MessageKey } from '@pfm/i18n';
+import { hasKey, t, tf, type MessageKey } from '@pfm/i18n';
 import { useRouter } from 'expo-router';
+import { ChevronRight, Clock, Landmark, Lock, LogOut, Shield, Target, Trash2, UserPlus, Users, Wallet } from 'lucide-react-native';
 import React, { useState } from 'react';
-import { useHideBalances } from '@/runtime/privacyPref';
-import { Alert, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Avatar, ConfirmDialog, RoleTag } from '@/components/familyUi';
+import { SettingsGroup, SettingsRow } from '@/components/settingsRows';
 import { domainErrorKey } from '@/logic/authErrors';
-import { formatDate, formatMoney } from '@/logic/format';
-import { familyActions, slotsLeft, type ActionState } from '@/logic/familyVm';
-import { Button, Card, Choice, Field, MoneyText, Screen, T } from '@/components/ui';
-import { useData, useRuntime } from '@/runtime/AppRuntime';
+import { familyActions, inviteDaysLeft, memberInitial, slotsLeft } from '@/logic/familyVm';
+import { formatDate } from '@/logic/format';
+import { Button, Card, Field, IconButton, PageHeader, Screen, T } from '@/components/ui';
+import { useRuntime } from '@/runtime/AppRuntime';
+import { setViewMode } from '@/runtime/viewModePref';
+import { MIN_TOUCH, useTheme } from '@/theme';
 
-/** Nút có thể bị vô hiệu kèm lý do hiển thị ngay bên dưới (không chỉ dựa vào màu). */
-function GuardedButton({
-  label,
-  state,
-  onPress,
-  kind = 'secondary',
-}: {
-  label: string;
-  state: ActionState;
-  onPress: () => void;
-  kind?: 'primary' | 'secondary' | 'danger';
-}) {
-  return (
-    <View style={{ gap: 2 }}>
-      <Button kind={kind} label={label} onPress={onPress} disabled={!state.enabled} />
-      {!state.enabled && state.reason && (
-        <T v="caption" color="inkTertiary">
-          {t(state.reason)}
-        </T>
-      )}
-    </View>
-  );
-}
+const ROLE_TONE = { owner: 'primary', member: 'neutral', viewer: 'warning' } as const;
 
 export default function Family() {
   const router = useRouter();
+  const th = useTheme();
   const { cfg, family, bump, userId } = useRuntime();
-  const hide = useHideBalances();
-  const { state } = useData();
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [role, setRole] = useState<'member' | 'viewer'>('member');
   const [err, setErr] = useState<MessageKey>();
+  const [dlg, setDlg] = useState<'leave' | 'leaveOwner' | 'disband' | null>(null);
   /** Chạy thao tác dịch vụ; lỗi nghiệp vụ hiện thành thông báo, thành công làm mới màn. */
   const run = (f: () => void): boolean => {
     try {
@@ -59,250 +40,223 @@ export default function Family() {
       return false;
     }
   };
-  const confirm = (msg: MessageKey, onOk: () => void) =>
-    Alert.alert(t(msg), undefined, [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('common.continue'), onPress: onOk },
-    ]);
-
   const v = family?.view() ?? null;
-  /** Vai trò bị thu hồi quyền xem (qua cấu hình) thì không hiện phần này thay vì làm hỏng màn hình. */
-  const sharedViews = (() => {
-    try {
-      return v ? (family?.sharedAccountViews() ?? []) : [];
-    } catch {
-      return [];
-    }
-  })();
-  const myAccounts = state.kind === 'ready' ? state.data.accounts.filter((a) => !a.archived) : [];
+  const received = (family?.myInvites() ?? []).length;
+
+  const notice = !v ? (family?.removalNotice() ?? null) : null;
+  if (notice) {
+    const gone = notice.reason === 'disbanded';
+    return (
+      <Screen>
+        <PageHeader title={t('family.title')} onBack={() => router.back()} />
+        <Card style={{ alignItems: 'center', gap: th.s.ssm, paddingVertical: th.s.s20 }}>
+          <View style={{ width: 40, height: 40, borderRadius: th.r.md, backgroundColor: th.c.primaryTint, alignItems: 'center', justifyContent: 'center' }}>
+            <Users size={22} color={th.c.primary} />
+          </View>
+          <T v="cardTitle" accessibilityRole="header" style={{ textAlign: 'center' }}>
+            {tf(gone ? 'family.disbanded.title' : 'family.removed.title', { name: notice.groupName })}
+          </T>
+          <T v="secondary" color="inkSecondary" style={{ textAlign: 'center' }}>
+            {t(gone ? 'family.disbanded.body' : 'family.removed.body')}
+          </T>
+        </Card>
+        <Button
+          label={t('family.removed.action')}
+          onPress={() => {
+            family?.dismissRemovalNotice();
+            void setViewMode('personal');
+            bump();
+          }}
+        />
+      </Screen>
+    );
+  }
+  if (!v) {
+    return (
+      <Screen>
+        <PageHeader title={t('family.title')} onBack={() => router.back()} />
+        <View style={{ alignItems: 'center', gap: th.s.ssm, paddingVertical: th.s.smd }}>
+          <View style={{ width: 56, height: 56, borderRadius: th.r.lg, backgroundColor: th.c.primaryTint, alignItems: 'center', justifyContent: 'center' }}>
+            <Users size={28} color={th.c.primary} />
+          </View>
+          <T v="sectionTitle" accessibilityRole="header" style={{ textAlign: 'center' }}>
+            {t('family.intro.title')}
+          </T>
+          <T color="inkSecondary" style={{ textAlign: 'center' }}>
+            {t('family.intro.body')}
+          </T>
+        </View>
+        <SettingsGroup title="">
+          <SettingsRow icon={Shield} title={t('family.intro.b1')} subtitle={t('family.intro.b1_hint')} />
+          <SettingsRow icon={Lock} title={t('family.intro.b2')} subtitle={t('family.intro.b2_hint')} />
+          <SettingsRow icon={LogOut} title={t('family.intro.b3')} subtitle={t('family.intro.b3_hint')} />
+        </SettingsGroup>
+        <Field label={t('family.create.name')} value={name} onChangeText={setName} />
+        <T v="caption" color="inkTertiary">
+          {t('family.local_note')}
+        </T>
+        {err && (
+          <T v="secondary" color="error" accessibilityLiveRegion="polite">
+            {t(err)}
+          </T>
+        )}
+        <Button label={t('family.create.action')} onPress={() => run(() => family?.createGroup(name)) && setName('')} />
+        <Button
+          kind="secondary"
+          label={received > 0 ? `${t('family.have_invite')} (${received})` : t('family.have_invite')}
+          onPress={() => router.push('/family/invites')}
+        />
+      </Screen>
+    );
+  }
+
+  const pending = v.invites.filter((i) => i.status === 'pending').length;
+  const act = familyActions(v.myRole, slotsLeft(cfg, v.members.length, pending), cfg);
+  const waiting = v.invites.filter((i) => i.status === 'pending' || i.status === 'expired');
+  const nowMs = Date.now();
   return (
     <Screen>
-      <T v="pageTitle" accessibilityRole="header">
-        {t('family.title')}
-      </T>
-      <T v="caption" color="inkTertiary">
-        {t('family.local_note')}
+      <PageHeader
+        title={t('family.members')}
+        onBack={() => router.back()}
+        right={
+          <IconButton label={t('family.invite.title')} onPress={() => router.push('/family/invite')}>
+            <UserPlus size={22} color={th.c.ink} />
+          </IconButton>
+        }
+      />
+      <T v="secondary" color="inkSecondary">
+        {tf('family.count', { name: v.group.name, n: v.members.length })}
       </T>
       {err && (
         <T v="secondary" color="error" accessibilityLiveRegion="polite">
           {t(err)}
         </T>
       )}
-      {!v ? (
-        <>
-          <T v="secondary" color="inkSecondary">
-            {t('family.none.body')}
-          </T>
-          <Card style={{ gap: 8 }}>
-            <T v="sectionTitle" accessibilityRole="header">
-              {t('family.create.title')}
-            </T>
-            <Field label={t('family.create.name')} value={name} onChangeText={setName} />
-            <Button
-              label={t('family.create.action')}
-              onPress={() => run(() => family?.createGroup(name)) && setName('')}
-            />
-          </Card>
-          {(family?.myInvites() ?? []).length > 0 && (
-            <T v="sectionTitle" accessibilityRole="header">
-              {t('family.my_invites')}
-            </T>
-          )}
-          {(family?.myInvites() ?? []).map((i) => (
-            <Card key={i.id} style={{ gap: 8 }}>
-              <T>
-                {i.groupName} · {t(`family.role.${i.role}` as MessageKey)}
-              </T>
-              <T v="caption" color="inkTertiary">
-                {t(`family.invite.status.${i.status}` as MessageKey)} · {t('family.invite.expires')}{' '}
-                {formatDate(i.expiresAt.slice(0, 10))}
-              </T>
-              {i.status === 'pending' && (
-                <View style={{ flexDirection: 'row', gap: 8 }}>
-                  <Button label={t('family.accept')} onPress={() => run(() => family?.acceptInvite(i.id))} />
-                  <Button
-                    kind="secondary"
-                    label={t('family.decline')}
-                    onPress={() => run(() => family?.declineInvite(i.id))}
-                  />
-                </View>
-              )}
-            </Card>
-          ))}
-        </>
-      ) : (
-        (() => {
-          const pending = v.invites.filter((i) => i.status === 'pending').length;
-          const act = familyActions(v.myRole, slotsLeft(cfg, v.members.length, pending), cfg);
-          return (
-            <>
-              <Card style={{ gap: 4 }}>
-                <T v="sectionTitle">{v.group.name}</T>
-                <T v="secondary" color="inkSecondary">
-                  {t(`family.role.${v.myRole}` as MessageKey)}
+      <Card style={{ padding: 0 }}>
+        {v.members.map((m, i) => {
+          const canOpen = m.role !== 'owner' && act.manageMembers.enabled;
+          const label = `${m.name}${m.userId === userId ? ` ${t('family.you')}` : ''}`;
+          const body = (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: th.s.s12, minHeight: 64, paddingHorizontal: th.s.smd }}>
+              <Avatar initial={memberInitial(m.name)} seed={i} />
+              <View style={{ flex: 1 }}>
+                <T numberOfLines={1}>{label}</T>
+                <T v="caption" color="inkTertiary" numberOfLines={1}>
+                  {tf('family.joined', { date: formatDate(m.joinedAt.slice(0, 10)) })}
                 </T>
-              </Card>
-
-              <T v="sectionTitle" accessibilityRole="header">
-                {t('family.members')} ({v.members.length})
-              </T>
-              {v.members.map((m) => (
-                <Card key={m.userId} style={{ gap: 8 }}>
-                  <T>{m.email}</T>
-                  <T v="secondary" color="inkSecondary">
-                    {t(`family.role.${m.role}` as MessageKey)}
-                    {m.userId === userId ? ` · ${t('family.you')}` : ''}
-                  </T>
-                  {m.role !== 'owner' && (
-                    <>
-                      {act.manageMembers.enabled && (
-                      <Choice
-                        value={m.role}
-                        onChange={(r) => run(() => family?.changeRole(m.userId, r as 'member' | 'viewer'))}
-                        options={[
-                          { value: 'member', label: t('family.role.member') },
-                          { value: 'viewer', label: t('family.role.viewer') },
-                        ]}
-                      />
-                      )}
-                      <GuardedButton
-                        label={t('family.remove')}
-                        state={act.manageMembers}
-                        onPress={() => confirm('family.remove.confirm', () => run(() => family?.removeMember(m.userId)))}
-                      />
-                      <GuardedButton
-                        label={t('family.make_owner')}
-                        state={act.transferOwnership}
-                        onPress={() => confirm('family.make_owner.confirm', () => run(() => family?.transferOwnership(m.userId)))}
-                      />
-                    </>
-                  )}
-                </Card>
-              ))}
-
-              <Card style={{ gap: 8 }}>
-                <T v="sectionTitle" accessibilityRole="header">
-                  {t('family.invite.title')}
-                </T>
-                <Field
-                  label={t('family.invite.email')}
-                  value={email}
-                  onChangeText={setEmail}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                />
-                <Choice
-                  value={role}
-                  onChange={setRole}
-                  options={[
-                    { value: 'member', label: t('family.role.member') },
-                    { value: 'viewer', label: t('family.role.viewer') },
-                  ]}
-                />
-                <GuardedButton
-                  kind="primary"
-                  label={t('family.invite.send')}
-                  state={act.invite}
-                  onPress={() => run(() => family?.invite(email, role)) && setEmail('')}
-                />
-              </Card>
-
-              {v.invites.length > 0 && (
-                <T v="sectionTitle" accessibilityRole="header">
-                  {t('family.invites')}
-                </T>
-              )}
-              {v.invites.map((i) => (
-                <Card key={i.id} style={{ gap: 6 }}>
-                  <T>{i.email}</T>
-                  <T v="caption" color="inkTertiary">
-                    {t(`family.role.${i.role}` as MessageKey)} · {t(`family.invite.status.${i.status}` as MessageKey)}
-                    {i.status === 'pending' ? ` · ${t('family.invite.expires')} ${formatDate(i.expiresAt.slice(0, 10))}` : ''}
-                  </T>
-                  {i.status === 'pending' && (
-                    <GuardedButton
-                      label={t('family.invite.revoke')}
-                      state={act.invite.reason === 'family.reason.no_permission' ? act.invite : { enabled: true }}
-                      onPress={() => run(() => family?.revokeInvite(i.id))}
-                    />
-                  )}
-                </Card>
-              ))}
-
-              <T v="sectionTitle" accessibilityRole="header">
-                {t('family.shared')}
-              </T>
-              <T v="label">{t('family.shared.mine')}</T>
-              {myAccounts.map((a) => {
-                const on = v.sharedAccounts.some((s) => s.accountId === a.id);
-                return (
-                  <Card key={a.id} style={{ gap: 6 }}>
-                    <T>{a.name}</T>
-                    <Button
-                      kind="secondary"
-                      label={on ? t('family.unshare') : t('family.share')}
-                      onPress={() =>
-                        on
-                          ? run(() => family?.setAccountShared(a.id, false))
-                          : confirm('family.share.confirm', () => run(() => family?.setAccountShared(a.id, true)))
-                      }
-                    />
-                  </Card>
-                );
-              })}
-              {sharedViews.length > 0 && (
-                <>
-                  <T v="label">{t('family.shared.others')}</T>
-                  {sharedViews.map((s) => (
-                    <Card key={s.accountId} style={{ gap: 6 }}>
-                      <T>{s.name}</T>
-                      <T v="caption" color="inkTertiary">
-                        {t('family.shared.owner')}: {s.ownerEmail}
-                      </T>
-                      <MoneyText v="sectionTitle" text={formatMoney(s.balanceMinor, s.currency, cfg, hide)} />
-                      {s.recent.length > 0 && (
-                        <T v="label" color="inkSecondary">
-                          {t('family.shared.recent')}
-                        </T>
-                      )}
-                      {s.recent.map((r) => (
-                        <View key={r.id} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                          <T v="secondary" color="inkSecondary">
-                            {`${formatDate(r.date)} · ${t(`txn.type.${r.type}` as MessageKey)}${r.categoryName ? ` · ${r.categoryName}` : ''}`}
-                          </T>
-                          <MoneyText
-                            v="secondary"
-                            kind={r.effectMinor < 0 ? 'expense' : 'income'}
-                            text={`${r.effectMinor < 0 ? '−' : '+'}${formatMoney(Math.abs(r.effectMinor), s.currency, cfg)}`}
-                          />
-                        </View>
-                      ))}
-                      <GuardedButton
-                        label={t('family.unshare')}
-                        state={act.stopSharingOthers}
-                        onPress={() => run(() => family?.setAccountShared(s.accountId, false))}
-                      />
-                    </Card>
-                  ))}
-                </>
-              )}
-
-              <GuardedButton
-                label={t('family.leave')}
-                state={act.leave}
-                onPress={() => confirm('family.leave.confirm', () => run(() => family?.leave()))}
-              />
-              <GuardedButton
-                kind="danger"
-                label={t('family.disband')}
-                state={act.disband}
-                onPress={() => confirm('family.disband.confirm', () => run(() => family?.disband()))}
-              />
-            </>
+              </View>
+              <RoleTag text={t(`family.role.${m.role}` as MessageKey)} tone={ROLE_TONE[m.role]} />
+              {canOpen && <ChevronRight size={18} color={th.c.inkTertiary} />}
+            </View>
           );
-        })()
+          return (
+            <View key={m.userId} style={{ borderTopWidth: i === 0 ? 0 : 1, borderTopColor: th.c.hairline }}>
+              {canOpen ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${label}, ${t(`family.role.${m.role}` as MessageKey)}`}
+                  style={{ minHeight: MIN_TOUCH }}
+                  onPress={() => router.push({ pathname: '/family/member', params: { id: m.userId } })}
+                >
+                  {body}
+                </Pressable>
+              ) : (
+                body
+              )}
+            </View>
+          );
+        })}
+      </Card>
+
+      {waiting.length > 0 && (
+        <>
+          <T v="secondary" color="inkSecondary" accessibilityRole="header">
+            {t('family.pending_title')}
+          </T>
+          <Card style={{ padding: 0 }}>
+            {waiting.map((i, k) => (
+              <View
+                key={i.id}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: th.s.s12, minHeight: 56, paddingHorizontal: th.s.smd, borderTopWidth: k === 0 ? 0 : 1, borderTopColor: th.c.hairline }}
+              >
+                <View style={{ flex: 1 }}>
+                  <T numberOfLines={1}>{i.email}</T>
+                  <T v="caption" color="inkTertiary">
+                    {t(`family.role.${i.role}` as MessageKey)}
+                    {i.status === 'pending' ? ` · ${tf('family.invite.days_left', { n: inviteDaysLeft(i.expiresAt, nowMs) })}` : ''}
+                  </T>
+                </View>
+                <RoleTag
+                  text={i.status === 'pending' ? t('family.invite.status.pending') : t('family.invite.expired_short')}
+                  tone={i.status === 'pending' ? 'warning' : 'error'}
+                />
+              </View>
+            ))}
+          </Card>
+        </>
       )}
-      <Button kind="secondary" label={t('common.back')} onPress={() => router.back()} />
+      <T v="caption" color="inkTertiary">
+        {t('family.members.note')}
+      </T>
+
+      <SettingsGroup title={t('family.hub.title')}>
+        <SettingsRow icon={Landmark} title={t('family.shared.title')} subtitle={t('family.shared.hint')} onPress={() => router.push('/family/shared')} />
+        <SettingsRow icon={Clock} title={t('family.activity.title')} subtitle={t('family.activity.hint')} onPress={() => router.push('/family/activity')} />
+        <SettingsRow icon={Wallet} title={t('family.budget.title')} subtitle={t('family.budget.hint')} onPress={() => router.push('/family/budget')} />
+        <SettingsRow icon={Target} title={t('family.goals.title')} subtitle={t('family.goals.hint')} onPress={() => router.push('/family/goals')} />
+        <SettingsRow icon={Lock} title={t('family.privacy.title')} subtitle={t('family.privacy.hint')} onPress={() => router.push('/family/privacy')} />
+      </SettingsGroup>
+
+      <SettingsGroup title={t('family.title')}>
+        {act.transferOwnership.enabled && (
+          <SettingsRow icon={UserPlus} title={t('family.transfer.title')} subtitle={t('family.transfer.hint_row')} onPress={() => router.push('/family/transfer')} />
+        )}
+        {act.disband.enabled && (
+          <SettingsRow icon={Trash2} danger title={t('family.disband')} subtitle={t('family.disband.hint_row')} onPress={() => setDlg('disband')} />
+        )}
+        {v.myRole !== 'owner' && <SettingsRow icon={LogOut} danger title={t('family.leave')} onPress={() => setDlg('leave')} />}
+        {v.myRole === 'owner' && <SettingsRow icon={LogOut} title={t('family.leave')} onPress={() => setDlg('leaveOwner')} />}
+      </SettingsGroup>
+
+      <ConfirmDialog
+        visible={dlg === 'leave'}
+        icon={LogOut}
+        danger
+        title={tf('family.leave.title', { name: v.group.name })}
+        body={t('family.leave.body')}
+        actionLabel={t('family.leave')}
+        onClose={() => setDlg(null)}
+        onConfirm={() => {
+          setDlg(null);
+          run(() => family?.leave());
+        }}
+      />
+      <ConfirmDialog
+        visible={dlg === 'leaveOwner'}
+        icon={LogOut}
+        title={t('family.leave_owner.title')}
+        body={t('family.leave_owner.body')}
+        actionLabel={t('family.leave_owner.action')}
+        onClose={() => setDlg(null)}
+        onConfirm={() => {
+          setDlg(null);
+          router.push('/family/transfer');
+        }}
+      />
+      <ConfirmDialog
+        visible={dlg === 'disband'}
+        icon={Trash2}
+        danger
+        title={tf('family.disband.title', { name: v.group.name })}
+        body={t('family.disband.body')}
+        actionLabel={t('family.disband')}
+        onClose={() => setDlg(null)}
+        onConfirm={() => {
+          setDlg(null);
+          run(() => family?.disband());
+        }}
+      />
     </Screen>
   );
 }

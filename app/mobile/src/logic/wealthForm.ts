@@ -111,3 +111,35 @@ export function validateAdjustForm(amountText: string, reason: string, currency:
   if (Object.keys(errors).length > 0 || v === null) return { ok: false, errors };
   return { ok: true, newMinor: v, reason: reason.trim() };
 }
+
+export interface AssetEditState { name: string; type: string; dateText: string }
+export type AssetEditResult =
+  | { ok: true; patch: { name: string; type: string; acquiredOn?: string } }
+  | { ok: false; errors: Errs<'name' | 'date'> };
+
+/** Sửa tài sản: tên bắt buộc, ngày sở hữu tùy chọn (giá trị đổi bằng định giá lại để có lịch sử). */
+export function validateAssetEdit(f: AssetEditState): AssetEditResult {
+  const errors: Errs<'name' | 'date'> = {};
+  if (!f.name.trim()) errors.name = 'error.name_required';
+  const date = f.dateText.trim() ? parseDateInput(f.dateText) : undefined;
+  if (date === null) errors.date = 'error.date_invalid';
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  return { ok: true, patch: { name: f.name.trim(), type: f.type, acquiredOn: date ?? undefined } };
+}
+
+export interface LiabilityEditState { name: string; type: string; rateText: string; dueText: string }
+export type LiabilityEditResult =
+  | { ok: true; patch: { name: string; type: string; annualRatePct?: number; dueDate?: string } }
+  | { ok: false; errors: Errs<'name' | 'rate' | 'due'> };
+
+/** Sửa khoản nợ: tên bắt buộc; lãi suất và hạn tùy chọn (dư nợ đổi bằng "Cập nhật dư nợ"). */
+export function validateLiabilityEdit(f: LiabilityEditState): LiabilityEditResult {
+  const errors: Errs<'name' | 'rate' | 'due'> = {};
+  if (!f.name.trim()) errors.name = 'error.name_required';
+  const rate = parsePercent(f.rateText);
+  if (rate === null) errors.rate = 'error.rate_invalid';
+  const due = f.dueText.trim() ? parseDateInput(f.dueText) : undefined;
+  if (due === null) errors.due = 'error.date_invalid';
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+  return { ok: true, patch: { name: f.name.trim(), type: f.type, annualRatePct: rate ?? undefined, dueDate: due ?? undefined } };
+}

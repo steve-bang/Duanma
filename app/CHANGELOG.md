@@ -6,6 +6,21 @@
 - Màn Chào; đăng ký có tên hiển thị, đồng ý Điều khoản, hiện/ẩn mật khẩu (đăng nhập cũng có mắt hiện/ẩn). Migration 10 lưu tên hiển thị và bằng chứng đồng ý Điều khoản; cấu hình `legal.*`, `home.recentCount`.
 - Tổng quan có chip chọn kỳ (dùng chung với Báo cáo), thẻ Thu/Chi theo kỳ, ngân sách tháng, giao dịch gần đây.
 
+### Added (Gia đình, D-84)
+- Thành viên ghi giao dịch vào tài khoản chung của người khác (có người ghi, xóa theo quyền); dashboard/ngân sách quy đổi tiền tệ gốc kèm ghi chú thiếu tỷ giá; ngân sách theo danh mục; sửa/xóa mục tiêu chung.
+
+### Added (Gia đình hoàn chỉnh, D-83)
+- Tài khoản chung + chọn chia sẻ, hoạt động thành viên, ngân sách và mục tiêu chung, quyền riêng tư, chế độ xem Cá nhân/Gia đình, công tắc quyền xem từng thành viên, mã lời mời, gửi lại lời mời, thông báo bị gỡ; migration 12; cấu hình `inviteCodeLength`.
+
+### Changed (Gia đình theo canvas c20/c22, D-82)
+- Giới thiệu + tạo nhóm, danh sách thành viên, mời, nhận lời mời, đổi quyền/gỡ, chuyển quyền Chủ nhóm, giải tán, rời nhóm; hộp xác nhận dùng chung.
+
+### Changed (Tài sản và Khoản nợ theo canvas, D-81)
+- Danh sách Tài sản/Khoản nợ riêng, form thêm/sửa, màn chi tiết theo canvas c08/c09; cấu hình `wealthTypeStyle`.
+
+### Changed (Tài sản ròng theo canvas, D-80)
+- Thẻ tổng có nhãn "Cách tính" (sheet với số thật), thẻ nhắc khi âm, thẻ ba thành phần; màn Lịch sử riêng với chip 6/12/24 tháng và các mốc dạng thẻ. Cấu hình `netWorthHistoryRanges`.
+
 ### Changed (Cài đặt theo canvas, D-79)
 - Tab Cài đặt có thẻ hồ sơ (tên, email, gói) và các dòng có biểu tượng gom nhóm; Đăng xuất là dòng riêng ở cuối.
 

@@ -16,6 +16,8 @@ export interface Invite {
   createdAt: string;
   expiresAt: string;
   status: InviteStatus;
+  /** Mã ngắn để chia sẻ lời mời (tùy chọn; chỉ lời mời gửi từ phiên bản có mã). */
+  code?: string;
 }
 export interface Member {
   userId: ID;

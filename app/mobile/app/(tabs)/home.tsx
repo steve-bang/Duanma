@@ -9,6 +9,7 @@ import { CalendarDays, ChevronDown, ChevronRight, Eye, EyeOff, Plus } from 'luci
 import { ArrowDownLeft, ArrowUpRight } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { FamilyHome, ViewModeChip } from '@/components/familyHome';
 import { RecentRowsCard } from '@/components/recentRowsCard';
 import { buildHome, homeBudget, recentRows } from '@/logic/homeVm';
 import { buildFilteredReport } from '@/logic/periodReport';
@@ -30,11 +31,14 @@ import {
 } from '@/components/ui';
 import { useData, useRuntime } from '@/runtime/AppRuntime';
 import { setHideBalances, useHideBalances } from '@/runtime/privacyPref';
+import { useViewMode } from '@/runtime/viewModePref';
 import { MIN_TOUCH, useTheme } from '@/theme';
 
 export default function HomeScreen() {
-  const { cfg } = useRuntime();
+  const { cfg, family } = useRuntime();
   const { state, reload } = useData();
+  const mode = useViewMode();
+  const familyName = family?.view()?.group.name;
   const th = useTheme();
   const router = useRouter();
   const hide = useHideBalances();
@@ -48,6 +52,7 @@ export default function HomeScreen() {
     [state],
   );
   const m = (v: number, cur = cfg.baseCurrency) => formatMoney(v, cur, cfg, hide);
+  if (familyName && mode === 'family') return <FamilyHome />;
   return (
     <Screen
       fab={
@@ -141,6 +146,7 @@ export default function HomeScreen() {
                   <ChevronDown color={th.c.inkSecondary} size={16} />
                 </Pressable>
               </View>
+              {familyName && <ViewModeChip groupName={familyName} />}
               <FilterSheet
                 visible={sheet}
                 onClose={() => setSheet(false)}

@@ -56,6 +56,8 @@ export interface AppConfig {
   forecastHistoryWindowDays: number;
   /** Số tháng hiển thị trong lịch sử Tài sản ròng (NW-BR). */
   netWorthHistoryMonths: number;
+  /** Các lựa chọn số tháng ở màn Lịch sử tài sản ròng (chip "6 tháng / 12 tháng / …"). */
+  netWorthHistoryRanges: number[];
   /** Số giao dịch hiển thị mỗi lần ở Hoạt động trước khi bấm "Tải thêm" (TXN-BR-020). */
   activityPageSize: number;
   /** Số tháng gần nhất dùng ước tính tốc độ đóng góp mục tiêu (GOAL-BR-016). */
@@ -70,6 +72,8 @@ export interface AppConfig {
   defaultScheduleMonths: number;
   /** Số ngày hiệu lực của lời mời gia đình (FAM-BR-002). */
   inviteTtlDays: number;
+  /** Số ký tự mã lời mời gia đình (FAM-03b). */
+  inviteCodeLength: number;
   /** Độ dài tối thiểu mật khẩu (theo màn đăng ký: tối thiểu 8 ký tự, gồm chữ và số). */
   passwordMinLength: number;
   /** Số vòng băm mật khẩu (PBKDF2). */
@@ -145,6 +149,11 @@ export interface AppConfig {
     fallbackIcon: string;
     defaults: Record<string, { icon: string; color: string }>;
   };
+  /** Biểu tượng và màu theo loại tài sản / loại khoản nợ (khóa = mã loại trong assetTypes / liabilityTypes); loại lạ dùng biểu tượng dự phòng. */
+  wealthTypeStyle: {
+    asset: Record<string, { icon: string; color: string }>;
+    liability: Record<string, { icon: string; color: string }>;
+  };
   /** Tên cờ tính năng bật/tắt. */
   featureFlags: Record<string, boolean>;
 }
@@ -165,6 +174,7 @@ export const defaultConfig: AppConfig = {
   forecastHorizonDays: [30, 60, 90],
   forecastHistoryWindowDays: 90,
   netWorthHistoryMonths: 6,
+  netWorthHistoryRanges: [6, 12, 24],
   activityPageSize: 50,
   goalRateMonths: 3,
   goalMilestonesPct: [25, 50, 75, 100],
@@ -172,6 +182,7 @@ export const defaultConfig: AppConfig = {
   liabilityTypes: ['home_loan', 'car_loan', 'consumer_loan', 'credit_card', 'other'],
   defaultScheduleMonths: 12,
   inviteTtlDays: 7,
+  inviteCodeLength: 8,
   passwordMinLength: 8,
   passwordHashIterations: 210_000,
   passwordReset: {
@@ -187,6 +198,22 @@ export const defaultConfig: AppConfig = {
   nameMaxLength: 40,
   restoreMaxChars: 20_000_000,
   legal: { termsUrl: null, privacyUrl: null, termsVersion: '1' },
+  wealthTypeStyle: {
+    asset: {
+      real_estate: { icon: 'house', color: '#B7791F' },
+      vehicle: { icon: 'car', color: '#0F8B8D' },
+      gold: { icon: 'wallet', color: '#8E44AD' },
+      securities: { icon: 'trending-up', color: '#5B50EA' },
+      other: { icon: 'tag', color: '#5A6B82' },
+    },
+    liability: {
+      home_loan: { icon: 'house', color: '#B7791F' },
+      car_loan: { icon: 'car', color: '#0F8B8D' },
+      consumer_loan: { icon: 'wallet', color: '#8E44AD' },
+      credit_card: { icon: 'landmark', color: '#5B50EA' },
+      other: { icon: 'tag', color: '#5A6B82' },
+    },
+  },
   categoryStyle: {
     icons: [
       'utensils',
@@ -320,6 +347,13 @@ export function resolveConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     home: { ...defaultConfig.home, ...overrides.home },
     budgetMonths: { ...defaultConfig.budgetMonths, ...overrides.budgetMonths },
     categoryStyle: { ...defaultConfig.categoryStyle, ...overrides.categoryStyle },
+    wealthTypeStyle: {
+      asset: { ...defaultConfig.wealthTypeStyle.asset, ...overrides.wealthTypeStyle?.asset },
+      liability: {
+        ...defaultConfig.wealthTypeStyle.liability,
+        ...overrides.wealthTypeStyle?.liability,
+      },
+    },
     login: { ...defaultConfig.login, ...overrides.login },
     passwordReset: {
       ...defaultConfig.passwordReset,

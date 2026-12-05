@@ -12,9 +12,9 @@ Nguồn: rà soát bằng ảnh chụp bản web (24 màn) so với canvas `merg
 | c05 | Tài khoản | Xong (D-76); còn mục "Còn thiếu" |
 | c06 | Danh mục | Xong (D-75); còn mục "Còn thiếu" |
 | c07 | Ngân sách | Xong danh sách (D-77); **còn biểu mẫu tạo** kiểu canvas (tab phân đoạn, số tiền lớn, dòng Kỳ áp dụng/Cảnh báo) và banner giới hạn Free "3/3 ngân sách" (BUD-02b) |
-| c08 | Tài sản (danh sách, chi tiết, thêm/sửa) | **Chưa làm** (chưa chụp danh sách có dữ liệu) |
-| c09 | Khoản nợ | **Chưa làm** (như c08) |
-| c10 | Tài sản ròng | **Chưa làm** — canvas: thẻ tổng, "Cách tính", biểu đồ 6 tháng; code: có biểu đồ nhưng lịch sử là chữ thô |
+| c08 | Tài sản (danh sách, chi tiết, thêm/sửa) | Xong AST-01..04 (D-81); **còn** Giá mua/lãi lỗ, Ghi chú, màn lịch sử định giá riêng, menu ⋮ |
+| c09 | Khoản nợ | Xong LIA-01..04 (D-81); **còn** Đã trả lãi, Tài khoản trả mặc định, "Thanh lý", menu ⋮ |
+| c10 | Tài sản ròng | Xong NW-01..03 (D-80); NW-04/05 đã có (D-81); **còn** biểu đồ đường, chip "Tất cả" |
 | c11 | Mục tiêu | **Chưa làm** (chưa chụp có dữ liệu; canvas có 4 trạng thái) |
 | c12 | Báo cáo | Gần đúng; thiếu thanh tỷ lệ theo màu danh mục ở REP-02 |
 | c13 | Gói dịch vụ | **Chưa làm** — canvas: bảng so sánh gói, paywall theo ngữ cảnh, chọn kỳ hạn; code: 2 thẻ chữ |
@@ -24,7 +24,7 @@ Nguồn: rà soát bằng ảnh chụp bản web (24 màn) so với canvas `merg
 | c17 | Giao dịch định kỳ | **Chưa làm** (đúng chức năng, thiếu thẻ/nhãn trạng thái) |
 | c18 | Đa tiền tệ, tỷ giá | **Chưa làm** — thiếu ô tìm tiền tệ, thẻ tỷ giá |
 | c19 | Dự báo | **Chưa làm** (đúng chức năng, thiếu thẻ/biểu đồ như canvas) |
-| c20, c22 | Gia đình, chuyển quyền chủ nhóm | **Chưa làm** — code chỉ có ô "Tạo nhóm" tối giản; thiếu màn giới thiệu, mời, nhận lời mời, chuyển quyền/giải tán |
+| c20, c22 | Gia đình, chuyển quyền chủ nhóm | Xong FAM-01..04, 05 (một phần), 10/10b, 15..17, SET-10b (D-82); D-83 làm tiếp FAM-05..09, 11..14, GOAL-13, mã lời mời, gửi lại; D-84 xong thêm giao dịch vào tài khoản của người khác, quy đổi tiền tệ, ngân sách theo danh mục, sửa/xóa mục tiêu chung; **còn** PLN-01/04 |
 | c21 | Cập nhật MVP (ngân sách có định kỳ sắp tới, mục tiêu cá nhân/gia đình) | **Chưa so** |
 
 ## Lỗi chung còn lại
@@ -56,6 +56,8 @@ Nguồn: rà soát bằng ảnh chụp bản web (24 màn) so với canvas `merg
 | Cài đặt | Bảo mật (SET-03): Đổi mật khẩu kèm "Lần đổi gần nhất", Khóa ứng dụng, Thiết bị và phiên đăng nhập | Quản lý thiết bị/phiên cần backend; hiện khóa ứng dụng nằm ở công tắc sinh trắc |
 | Cài đặt | Đổi mật khẩu (SET-04): thanh nhắc, ô nhập lại mật khẩu mới, mắt hiện/ẩn, nút bật khi đủ điều kiện | Làm cùng PasswordField (đã có từ D-74) |
 | Cài đặt | Dòng Thông báo; tách Tài sản và Khoản nợ thành hai dòng; ảnh đại diện | Chưa có tính năng thông báo; Tài sản/nợ đang chung một màn |
+| Tài sản ròng | Biểu đồ đường có vùng tô (canvas) — hiện là biểu đồ cột; chip lịch sử "Tất cả" | Chưa có thành phần biểu đồ đường; "Tất cả" cần quyết định mốc bắt đầu |
+| Tài sản ròng | (đã xử lý ở D-81: danh sách riêng, trạng thái trống) | — |
 | Chip danh mục | Mới có biểu tượng ở Thêm/Sửa giao dịch, Ngân sách, Định kỳ, Onboarding | Bộ lọc Hoạt động và báo cáo chưa dùng |
 
 ## Thứ tự đề xuất

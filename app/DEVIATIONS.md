@@ -244,3 +244,51 @@ Ghi lại mọi chỗ lệch tài liệu BA/thiết kế hoặc phải chọn kh
 - **Giữ nguyên**: màn con "Hiển thị, bảo mật và dữ liệu" (`/settings`) vẫn chứa giao diện, ẩn số dư, đổi mật khẩu, xuất/khôi phục dữ liệu và Xóa tài khoản (đã nằm gần cuối, tách khỏi các lối đi thường dùng).
 - **Chưa làm** (ghi nhận): màn con Hồ sơ cá nhân (SET-02: sửa họ tên, số điện thoại tùy chọn, ảnh đại diện — chưa có cột/luồng sửa hồ sơ và lưu ảnh), Bảo mật (SET-03: Khóa ứng dụng, Thiết bị và phiên đăng nhập — chưa có quản lý phiên/thiết bị), Đổi mật khẩu theo SET-04 (có màn nhưng chưa dựng lại giao diện, thiếu ô nhập lại mật khẩu mới và thanh nhắc), Thông báo (chưa có tính năng); Tài sản và Khoản nợ đang gộp một dòng "Tài sản ròng"; ngày "Lần đổi gần nhất" của mật khẩu chưa hiển thị.
 - Chuỗi i18n mới `pending: true`.
+
+## D-80 — Màn Tài sản ròng theo canvas c10 (NW-01..03)
+- **Thẻ tổng (NW-01)**: thanh tiêu đề quay lại; số Tài sản ròng lớn (đỏ khi âm), "Tính đến DD/MM/YYYY · Cách tính"; khi âm hiện thẻ nhắc "Nợ đang lớn hơn tiền và tài sản. Đây là số liệu thật, không phải lỗi." (NW-BR-009/010); thẻ ba dòng có ô biểu tượng: Tiền (tài khoản, kèm số tài khoản đang hoạt động, bấm vào mở Tài khoản), Tài sản (số tài sản đang sở hữu), Khoản nợ (số khoản còn dư nợ, kể cả đã lưu trữ vì vẫn nằm trong Tài sản ròng — NW-BR-012); biểu đồ "Lịch sử N tháng" (`netWorthHistoryMonths`) và liên kết "Xem lịch sử và các mốc". Công thức không đổi (`netWorth`, `netWorthHistory`); logic mới `wealthBreakdown`, `historyRows` trong `logic/wealthVm.ts`.
+- **Cách tính (NW-02)**: sheet đáy với công thức "Tiền + Tài sản − Khoản nợ" và **bảng số thật của người dùng** (canvas dùng số ví dụ; số thật không bịa và theo tùy chọn ẩn số dư), kèm ghi chú tiền trong tài khoản chỉ tính một lần, nút "Đã hiểu".
+- **Lịch sử (NW-03)**: route mới `wealth/history`: chip khoảng (6/12/24 tháng, cấu hình mới `netWorthHistoryRanges`), biểu đồ, các mốc cuối mỗi tháng dạng thẻ ("Cuối tháng 11/2026 · Chụp ngày 30/11/2026", tháng hiện tại ghi "đến hôm nay"). Thay danh sách chữ thô ở màn chính.
+- **Danh sách Tài sản/Khoản nợ** (giữ ở màn này): tiêu đề mục kèm nút +, dòng có ô biểu tượng, bấm được kèm mũi tên; thay hai nút "Thêm …" và nút Quay lại cuối trang.
+- **Chưa làm** (ghi nhận): chip "Tất cả" (canvas) — chỉ có 6/12/24 tháng vì dữ liệu lịch sử tính lại theo tháng, không có "từ đầu"; biểu đồ vẫn là cột (canvas là đường có vùng tô — chưa có thành phần biểu đồ đường); dòng Tài sản/Khoản nợ ở thẻ tổng chưa bấm đi tới danh sách riêng (NW-04/05, danh sách đang nằm cùng màn bên dưới); trạng thái trống (chưa có tài sản/nợ) và các màn Chi tiết/Thêm/Sửa tài sản, khoản nợ chưa so với canvas c08/c09.
+- Cấu hình mới `netWorthHistoryRanges [6, 12, 24]`. Chuỗi i18n mới `pending: true`.
+
+## D-81 — Tài sản và Khoản nợ theo canvas c08/c09 (AST-01..04, LIA-01..04)
+
+- Danh sách riêng `wealth/assets`, `wealth/liabilities` (tổng, hàng có biểu tượng loại, "Còn N%", trạng thái trống có nút Thêm); màn Tài sản ròng chỉ còn 3 dòng tổng hợp dẫn sang.
+- Biểu tượng/màu theo loại lấy từ cấu hình `wealthTypeStyle` (không hard-code); loại lạ dùng biểu tượng dự phòng.
+- Thêm: `PageHeader`, chip loại có biểu tượng, nút "Lưu tài sản/Lưu khoản nợ", ghi chú AST-BR-008. Sửa: route mới `asset-edit`, `liability-edit` (tên, loại, ngày sở hữu / lãi suất, hạn) với `validateAssetEdit/validateLiabilityEdit`; giá trị và dư nợ vẫn chỉ đổi qua định giá / cập nhật dư nợ để giữ lịch sử.
+- Chi tiết: thẻ tóm tắt (nhãn loại, số lớn, "Định giá ngày…" / thanh tiến độ "Đã trả N% gốc ban đầu X"), thẻ thông tin, nút chính mở form Cập nhật giá trị / Ghi nhận trả nợ; Sửa, Cập nhật dư nợ, Lưu trữ là nút phụ; lịch sử (hoàn tác) và lịch trả nợ giữ nguyên.
+- **Chưa làm** (model chưa có trường, cần quyết định/migration): Giá mua và lãi/lỗ, Ghi chú tài sản, Đã trả lãi, Tài khoản trả mặc định; màn lịch sử định giá riêng; menu ⋮ (dùng nút); "Thanh lý" (đang là "Lưu trữ"). Hộp xác nhận dùng Alert nên chỉ kiểm được trên thiết bị.
+- Chuỗi i18n mới đều `pending: true`.
+
+## D-82 — Gia đình theo canvas c20/c22 (FAM-01..05, 10, 15..17, SET-10b)
+
+- `family/index`: chưa có nhóm → màn giới thiệu (FAM-01: 3 điểm riêng tư, Tên nhóm, Tạo nhóm, "Tôi đã nhận lời mời"); đã có nhóm → danh sách thành viên (FAM-04: ảnh chữ cái, nhãn vai trò, mục "Đang chờ" gồm lời mời chờ/hết hạn), giữ phần Tài khoản chia sẻ, nhóm hành động Chuyển quyền / Giải tán / Rời nhóm.
+- Màn mới: `family/invite` (FAM-02, thẻ chọn vai trò, lời mời đã gửi + Thu hồi), `family/invites` (FAM-03 nhận/từ chối, FAM-03b hết hạn), `family/member` (FAM-05 đổi vai trò + Gỡ), `family/transfer` (FAM-15).
+- Hộp xác nhận giữa màn hình tự dựng (`ConfirmDialog`) thay Alert cho Rời nhóm, Chủ nhóm rời (FAM-17, dẫn sang chuyển quyền), Giải tán (FAM-16), Gỡ thành viên (FAM-10b) — kiểm thử được trên web. (Hộp xác nhận chia sẻ tài khoản bằng Alert đã được thay ở D-83 bằng bảng chọn tài khoản có nút Lưu chia sẻ.)
+- Xóa tài khoản khi đang là Chủ nhóm (SET-10b): banner đỏ + hai lối vào chuyển quyền/giải tán, nút xóa bị khóa.
+- Tên hiển thị tạm lấy từ email (chưa có hồ sơ tên); màu ảnh đại diện lấy từ token giao diện.
+- Phần còn thiếu ở D-82 đã làm tiếp ở D-83 (xem bên dưới).
+- Chuỗi i18n mới đều `pending: true`.
+
+## D-83 — Hoàn thiện Gia đình: FAM-05..09, 11..14, GOAL-13, mã lời mời, gửi lại
+
+- **Migration 12**: `family_members.can_view_shared`, `removed_reason`, `notice_seen_at`; `family_invites.code`; bảng mới `family_budgets`, `family_goals`, `family_contributions` (đóng góp hủy bằng `voided_at`, không xóa cứng). Cấu hình mới `inviteCodeLength` (8).
+- **FAM-05**: công tắc "Xem tài khoản chung" lưu riêng từng thành viên và được áp khi xem (số dư, hoạt động, dashboard). "Thêm giao dịch" hiện theo vai trò (không đổi riêng); "Sửa giao dịch của người khác" khóa (chỉ Chủ nhóm).
+- **Gửi lại** lời mời hết hạn (`resendInvite`: giữ email/vai trò/mã, hạn mới, vẫn tính giới hạn gói). **Mã lời mời**: sinh khi mời, hiện ở danh sách đã gửi; nhập mã ở màn Lời mời chỉ tìm được lời mời gửi tới email của mình (giữ ràng buộc theo email, D-34).
+- **Ngày tham gia** và **tên hiển thị** (hồ sơ, rỗng thì phần trước @) lấy từ `FamilyService.view()`.
+- **FAM-06/07** `family/shared`: tổng số dư (tiền tệ gốc), từng tài khoản kèm người chia sẻ và số người xem; bảng chọn tài khoản + "Lưu chia sẻ" (`setSharedAccounts`) thay Alert xác nhận. **FAM-13** `family/privacy`: dừng chia sẻ từng tài khoản, danh sách không bao giờ chia sẻ.
+- **FAM-08/09**: chip chế độ Cá nhân/Gia đình + sheet trên Trang chủ (lưu qua SecureStore, `viewModePref`); chế độ Gia đình hiện dashboard (số dư chung, thu/chi tháng, chi theo thành viên, lối vào hoạt động và ngân sách).
+- **FAM-11** `family/activity`: giao dịch trong tài khoản chung, lọc theo thành viên. **FAM-12** `family/budget` + `budget-edit`: hạn mức hằng tháng do Chủ nhóm đặt, đã dùng, chi theo danh mục. **GOAL-13** `family/goals`, `goal`, `goal-new`: mục tiêu chung, đóng góp theo thành viên, hủy đóng góp; chỉ Chủ nhóm tạo mục tiêu.
+- **FAM-14**: thông báo "bị gỡ / nhóm đã giải tán" (một lần) ở màn Gia đình khi không còn nhóm; tự rời thì không có thông báo.
+- **Giới hạn đã biết**: chuyển quyền cho người Chỉ xem gán thẳng Chủ nhóm. Chuyển giữa các thiết bị vẫn cần backend. (Bốn giới hạn khác của D-83 đã xử lý ở D-84.)
+- Chuỗi i18n mới đều `pending: true`.
+
+## D-84 — Gia đình: ghi giao dịch của thành viên, quy đổi tiền tệ, ngân sách theo danh mục, sửa/xóa mục tiêu
+- **Ghi giao dịch vào tài khoản chung của người khác** (`family/txn-new`, nút "Thêm giao dịch" ở Tài khoản chung): cần quyền `create_txn` (Chỉ xem không có). Giao dịch nằm trong dữ liệu chủ tài khoản, danh mục lấy từ chủ tài khoản, `createdBy` = người ghi nên Hoạt động hiện đúng người ghi. Xóa giao dịch ở Hoạt động theo `canEditTxn` (sửa của mình / sửa mọi giao dịch), xóa mềm, có hộp xác nhận.
+- **Quy đổi tiền tệ**: dashboard và ngân sách gia đình quy về tiền tệ gốc bằng tỷ giá của người xem (`sumInBase`); tài khoản thiếu tỷ giá bị loại khỏi tổng và hiện ghi chú theo từng loại tiền (không tự đoán tỷ giá).
+- **Ngân sách theo danh mục** (migration 13 `family_budget_categories`): hạn mức tổng vẫn bắt buộc, hạn mức danh mục tùy chọn, tổng danh mục không vượt hạn mức tổng. Nhãn "Sắp vượt"/"Vượt hạn mức" theo `budgetWarnThresholds` trong cấu hình, không cứng.
+- **Mục tiêu chung**: Chủ nhóm sửa tên/số tiền đích (`family/goal-edit`), xóa mềm, đóng góp cũ vẫn lưu.
+- Còn lại: chuyển quyền cho người Chỉ xem gán thẳng Chủ nhóm; chia sẻ giữa thiết bị cần backend.
+- Chuỗi i18n mới đều `pending: true`.

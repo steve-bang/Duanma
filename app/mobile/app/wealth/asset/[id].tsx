@@ -3,7 +3,7 @@
  * Quy tắc: AST-BR-005/006/007/010, NW-BR-011.
  * Phụ thuộc: logic/wealthForm, logic/wealthVm, WealthService, useData, ui.
  */
-import { hasKey, t, type MessageKey } from '@pfm/i18n';
+import { hasKey, t, tf, type MessageKey } from '@pfm/i18n';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { useHideBalances } from '@/runtime/privacyPref';
@@ -13,7 +13,8 @@ import { formatDate, formatMoney, localToday } from '@/logic/format';
 import { codeLabel } from '@/logic/labels';
 import { validateRevalueForm } from '@/logic/wealthForm';
 import { valuationHistory } from '@/logic/wealthVm';
-import { Button, Card, Field, MoneyText, Screen, StateView, T } from '@/components/ui';
+import { Badge, InfoCard } from '@/components/wealthRows';
+import { Button, Card, Field, MoneyText, PageHeader, Screen, StateView, T } from '@/components/ui';
 import { useData, useRuntime } from '@/runtime/AppRuntime';
 import { useTheme } from '@/theme';
 
@@ -24,6 +25,7 @@ export default function AssetDetail() {
   const { cfg, wealth, bump } = useRuntime();
   const hide = useHideBalances();
   const { state, reload } = useData();
+  const [panel, setPanel] = useState(false);
   const [value, setValue] = useState('');
   const [date, setDate] = useState(formatDate(localToday(new Date())));
   const [note, setNote] = useState('');
@@ -87,23 +89,37 @@ export default function AssetDetail() {
           };
           return (
             <>
-              <T v="pageTitle" accessibilityRole="header">{a.name}</T>
+              <PageHeader title={a.name} onBack={() => router.back()} />
               <Card style={{ gap: th.s.ssm }}>
-                <T v="caption" color="inkTertiary">{`${codeLabel('asset.type', a.type)}${a.owned ? '' : ` · ${t('asset.archived')}`}`}</T>
-                <T v="label" color="inkSecondary">{t('asset.value')}</T>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: th.s.ssm }}>
+                  <T v="secondary" color="inkSecondary">{t('asset.value')}</T>
+                  <Badge text={a.owned ? codeLabel('asset.type', a.type) : `${codeLabel('asset.type', a.type)} · ${t('asset.archived')}`} />
+                </View>
                 <MoneyText v="amountLg" text={m(a.valueMinor)} />
+                {history[0] && <T v="caption" color="inkTertiary">{tf('asset.valued_on', { date: formatDate(history[0].asOf) })}</T>}
               </Card>
-              {a.owned && (
-                <>
+              <InfoCard rows={[{ label: t('asset.acquired_on'), value: a.acquiredOn ? formatDate(a.acquiredOn) : undefined }]} />
+              {fail && !panel && <T v="secondary" color="error" accessibilityLiveRegion="polite">{t(fail)}</T>}
+              {a.owned && <Button label={t('asset.update_value')} onPress={() => setPanel(!panel)} />}
+              <View style={{ flexDirection: 'row', gap: th.s.ssm }}>
+                <View style={{ flex: 1 }}>
+                  <Button kind="secondary" label={t('common.edit')} onPress={() => router.push({ pathname: '/wealth/asset-edit', params: { id: a.id } })} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Button kind="secondary" label={a.owned ? t('asset.archive') : t('asset.restore')} onPress={toggle} />
+                </View>
+              </View>
+              {a.owned && panel && (
+                <Card style={{ gap: th.s.ssm }}>
                   <T v="sectionTitle">{t('asset.revalue')}</T>
                   <Field label={t('asset.value')} value={value} onChangeText={setValue} keyboardType="decimal-pad" error={errors.value} />
                   <Field label={t('asset.date')} value={date} onChangeText={setDate} keyboardType="numbers-and-punctuation" help={t('txn.date.help')} error={errors.date} />
                   <Field label={`${t('asset.revalue.note')} (${t('common.optional')})`} value={note} onChangeText={setNote} />
                   {fail && <T v="secondary" color="error" accessibilityLiveRegion="polite">{t(fail)}</T>}
                   <Button label={t('asset.revalue')} onPress={revalue} />
-                </>
+                </Card>
               )}
-              <T v="sectionTitle">{t('asset.history')}</T>
+              <T v="sectionTitle">{`${t('asset.history')} · ${tf('asset.history_count', { n: history.length })}`}</T>
               {history.map((h, i) => (
                 <Card key={i} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                   <View style={{ flex: 1 }}>
@@ -119,12 +135,10 @@ export default function AssetDetail() {
                   )}
                 </Card>
               ))}
-              <Button kind="secondary" label={a.owned ? t('asset.archive') : t('asset.restore')} onPress={toggle} />
             </>
           );
         }}
       </StateView>
-      <Button kind="secondary" label={t('common.back')} onPress={() => router.back()} />
     </Screen>
   );
 }

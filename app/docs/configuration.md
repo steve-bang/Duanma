@@ -38,6 +38,8 @@ Nguồn: `config/src/index.ts` (`defaultConfig`). Ghi đè một phần bằng `
 | `legal.termsVersion` | `1` | Phiên bản điều khoản ghi cùng thời điểm người dùng đồng ý khi đăng ký |
 | `categoryStyle` | 27 biểu tượng, 8 màu, dự phòng `tag`, kiểu theo mã mặc định | Biểu tượng/màu được chọn cho danh mục (khóa biểu tượng ánh xạ ở giao diện); mã mặc định thiếu kiểu thì dùng dự phòng |
 | `home.recentCount` | 5 | Số giao dịch gần đây hiển thị ở Tổng quan |
+| `netWorthHistoryRanges` | [6, 12, 24] | Các lựa chọn số tháng ở màn Lịch sử tài sản ròng (mặc định mở bằng `netWorthHistoryMonths`) |
+| `wealthTypeStyle.asset` / `.liability` | theo loại | Biểu tượng + màu cho từng mã loại tài sản/khoản nợ (khóa = mã trong `assetTypes`/`liabilityTypes`); loại mới chưa khai báo dùng biểu tượng dự phòng của `categoryStyle` |
 | `budgetMonths.back` / `.ahead` | 12 / 3 | Số tháng quá khứ / tương lai trong sheet chọn tháng của Ngân sách |
 | `txn.amountSuffixes` | `k`=1.000, `tr`=1.000.000, `tỷ`/`ty`=1.000.000.000 | Hậu tố khi nhập số tiền ("50k", "1,5tr") |
 | `txn.transferFeeCategoryCode` | `bank_fee` | Danh mục phí chuyển tiền mặc định (nhãn `category.default.<mã>`, tự tạo nếu chưa có) |
@@ -77,6 +79,7 @@ Nguồn: `config/src/index.ts` (`defaultConfig`). Ghi đè một phần bằng `
 | `plans.*.maxFamilyMembers` | 3 / 6 thành viên |
 | `plans.*.maxExportsPerMonth` | 3 / không giới hạn lần xuất báo cáo mỗi tháng |
 | `inviteTtlDays` | Hiệu lực lời mời gia đình (7 ngày) |
+| `inviteCodeLength` | Số ký tự mã lời mời gia đình (8) |
 | `rolePermissions` | Quyền theo vai trò owner/member/viewer |
 
 ## Cờ tính năng (`featureFlags`)

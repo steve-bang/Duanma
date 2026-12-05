@@ -3,16 +3,17 @@
  * Quy tắc: NW-BR-001..013 (âm được phép, tài khoản/nợ lưu trữ vẫn tính, thiếu tỷ giá ghi chú), GBR-013.
  * Phụ thuộc: logic/wealthVm, useData, ui.
  */
-import { t } from '@pfm/i18n';
+import { t, tf } from '@pfm/i18n';
+import { ChevronRight, House, Landmark, Wallet } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
-import React from 'react';
+import React, { useState } from 'react';
 import { useHideBalances } from '@/runtime/privacyPref';
 import { Pressable, View } from 'react-native';
 import { netWorthHistory } from '@pfm/domain';
 import { formatDate, formatMoney, localToday } from '@/logic/format';
-import { codeLabel } from '@/logic/labels';
-import { buildWealth } from '@/logic/wealthVm';
-import { BarChart, Button, Card, MoneyText, Screen, StateView, T } from '@/components/ui';
+import { buildWealth, wealthBreakdown } from '@/logic/wealthVm';
+import { NetWorthHowSheet } from '@/components/netWorthSheet';
+import { BarChart, Card, MoneyText, PageHeader, Screen, StateView, T } from '@/components/ui';
 import { useData, useRuntime } from '@/runtime/AppRuntime';
 import { useTheme } from '@/theme';
 
@@ -22,105 +23,141 @@ export default function Wealth() {
   const { cfg } = useRuntime();
   const hide = useHideBalances();
   const { state, reload } = useData();
+  const [how, setHow] = useState(false);
   const m = (v: number, c = cfg.baseCurrency) => formatMoney(v, c, cfg, hide);
+  const today = localToday(new Date());
   return (
     <Screen>
-      <T v="pageTitle" accessibilityRole="header">{t('wealth.title')}</T>
+      <PageHeader title={t('wealth.title')} onBack={() => router.back()} />
       <StateView state={state} onRetry={reload}>
         {(d) => {
-          const w = buildWealth(d.accounts, d.txns, d.assets, d.liabilities, d.liabilityChanges, d.rates, localToday(new Date()), cfg);
-          const link = (path: string, id: string) => () => router.push({ pathname: path as never, params: { id } });
+          const w = buildWealth(d.accounts, d.txns, d.assets, d.liabilities, d.liabilityChanges, d.rates, today, cfg);
+          const bd = wealthBreakdown(w, d.accounts);
+          const hist = netWorthHistory(
+            { accounts: d.accounts, txns: d.txns, assets: d.assets, liabilities: d.liabilities, valuations: d.assetValuations, changes: d.liabilityChanges, rates: d.rates },
+            cfg.netWorthHistoryMonths,
+            today,
+            cfg,
+          );
           return (
             <>
               <Card style={{ gap: th.s.ssm }}>
-                <T v="label" color="inkSecondary">{t('wealth.title')}</T>
-                <MoneyText v="amountLg" text={m(w.nw.netWorthMinor)} />
-                <Row label={t('wealth.cash')} text={m(w.nw.cashMinor)} />
-                <Row label={t('wealth.assets')} text={m(w.nw.otherAssetsMinor)} />
-                <Row label={t('wealth.liabilities')} text={`−${m(w.nw.liabilitiesMinor)}`} />
+                <T v="secondary" color="inkSecondary">{t('wealth.title')}</T>
+                <MoneyText v="amountLg" text={m(w.nw.netWorthMinor)} kind={bd.negative ? 'expense' : 'neutral'} />
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: th.s.sxs }}>
+                  <T v="caption" color="inkTertiary">{`${tf('wealth.as_of', { date: formatDate(today) })} ·`}</T>
+                  <Pressable accessibilityRole="button" accessibilityLabel={t('wealth.how_title')} onPress={() => setHow(true)} style={{ minHeight: 44, justifyContent: 'center' }}>
+                    <T v="caption" color="primary">{t('wealth.how_link')}</T>
+                  </Pressable>
+                </View>
                 {w.nw.notes.length > 0 && <T v="caption" color="inkTertiary">{t('home.fx_note')}</T>}
               </Card>
-
-              <T v="sectionTitle" accessibilityRole="header">{t('wealth.history')}</T>
-              {(() => {
-                const hist = netWorthHistory(
-                  { accounts: d.accounts, txns: d.txns, assets: d.assets, liabilities: d.liabilities, valuations: d.assetValuations, changes: d.liabilityChanges, rates: d.rates },
-                  cfg.netWorthHistoryMonths,
-                  localToday(new Date()),
-                  cfg,
-                );
-                return (
-                  <>
-                    <Card>
-                      <BarChart
-                        title={t('wealth.history')}
-                        format={(v) => m(v)}
-                        data={hist.map((p) => ({ label: p.month.slice(5), value: p.netWorth.netWorthMinor }))}
-                      />
-                    </Card>
-                    {hist.map((p) => (
-                      <Card key={p.month} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                        <T v="secondary" color="inkSecondary">{`${p.month} · ${t('wealth.history.as_of')} ${formatDate(p.asOf)}`}</T>
-                        <MoneyText text={m(p.netWorth.netWorthMinor)} kind={p.netWorth.netWorthMinor < 0 ? 'expense' : 'neutral'} />
-                      </Card>
-                    ))}
-                  </>
-                );
-              })()}
+              {bd.negative && (
+                <View
+                  accessibilityRole="alert"
+                  style={{ padding: th.s.smd, borderRadius: th.r.md, borderWidth: 1, borderColor: th.c.warningFill, backgroundColor: th.c.warningTint }}
+                >
+                  <T v="secondary" color="warning">{t('wealth.negative_note')}</T>
+                </View>
+              )}
+              <Card style={{ padding: 0 }}>
+                <BreakdownRow
+                  tile="cash"
+                  title={t('wealth.cash_short')}
+                  sub={tf('wealth.count_accounts', { n: bd.accountCount })}
+                  text={`+${m(w.nw.cashMinor)}`}
+                  kind="income"
+                  onPress={() => router.push('/accounts')}
+                />
+                <BreakdownRow tile="asset" title={t('asset.title')} sub={tf('wealth.count_assets', { n: bd.assetCount })} text={`+${m(w.nw.otherAssetsMinor)}`} kind="income" top onPress={() => router.push('/wealth/assets')} />
+                <BreakdownRow tile="debt" title={t('wealth.liabilities')} sub={tf('wealth.count_liabilities', { n: bd.liabilityCount })} text={`−${m(w.nw.liabilitiesMinor)}`} kind="expense" top onPress={() => router.push('/wealth/liabilities')} />
+              </Card>
+              <Card>
+                <BarChart
+                  title={tf('wealth.history_n', { n: cfg.netWorthHistoryMonths })}
+                  format={(v) => m(v)}
+                  data={hist.map((p) => ({ label: p.month.slice(5), value: p.netWorth.netWorthMinor }))}
+                />
+              </Card>
+              <Pressable accessibilityRole="link" onPress={() => router.push('/wealth/history')} style={{ minHeight: 44, justifyContent: 'center' }}>
+                <T color="primary">{t('wealth.history_more')}</T>
+              </Pressable>
               <T v="caption" color="inkTertiary">{t('wealth.history.note')}</T>
 
-              <T v="sectionTitle">{t('asset.title')}</T>
-              <Button label={t('asset.new')} onPress={() => router.push('/wealth/asset-new')} />
-              {w.assets.owned.length === 0 && w.assets.archived.length === 0 && (
-                <T v="secondary" color="inkSecondary">{t('asset.empty')}</T>
-              )}
-              {[...w.assets.owned, ...w.assets.archived].map((a) => (
-                <Pressable key={a.id} accessibilityRole="button" accessibilityLabel={a.name} onPress={link('/wealth/asset/[id]', a.id)} style={{ minHeight: 44 }}>
-                  <Card style={{ flexDirection: 'row', justifyContent: 'space-between', gap: th.s.smd, opacity: a.owned ? 1 : 0.6 }}>
-                    <View style={{ flex: 1 }}>
-                      <T>{a.name}</T>
-                      <T v="caption" color="inkTertiary">{`${codeLabel('asset.type', a.type)}${a.owned ? '' : ` · ${t('asset.archived')}`}`}</T>
-                    </View>
-                    <MoneyText text={m(a.valueMinor, a.currency)} />
-                  </Card>
-                </Pressable>
-              ))}
-
-              <T v="sectionTitle">{t('liability.title')}</T>
-              <Button label={t('liability.new')} onPress={() => router.push('/wealth/liability-new')} />
-              {d.liabilities.length === 0 && <T v="secondary" color="inkSecondary">{t('liability.empty')}</T>}
-              {([['active', null], ['archived', t('liability.archived_section')], ['settled', t('liability.settled')]] as const).map(([k, title]) =>
-                w.liabilities[k].length === 0 ? null : (
-                  <React.Fragment key={k}>
-                    {title && <T v="label" color="inkSecondary">{title}</T>}
-                    {w.liabilities[k].map((r) => (
-                      <Pressable key={r.liability.id} accessibilityRole="button" accessibilityLabel={r.liability.name} onPress={link('/wealth/liability/[id]', r.liability.id)} style={{ minHeight: 44 }}>
-                        <Card style={{ flexDirection: 'row', justifyContent: 'space-between', gap: th.s.smd, opacity: k === 'active' ? 1 : 0.6 }}>
-                          <View style={{ flex: 1 }}>
-                            <T>{r.liability.name}</T>
-                            <T v="caption" color="inkTertiary">{`${codeLabel('liability.type', r.liability.type)} · ${t('liability.paid_pct')} ${Math.round(r.paidPct)}%`}</T>
-                          </View>
-                          <MoneyText kind="expense" text={m(r.liability.outstandingMinor, r.liability.currency)} />
-                        </Card>
-                      </Pressable>
-                    ))}
-                  </React.Fragment>
-                ),
-              )}
+              <NetWorthHowSheet
+                visible={how}
+                onClose={() => setHow(false)}
+                rows={[
+                  { label: t('wealth.cash'), text: m(w.nw.cashMinor) },
+                  { label: t('wealth.assets'), text: m(w.nw.otherAssetsMinor) },
+                  { label: t('wealth.liabilities'), text: `−${m(w.nw.liabilitiesMinor)}` },
+                  { label: t('wealth.title'), text: m(w.nw.netWorthMinor), strong: true },
+                ]}
+              />
             </>
           );
         }}
       </StateView>
-      <Button kind="secondary" label={t('common.back')} onPress={() => router.back()} />
     </Screen>
   );
 }
 
-function Row({ label, text }: { label: string; text: string }) {
+const TILE = {
+  cash: { Icon: Wallet, tint: 'incomeTint', ink: 'income' },
+  asset: { Icon: House, tint: 'incomeTint', ink: 'income' },
+  debt: { Icon: Landmark, tint: 'expenseTint', ink: 'expense' },
+} as const;
+
+function Tile({ kind }: { kind: keyof typeof TILE }) {
+  const th = useTheme();
+  const { Icon, tint, ink } = TILE[kind];
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-      <T color="inkSecondary">{label}</T>
-      <MoneyText text={text} />
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{ width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: th.c[tint] }}
+    >
+      <Icon color={th.c[ink]} size={20} />
     </View>
   );
+}
+
+/** Dòng một dòng trong danh sách: ô biểu tượng, tên, dòng phụ, giá trị bên phải; bấm được khi có `onPress`. */
+function WealthRow({
+  tile, title, sub, right, onPress, top, dim,
+}: {
+  tile: keyof typeof TILE; title: string; sub: string; right: React.ReactNode; onPress?: () => void; top?: boolean; dim?: boolean;
+}) {
+  const th = useTheme();
+  const body = (
+    <View
+      style={{
+        flexDirection: 'row', alignItems: 'center', gap: th.s.s12, minHeight: 60, paddingHorizontal: th.s.smd, paddingVertical: th.s.ssm,
+        borderTopWidth: top ? 1 : 0, borderTopColor: th.c.hairline, opacity: dim ? 0.6 : 1,
+      }}
+    >
+      <Tile kind={tile} />
+      <View style={{ flex: 1 }}>
+        <T numberOfLines={1} style={{ fontWeight: '500' }}>{title}</T>
+        <T v="caption" color="inkTertiary" numberOfLines={1}>{sub}</T>
+      </View>
+      {right}
+      {onPress && <ChevronRight color={th.c.inkTertiary} size={20} />}
+    </View>
+  );
+  return onPress ? (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${sub}`} onPress={onPress}>
+      {body}
+    </Pressable>
+  ) : (
+    body
+  );
+}
+
+function BreakdownRow({
+  tile, title, sub, text, kind, onPress, top,
+}: {
+  tile: keyof typeof TILE; title: string; sub: string; text: string; kind: 'income' | 'expense'; onPress?: () => void; top?: boolean;
+}) {
+  return <WealthRow tile={tile} title={title} sub={sub} right={<MoneyText text={text} kind={kind} />} onPress={onPress} top={top} />;
 }

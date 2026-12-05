@@ -154,6 +154,35 @@ ALTER TABLE categories ADD COLUMN icon TEXT;
 ALTER TABLE categories ADD COLUMN color TEXT;
 `,
   },
+  {
+    // Gia đình (c20/c22): quyền xem tài khoản chung theo từng thành viên, lý do rời nhóm + đã xem thông báo, mã lời mời,
+    // ngân sách chung, mục tiêu chung và các lần đóng góp (không xóa cứng: voided_at).
+    version: 12,
+    sql: `
+ALTER TABLE family_members ADD COLUMN can_view_shared INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE family_members ADD COLUMN removed_reason TEXT;
+ALTER TABLE family_members ADD COLUMN notice_seen_at TEXT;
+ALTER TABLE family_invites ADD COLUMN code TEXT;
+CREATE TABLE family_budgets (id TEXT PRIMARY KEY, group_id TEXT NOT NULL REFERENCES family_groups(id),
+  amount_minor INTEGER NOT NULL CHECK (amount_minor > 0), currency TEXT NOT NULL, ${AUDIT});
+CREATE UNIQUE INDEX ux_family_budget_group ON family_budgets(group_id) WHERE deleted_at IS NULL;
+CREATE TABLE family_goals (id TEXT PRIMARY KEY, group_id TEXT NOT NULL REFERENCES family_groups(id), name TEXT NOT NULL,
+  target_minor INTEGER NOT NULL CHECK (target_minor > 0), currency TEXT NOT NULL, ${AUDIT});
+CREATE INDEX ix_family_goal_group ON family_goals(group_id);
+CREATE TABLE family_contributions (id TEXT PRIMARY KEY, goal_id TEXT NOT NULL REFERENCES family_goals(id), user_id TEXT NOT NULL,
+  amount_minor INTEGER NOT NULL CHECK (amount_minor > 0), contributed_on TEXT NOT NULL, created_at TEXT NOT NULL, voided_at TEXT);
+CREATE INDEX ix_family_contrib_goal ON family_contributions(goal_id);
+`,
+  },
+  {
+    // Ngân sách chung theo danh mục (tên danh mục, vì danh mục thuộc từng chủ tài khoản). Xóa mềm khi đặt lại.
+    version: 13,
+    sql: `
+CREATE TABLE family_budget_categories (id TEXT PRIMARY KEY, group_id TEXT NOT NULL REFERENCES family_groups(id), name TEXT NOT NULL,
+  amount_minor INTEGER NOT NULL CHECK (amount_minor > 0), ${AUDIT});
+CREATE UNIQUE INDEX ux_family_budget_cat ON family_budget_categories(group_id, name) WHERE deleted_at IS NULL;
+`,
+  },
 ];
 
 /** Áp dụng các migration còn thiếu theo thứ tự; an toàn khi chạy lại. */

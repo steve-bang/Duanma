@@ -146,6 +146,11 @@ Chạy trên **ít nhất một iPhone và một Android thật** (thêm máy c�
 - [ ] Mọi dòng mở đúng màn; công tắc khóa sinh trắc bật/tắt được, không điều hướng khi gạt; Đăng xuất về màn Chào.
 - [ ] VoiceOver/TalkBack đọc "tiêu đề, dòng phụ" cho từng dòng.
 
+## Tài sản ròng (D-80)
+- [ ] Thẻ tổng đúng số; khi nợ lớn hơn tiền + tài sản thì số đỏ và có thẻ nhắc; "Cách tính" mở sheet, bảng số khớp ba dòng bên dưới; bật "Ẩn số dư" thì che cả sheet.
+- [ ] "Xem lịch sử và các mốc": đổi chip 6/12/24 tháng đổi biểu đồ và danh sách; tháng hiện tại ghi "đến hôm nay".
+- [ ] Dòng Tiền mở Tài khoản; dòng tài sản/nợ mở chi tiết; nút + thêm tài sản/khoản nợ.
+
 ## Hiệu năng và độ bền
 - [ ] Dữ liệu lớn (ví dụ 10.000 giao dịch): mở Hoạt động, Báo cáo, "Tải thêm" còn mượt.
 - [ ] Tắt mạng/chế độ máy bay: ứng dụng vẫn dùng bình thường (trừ gửi mã).
@@ -153,3 +158,29 @@ Chạy trên **ít nhất một iPhone và một Android thật** (thêm máy c�
 
 ## Trợ năng
 - [ ] VoiceOver/TalkBack đọc đúng nhãn nút, trường, số tiền; vùng chạm >= 44pt; độ tương phản đủ ở cả sáng/tối.
+
+## Tài sản và Khoản nợ (D-81)
+- [ ] Tài sản ròng → bấm dòng Tài sản / Khoản nợ mở danh sách; trống thì hiện nút Thêm.
+- [ ] Thêm tài sản và khoản nợ: chip loại có biểu tượng; lưu xong quay lại danh sách.
+- [ ] Chi tiết: "Cập nhật giá trị" / "Ghi nhận trả nợ" mở form; Sửa đổi tên, loại, ngày/lãi suất/hạn.
+- [ ] Hộp xác nhận Lưu trữ/Khôi phục và hoàn tác lịch sử (Alert) hoạt động trên thiết bị.
+
+## Gia đình (D-82)
+- [ ] Chưa có nhóm: màn giới thiệu, Tạo nhóm; "Tôi đã nhận lời mời" mở danh sách lời mời.
+- [ ] Mời bằng email, thu hồi; đăng nhập email được mời → Chấp nhận / Từ chối; lời mời hết hạn hiện thông báo.
+- [ ] Chủ nhóm: đổi vai trò, gỡ thành viên (hộp xác nhận), Chuyển quyền, Giải tán, Rời nhóm → hộp "Chọn chủ nhóm mới".
+- [ ] Xóa tài khoản khi là Chủ nhóm: banner, nút xóa bị khóa.
+- [ ] Hộp xác nhận chia sẻ tài khoản (Alert) hoạt động trên thiết bị.
+
+## Gia đình mở rộng (D-83)
+- [ ] Chia sẻ tài khoản qua bảng chọn; dừng chia sẻ ở Quyền riêng tư; thành viên thấy số dư ở Tài khoản chung.
+- [ ] Chủ nhóm tắt "Xem tài khoản chung" của một thành viên → thành viên đó không còn thấy tài khoản chung.
+- [ ] Gửi lại lời mời hết hạn; nhập mã lời mời ở màn Lời mời.
+- [ ] Chip chế độ trên Tổng quan: chuyển Cá nhân/Gia đình, dashboard gia đình đúng số.
+- [ ] Ngân sách gia đình (chỉ Chủ nhóm sửa), mục tiêu chung: tạo, đóng góp, hủy đóng góp.
+- [ ] Thành viên (không phải Chỉ xem) thêm giao dịch vào tài khoản chung của người khác: Hoạt động hiện đúng người ghi; Chỉ xem không thấy nút Thêm giao dịch.
+- [ ] Xóa giao dịch ở Hoạt động: chỉ hiện thùng rác khi được quyền, có hộp xác nhận.
+- [ ] Tài khoản chung bằng USD thiếu tỷ giá: dashboard/ngân sách hiện ghi chú, không cộng nhầm.
+- [ ] Ngân sách gia đình theo danh mục: tổng danh mục vượt hạn mức tổng bị chặn; nhãn Sắp vượt/Vượt hạn mức.
+- [ ] Sửa và xóa mục tiêu chung (chỉ Chủ nhóm).
+- [ ] Bị gỡ khỏi nhóm / nhóm giải tán: hiện thông báo một lần, "Về chế độ cá nhân".

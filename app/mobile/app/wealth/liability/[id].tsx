@@ -5,7 +5,7 @@
  * Phụ thuộc: logic/wealthForm, logic/wealthVm, LedgerService.repayDebt, WealthService, useData, ui.
  */
 import { allBalances } from '@pfm/domain';
-import { hasKey, t, type MessageKey } from '@pfm/i18n';
+import { hasKey, t, tf, type MessageKey } from '@pfm/i18n';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { useHideBalances } from '@/runtime/privacyPref';
@@ -15,7 +15,8 @@ import { formatDate, formatMoney, parseAmountInput } from '@/logic/format';
 import { codeLabel } from '@/logic/labels';
 import { validateAdjustForm, validateRepayForm } from '@/logic/wealthForm';
 import { buildSchedule, changeHistory } from '@/logic/wealthVm';
-import { Button, Card, Choice, Field, MoneyText, ProgressBar, Screen, StateView, T } from '@/components/ui';
+import { Badge, InfoCard } from '@/components/wealthRows';
+import { Button, Card, Choice, Field, MoneyText, PageHeader, ProgressBar, Screen, StateView, T } from '@/components/ui';
 import { useData, useRuntime } from '@/runtime/AppRuntime';
 import { useTheme } from '@/theme';
 
@@ -26,6 +27,7 @@ export default function LiabilityDetail() {
   const { cfg, wealth, ledger, bump } = useRuntime();
   const hide = useHideBalances();
   const { state, reload } = useData();
+  const [panel, setPanel] = useState<'repay' | 'adjust' | null>(null);
   const [accountId, setAccountId] = useState<string>();
   const [principal, setPrincipal] = useState('');
   const [interest, setInterest] = useState('');
@@ -105,18 +107,35 @@ export default function LiabilityDetail() {
           };
           return (
             <>
-              <T v="pageTitle" accessibilityRole="header">{l.name}</T>
+              <PageHeader title={l.name} onBack={() => router.back()} />
               <Card style={{ gap: th.s.ssm }}>
-                <T v="caption" color="inkTertiary">{`${codeLabel('liability.type', l.type)}${l.status === 'settled' ? ` · ${t('liability.settled')}` : l.archived ? ` · ${t('liability.archived_section')}` : ''}`}</T>
-                <T v="label" color="inkSecondary">{t('liability.outstanding')}</T>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: th.s.ssm }}>
+                  <T v="secondary" color="inkSecondary">{t('liability.outstanding')}</T>
+                  <Badge text={`${codeLabel('liability.type', l.type)}${l.status === 'settled' ? ` · ${t('liability.settled')}` : l.archived ? ` · ${t('liability.archived_section')}` : ''}`} />
+                </View>
                 <MoneyText v="amountLg" kind="expense" text={m(l.outstandingMinor)} />
-                <ProgressBar pct={paidPct} color="income" />
-                <T v="secondary" color="inkSecondary">{`${t('liability.paid_pct')}: ${Math.round(paidPct)}% (${m(initial)})`}</T>
-                {l.annualRatePct !== undefined && <T v="secondary" color="inkSecondary">{`${t('liability.rate')}: ${String(l.annualRatePct).replace('.', ',')}`}</T>}
-                {l.dueDate && <T v="secondary" color="inkSecondary">{`${t('liability.due')}: ${formatDate(l.dueDate)}`}</T>}
+                <ProgressBar pct={paidPct} color="primary" />
+                <T v="caption" color="inkTertiary">{tf('liability.paid_of_initial', { pct: Math.round(paidPct), initial: m(initial) })}</T>
               </Card>
+              <InfoCard
+                rows={[
+                  { label: t('liability.paid_principal'), value: m(Math.max(0, initial - l.outstandingMinor)) },
+                  { label: t('liability.rate'), value: l.annualRatePct === undefined ? undefined : `${String(l.annualRatePct).replace('.', ',')}%` },
+                  { label: t('liability.due'), value: l.dueDate ? formatDate(l.dueDate) : undefined },
+                ]}
+              />
+              {fail && !panel && <T v="secondary" color="error" accessibilityLiveRegion="polite">{t(fail)}</T>}
+              {l.status === 'active' && <Button label={t('liability.repay')} onPress={() => setPanel(panel === 'repay' ? null : 'repay')} />}
+              <View style={{ flexDirection: 'row', gap: th.s.ssm }}>
+                <View style={{ flex: 1 }}>
+                  <Button kind="secondary" label={t('liability.adjust')} onPress={() => setPanel(panel === 'adjust' ? null : 'adjust')} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Button kind="secondary" label={t('common.edit')} onPress={() => router.push({ pathname: '/wealth/liability-edit', params: { id: l.id } })} />
+                </View>
+              </View>
 
-              {l.status === 'active' && (
+              {l.status === 'active' && panel === 'repay' && (
                 <>
                   <T v="sectionTitle">{t('liability.repay')}</T>
                   <T v="label">{t('liability.repay.account')}</T>
@@ -144,11 +163,16 @@ export default function LiabilityDetail() {
                 </>
               )}
 
+              {panel === 'adjust' && (
+                <>
               <T v="sectionTitle">{t('liability.adjust')}</T>
               <Field label={t('liability.adjust.new')} value={adjAmount} onChangeText={setAdjAmount} keyboardType="decimal-pad" error={errors.amount} />
               <Field label={t('liability.adjust.reason')} value={adjReason} onChangeText={setAdjReason} error={errors.reason} />
               <T v="caption" color="inkTertiary">{t('liability.adjust.note')}</T>
-              <Button kind="secondary" label={t('liability.adjust')} onPress={adjust} />
+              {fail && <T v="secondary" color="error" accessibilityLiveRegion="polite">{t(fail)}</T>}
+              <Button label={t('liability.adjust')} onPress={adjust} />
+                </>
+              )}
 
               {l.status === 'active' && (
                 <>
@@ -167,7 +191,7 @@ export default function LiabilityDetail() {
                 </>
               )}
 
-              <T v="sectionTitle">{t('liability.history')}</T>
+              <T v="sectionTitle">{`${t('liability.history')} · ${tf('liability.history_count', { n: history.length })}`}</T>
               {history.map((h, i) => (
                 <Card key={i} style={{ gap: 6 }}>
                   <T>{m(h.outstandingMinor)}</T>
@@ -203,7 +227,6 @@ export default function LiabilityDetail() {
           );
         }}
       </StateView>
-      <Button kind="secondary" label={t('common.back')} onPress={() => router.back()} />
     </Screen>
   );
 }

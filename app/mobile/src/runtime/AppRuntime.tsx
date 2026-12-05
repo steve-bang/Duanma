@@ -51,6 +51,7 @@ import { stateFromError, type ScreenState } from '@/logic/screenState';
 import { loadInter } from '@/theme/fontState';
 import { loadThemePref } from '@/theme/preference';
 import { loadHideBalances } from './privacyPref';
+import { loadViewMode } from './viewModePref';
 import { resolveResetDelivery } from '@/logic/resetDelivery';
 import { getDriver } from './db';
 import { noblePasswordHasher } from './hasher';
@@ -157,6 +158,7 @@ export function AppRuntimeProvider({ children }: { children: React.ReactNode }) 
   useEffect(() => {
     void loadThemePref();
     void loadHideBalances();
+    void loadViewMode();
     void loadInter();
     (async () => {
       const uid = await SecureStore.getItemAsync(KEY_USER);

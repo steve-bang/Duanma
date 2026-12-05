@@ -58,6 +58,7 @@ Mỗi file một dòng: mục đích, hàm/thành phần chính, phụ thuộc.
 - mobile/src/logic/activityVm.ts — lọc (từ khóa, loại, tài khoản, danh mục, khoảng ngày) và groupByDay: nhóm theo ngày, dòng hiển thị, tổng thu−chi của ngày.
 - mobile/src/components/activityList.tsx, activityFilterSheet.tsx — ActivityGroups, TxnTile; sheet Bộ lọc. mobile/src/runtime/undoStore.ts, useTxnDelete.ts — ngăn xếp hoàn tác và xóa mềm có xác nhận dùng chung.
 - mobile/src/logic/profileVm.ts — profileCard: chữ cái đầu, tên, email cho thẻ hồ sơ. mobile/src/components/settingsRows.tsx — SettingsGroup, SettingsRow.
+- mobile/src/logic/wealthVm.ts — buildWealth, wealthBreakdown, historyRows; mobile/src/components/netWorthSheet.tsx — sheet "Cách tính"; mobile/app/wealth/history.tsx — Lịch sử tài sản ròng.
 - mobile/src/logic/budgetVm.ts — budgetOverview, daysLeftInMonth, monthSpanLabel, levelBadgeText: dữ liệu màn Ngân sách (thẻ tổng, dòng danh mục, nhãn mức).
 - mobile/src/components/budgetCards.tsx — MonthChip, MonthSheet, BudgetTotalCard, BudgetItemsCard.
 - mobile/src/logic/accountsVm.ts — accountList, accountTxns: tổng số dư, dòng tài khoản, giao dịch của một tài khoản.
@@ -92,7 +93,8 @@ Mỗi file một dòng: mục đích, hàm/thành phần chính, phụ thuộc.
 - data/src/services.ts: RecurringService thêm createRule, updateRule, setRuleStatus; repayDebt kiểm tra tiền tệ + ghi lịch sử. data/src/migrations.ts: v3.
 - mobile/src/logic/wealthVm.ts — buildWealth, buildSchedule, valuationHistory, changeHistory. mobile/src/logic/wealthForm.ts — validateAssetForm/RevalueForm/LiabilityForm/RepayForm/AdjustForm, parsePercent.
 - mobile/src/logic/recurringVm.ts — nextDue, buildRuleRows, buildPending, validateRuleForm. mobile/src/logic/labels.ts — codeLabel (nhãn cho mã loại từ cấu hình).
-- mobile/app/wealth/ index, asset-new, asset/[id], liability-new, liability/[id] — Tài sản ròng, tài sản, khoản nợ.
+- mobile/app/wealth/ index, history, assets, liabilities (danh sách), asset-new, asset-edit, asset/[id], liability-new, liability-edit, liability/[id] — Tài sản ròng, tài sản, khoản nợ. mobile/src/components/wealthRows.tsx — WealthListRow/Card, InfoCard, Badge. mobile/test/wealth-lists.test.ts.
+- mobile/app/family/ index, invite, invites, member, transfer, shared, privacy, activity, budget, budget-edit, goals, goal, goal-new, goal-edit, txn-new — Gia đình (D-84: migration 13 family_budget_categories). mobile/src/components/familyHome.tsx — chip chế độ + dashboard gia đình; mobile/src/runtime/viewModePref.ts; mobile/src/logic/familyForm.ts. mobile/src/components/familyUi.tsx — Avatar, RoleTag, ConfirmDialog. mobile/test/family-vm.test.ts.
 - mobile/app/recurring/ index, edit — Giao dịch định kỳ. mobile/test/wealth-recurring.test.ts — test logic.
 
 - data/src/family.ts — FamilyService: view, createGroup, invite, myInvites, acceptInvite, declineInvite, revokeInvite, changeRole, removeMember, leave, transferOwnership, disband, setAccountShared, visibleAccounts. data/test/family.test.ts, data/test/catalog.test.ts — test gia đình, danh mục, tài khoản. data/src/migrations.ts: v4.
