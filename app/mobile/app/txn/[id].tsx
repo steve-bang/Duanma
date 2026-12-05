@@ -18,8 +18,10 @@ import {
   type EditErrors,
   type EditFormState,
 } from '@/logic/txnEdit';
-import { Button, Choice, Field, Screen, StateView, T } from '@/components/ui';
+import { Button, Choice, Field, PageHeader, Screen, StateView, T } from '@/components/ui';
+import { useTxnDelete } from '@/runtime/useTxnDelete';
 import { useData, useRuntime } from '@/runtime/AppRuntime';
+import { categoryOption } from '@/logic/categoryStyle';
 
 export default function EditTxn() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -29,15 +31,14 @@ export default function EditTxn() {
   const [form, setForm] = useState<EditFormState>();
   const [errors, setErrors] = useState<EditErrors>({});
   const [fail, setFail] = useState<MessageKey>();
+  const confirmDelete = useTxnDelete();
   const shown =
     state.kind === 'ready' && !state.data.txns.some((x) => x.id === id)
       ? ({ kind: 'empty' } as const)
       : state;
   return (
     <Screen>
-      <T v="pageTitle" accessibilityRole="header">
-        {t('txn.edit')}
-      </T>
+      <PageHeader title={t('txn.edit')} onBack={() => router.back()} />
       <StateView
         state={shown}
         onRetry={reload}
@@ -45,7 +46,24 @@ export default function EditTxn() {
       >
         {(d) => {
           const x = d.txns.find((y) => y.id === id)!;
-          if (!isEditable(x)) return <T color="inkSecondary">{t('txn.not_editable')}</T>;
+          const remove = () =>
+            confirmDelete(
+              { id: x.id, version: x.version, isDebt: x.type === 'debt_repayment' },
+              () => router.back(),
+              setFail,
+            );
+          if (!isEditable(x))
+            return (
+              <>
+                <T color="inkSecondary">{t('txn.not_editable')}</T>
+                {fail && (
+                  <T v="secondary" color="error" accessibilityLiveRegion="polite">
+                    {t(fail)}
+                  </T>
+                )}
+                <Button kind="danger" label={t('common.delete')} onPress={remove} />
+              </>
+            );
           const f = form ?? initialEditForm(x, d.accounts, cfg);
           const set = (p: Partial<EditFormState>) => setForm({ ...f, ...p });
           const cats = d.categories.filter((c) => !c.archived && c.type === x.type);
@@ -128,7 +146,7 @@ export default function EditTxn() {
                   <Choice
                     value={f.categoryId}
                     onChange={(categoryId) => set({ categoryId })}
-                    options={cats.map((c) => ({ value: c.id, label: c.name }))}
+                    options={cats.map((c) => categoryOption(c, cfg))}
                     label={t('txn.pick_category')}
                   />
                   {errors.category && (
@@ -163,6 +181,7 @@ export default function EditTxn() {
                 onPress={() => router.replace({ pathname: '/(tabs)/add', params: { from: x.id } })}
               />
               <Button kind="secondary" label={t('common.cancel')} onPress={() => router.back()} />
+              <Button kind="danger" label={t('common.delete')} onPress={remove} />
             </>
           );
         }}

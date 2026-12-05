@@ -38,6 +38,7 @@ Phải xanh trước khi commit. Cổng này gồm kiểm tra kiểu, lint, đ�
 | [docs/device-test-checklist.md](docs/device-test-checklist.md) | Kiểm thử trên máy thật |
 | [docs/traceability.md](docs/traceability.md) | Truy vết yêu cầu → màn hình → mã → test |
 | [docs/roadmap.md](docs/roadmap.md) | Việc đã xong, đang chờ, tồn đọng |
+| [docs/canvas-fidelity.md](docs/canvas-fidelity.md) | Màn nào đã/chưa đúng canvas, phần chưa làm |
 | [docs/faq.md](docs/faq.md) | Câu hỏi thường gặp của người dùng |
 | [docs/incident-response.md](docs/incident-response.md) | Quy trình xử lý sự cố |
 | [docs/support-playbook.md](docs/support-playbook.md) | Cẩm nang hỗ trợ người dùng |

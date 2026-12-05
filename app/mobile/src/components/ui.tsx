@@ -4,7 +4,7 @@
  * Phụ thuộc: ../theme, @pfm/i18n, react-native, lucide-react-native.
  */
 import { t, type MessageKey } from '@pfm/i18n';
-import { AlertCircle, Lock, WifiOff } from 'lucide-react-native';
+import { AlertCircle, Check, ChevronLeft, Eye, EyeOff, Lock, WifiOff } from 'lucide-react-native';
 import React from 'react';
 import {
   ActivityIndicator,
@@ -20,6 +20,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { CategoryTile } from '@/components/categoryIcon';
 import { barLayout } from '@/logic/chart';
 import type { ScreenState } from '@/logic/screenState';
 import { MIN_TOUCH, useTheme, type Palette, type TypeName } from '@/theme';
@@ -236,7 +237,7 @@ export function Choice<V extends string>({
   onChange,
   label,
 }: {
-  options: { value: V; label: string; disabled?: boolean }[];
+  options: { value: V; label: string; disabled?: boolean; look?: { icon: string; color: string } }[];
   value?: V;
   onChange: (v: V) => void;
   label?: string;
@@ -261,13 +262,16 @@ export function Choice<V extends string>({
               minHeight: MIN_TOUCH,
               paddingHorizontal: th.s.smd,
               borderRadius: th.r.pill,
-              justifyContent: 'center',
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: th.s.ssm,
               backgroundColor: on ? th.c.primaryTint : th.c.surface,
               borderWidth: 1,
               borderColor: on ? th.c.primary : th.c.borderControl,
               opacity: o.disabled ? 0.4 : 1,
             }}
           >
+            {o.look && <CategoryTile icon={o.look.icon} color={o.look.color} size={24} />}
             <T v="secondary" color={on ? 'primary' : 'ink'}>
               {o.label}
             </T>
@@ -368,7 +372,7 @@ export function MultiChoice({
   onChange,
   label,
 }: {
-  options: { value: string; label: string }[];
+  options: { value: string; label: string; look?: { icon: string; color: string } }[];
   values: string[];
   onChange: (v: string[]) => void;
   label?: string;
@@ -391,12 +395,15 @@ export function MultiChoice({
               minHeight: MIN_TOUCH,
               paddingHorizontal: th.s.smd,
               borderRadius: th.r.pill,
-              justifyContent: 'center',
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: th.s.ssm,
               backgroundColor: on ? th.c.primaryTint : th.c.surface,
               borderWidth: 1,
               borderColor: on ? th.c.primary : th.c.borderControl,
             }}
           >
+            {o.look && <CategoryTile icon={o.look.icon} color={o.look.color} size={24} />}
             <T v="secondary" color={on ? 'primary' : 'ink'}>
               {o.label}
             </T>
@@ -658,5 +665,168 @@ export function Fab({ label, onPress, children }: { label: string; onPress: () =
     >
       {children}
     </Pressable>
+  );
+}
+
+/** Ô nhập mật khẩu có nút hiện/ẩn (AUTH-02/03); trạng thái hiện/ẩn chỉ nằm trong ô này, không lưu. */
+export function PasswordField({
+  label,
+  error,
+  help,
+  ...input
+}: Omit<TextInputProps, 'secureTextEntry'> & { label: string; error?: MessageKey | string; help?: string }) {
+  const th = useTheme();
+  const [visible, setVisible] = React.useState(false);
+  const msg = error ? (error.includes('.') ? t(error as MessageKey) : error) : undefined;
+  return (
+    <View style={{ gap: th.s.ssm }}>
+      <T v="label">{label}</T>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          minHeight: 48,
+          borderRadius: th.r.sm,
+          borderWidth: 1,
+          borderColor: msg ? th.c.error : th.c.borderControl,
+          backgroundColor: th.c.surface,
+        }}
+      >
+        <TextInput
+          {...input}
+          secureTextEntry={!visible}
+          autoCapitalize="none"
+          autoCorrect={false}
+          accessibilityLabel={label}
+          placeholderTextColor={th.c.inkTertiary}
+          style={{ flex: 1, minHeight: 46, color: th.c.ink, paddingHorizontal: th.s.s12, fontSize: 16 }}
+        />
+        <IconButton
+          label={visible ? t('auth.password.hide') : t('auth.password.show')}
+          onPress={() => setVisible((v) => !v)}
+        >
+          {visible ? <EyeOff color={th.c.inkSecondary} size={20} /> : <Eye color={th.c.inkSecondary} size={20} />}
+        </IconButton>
+      </View>
+      {msg ? (
+        <T v="secondary" color="error" accessibilityLiveRegion="polite">
+          {msg}
+        </T>
+      ) : help ? (
+        <T v="secondary" color="inkTertiary">
+          {help}
+        </T>
+      ) : null}
+    </View>
+  );
+}
+
+/** Hộp tích có nhãn (vùng chạm >= 44pt); nhãn là nội dung tùy ý để chèn liên kết. */
+export function Checkbox({
+  checked,
+  onChange,
+  label,
+  children,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  /** Nhãn truy cập đọc bằng trình đọc màn hình. */
+  label: string;
+  children: React.ReactNode;
+}) {
+  const th = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked }}
+      accessibilityLabel={label}
+      onPress={() => onChange(!checked)}
+      style={{ flexDirection: 'row', alignItems: 'flex-start', gap: th.s.s12, minHeight: MIN_TOUCH }}
+    >
+      <View
+        style={{
+          width: 24,
+          height: 24,
+          marginTop: 2,
+          borderRadius: 6,
+          borderWidth: 1.5,
+          borderColor: checked ? th.c.primary : th.c.borderControl,
+          backgroundColor: checked ? th.c.primary : th.c.surface,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        {checked ? <Check color={th.c.onPrimary} size={16} /> : null}
+      </View>
+      <View style={{ flex: 1 }}>{children}</View>
+    </Pressable>
+  );
+}
+
+/** Thanh tiêu đề màn con: mũi tên quay lại, tiêu đề và (tùy chọn) một nút hành động bên phải (theo canvas). */
+export function PageHeader({
+  title,
+  onBack,
+  right,
+}: {
+  title: string;
+  onBack: () => void;
+  right?: React.ReactNode;
+}) {
+  const th = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: th.s.ssm, minHeight: MIN_TOUCH }}>
+      <IconButton label={t('common.back')} onPress={onBack}>
+        <ChevronLeft color={th.c.ink} size={24} />
+      </IconButton>
+      <View style={{ flex: 1 }}>
+        <T v="pageTitle" accessibilityRole="header" numberOfLines={1}>
+          {title}
+        </T>
+      </View>
+      {right}
+    </View>
+  );
+}
+
+/** Tab gạch chân (theo canvas): mỗi tab một vùng chạm >= 44pt, tab đang chọn có gạch dưới màu chính. */
+export function UnderlineTabs<V extends string>({
+  value,
+  onChange,
+  options,
+}: {
+  value: V;
+  onChange: (v: V) => void;
+  options: Array<{ value: V; label: string }>;
+}) {
+  const th = useTheme();
+  return (
+    <View
+      accessibilityRole="tablist"
+      style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: th.c.hairline }}
+    >
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            onPress={() => onChange(o.value)}
+            style={{
+              minHeight: MIN_TOUCH,
+              paddingHorizontal: th.s.smd,
+              justifyContent: 'center',
+              borderBottomWidth: 2,
+              borderBottomColor: on ? th.c.primary : 'transparent',
+            }}
+          >
+            <T color={on ? 'primary' : 'inkSecondary'} style={{ fontWeight: on ? '600' : '400' }}>
+              {o.label}
+            </T>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }

@@ -2,6 +2,28 @@
 
 ## [Unreleased]
 
+### Added (Đăng nhập/Đăng ký và Tổng quan theo canvas, D-74)
+- Màn Chào; đăng ký có tên hiển thị, đồng ý Điều khoản, hiện/ẩn mật khẩu (đăng nhập cũng có mắt hiện/ẩn). Migration 10 lưu tên hiển thị và bằng chứng đồng ý Điều khoản; cấu hình `legal.*`, `home.recentCount`.
+- Tổng quan có chip chọn kỳ (dùng chung với Báo cáo), thẻ Thu/Chi theo kỳ, ngân sách tháng, giao dịch gần đây.
+
+### Changed (Cài đặt theo canvas, D-79)
+- Tab Cài đặt có thẻ hồ sơ (tên, email, gói) và các dòng có biểu tượng gom nhóm; Đăng xuất là dòng riêng ở cuối.
+
+### Changed (Hoạt động theo canvas, D-78)
+- Giao dịch nhóm theo ngày (tổng thu−chi từng ngày), dòng có biểu tượng; tìm kiếm gọn; sheet bộ lọc (loại, tài khoản, danh mục, khoảng ngày). Nút Xóa chuyển vào màn sửa; Hoàn tác vẫn ở Hoạt động.
+
+### Changed (Ngân sách theo canvas, D-77)
+- Chip tháng + sheet chọn tháng, thẻ Ngân sách tổng (số đã chi, Còn/Vượt, Còn N ngày), danh sách theo danh mục có biểu tượng và nhãn mức; Xóa chuyển vào màn sửa. Cấu hình `budgetMonths`.
+
+### Changed (Danh mục theo canvas, D-75)
+- Màn Danh mục có tab Chi/Thu, biểu tượng và màu từng danh mục, màn tạo/sửa riêng với bảng chọn biểu tượng/màu; mục "Danh mục đã lưu trữ". Migration 11, cấu hình `categoryStyle`; `PageHeader`, `UnderlineTabs` dùng chung. Chip chọn danh mục ở form giao dịch, ngân sách, định kỳ và onboarding có biểu tượng màu.
+
+### Changed (Tài khoản theo canvas, D-76)
+- Danh sách tài khoản có tổng số dư, biểu tượng loại, mục đã lưu trữ; màn chi tiết mới (số dư, Chuyển, Điều chỉnh, giao dịch gần đây, menu Sửa/Lưu trữ); màn tạo có thẻ chọn loại. Form sửa chuyển sang `accounts/edit`.
+
+### Fixed (D-73)
+- Ô nhập tiền nhận hậu tố từ cấu hình ("5tr", "45k"); số không đọc được báo đúng lỗi; bấm lại loại giao dịch đang chọn không xóa tài khoản/danh mục đã chọn.
+
 ### Fixed (Dự báo, D-72)
 - Dự báo không còn tính hai lần khoản định kỳ (chi tiêu trung bình chỉ gồm khoản chi linh hoạt) và tính cả lần định kỳ đang chờ xác nhận.
 

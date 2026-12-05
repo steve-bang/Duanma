@@ -109,6 +109,15 @@ export interface AppConfig {
   passwordHistoryCount: number;
   /** Độ dài tối đa của tên tài khoản/danh mục (ký tự). */
   nameMaxLength: number;
+  /**
+   * Pháp lý (D-73): đường dẫn tới Điều khoản và Chính sách quyền riêng tư (null = chưa có, [CẦN ĐIỀN]: chưa hiện thành liên kết),
+   * phiên bản điều khoản được lưu cùng thời điểm người dùng đồng ý khi đăng ký.
+   */
+  legal: { termsUrl: string | null; privacyUrl: string | null; termsVersion: string };
+  /** Màn Tổng quan: số giao dịch gần đây hiển thị. */
+  home: { recentCount: number };
+  /** Danh sách tháng trong sheet chọn tháng của màn Ngân sách: số tháng quá khứ và tương lai so với tháng hiện tại. */
+  budgetMonths: { back: number; ahead: number };
   /** Cỡ tối đa (ký tự) của tệp sao lưu khi khôi phục; lớn hơn bị từ chối để tránh treo máy. */
   restoreMaxChars: number;
   plans: Record<PlanId, PlanLimits>;
@@ -125,6 +134,16 @@ export interface AppConfig {
     income: string[];
     preselected: string[];
     required: string[];
+  };
+  /**
+   * Kiểu hiển thị danh mục (CAT-02): khóa biểu tượng và màu nền được phép chọn, kiểu cho từng mã danh mục mặc định,
+   * và biểu tượng dùng khi danh mục chưa có kiểu. Khóa biểu tượng ánh xạ sang hình ở tầng giao diện.
+   */
+  categoryStyle: {
+    icons: string[];
+    colors: string[];
+    fallbackIcon: string;
+    defaults: Record<string, { icon: string; color: string }>;
   };
   /** Tên cờ tính năng bật/tắt. */
   featureFlags: Record<string, boolean>;
@@ -167,6 +186,68 @@ export const defaultConfig: AppConfig = {
   passwordHistoryCount: 3,
   nameMaxLength: 40,
   restoreMaxChars: 20_000_000,
+  legal: { termsUrl: null, privacyUrl: null, termsVersion: '1' },
+  categoryStyle: {
+    icons: [
+      'utensils',
+      'coffee',
+      'car',
+      'bus',
+      'house',
+      'shopping-bag',
+      'shopping-cart',
+      'film',
+      'music',
+      'heart-pulse',
+      'dumbbell',
+      'graduation-cap',
+      'receipt',
+      'plane',
+      'gift',
+      'baby',
+      'paw-print',
+      'smartphone',
+      'wrench',
+      'briefcase',
+      'award',
+      'landmark',
+      'trending-up',
+      'piggy-bank',
+      'wallet',
+      'tag',
+      'ellipsis',
+    ],
+    colors: [
+      '#5B50EA',
+      '#0F8B8D',
+      '#B7791F',
+      '#8E44AD',
+      '#5A6B82',
+      '#D14B64',
+      '#2E8B57',
+      '#2F6FDE',
+    ],
+    fallbackIcon: 'tag',
+    defaults: {
+      food: { icon: 'utensils', color: '#5B50EA' },
+      transport: { icon: 'car', color: '#0F8B8D' },
+      housing: { icon: 'house', color: '#B7791F' },
+      shopping: { icon: 'shopping-bag', color: '#8E44AD' },
+      entertainment: { icon: 'film', color: '#D14B64' },
+      health: { icon: 'heart-pulse', color: '#2E8B57' },
+      education: { icon: 'graduation-cap', color: '#2F6FDE' },
+      bills: { icon: 'receipt', color: '#B7791F' },
+      travel: { icon: 'plane', color: '#0F8B8D' },
+      gift: { icon: 'gift', color: '#D14B64' },
+      other_expense: { icon: 'ellipsis', color: '#5A6B82' },
+      salary: { icon: 'briefcase', color: '#0F8B8D' },
+      bonus: { icon: 'gift', color: '#8E44AD' },
+      other_income: { icon: 'ellipsis', color: '#5A6B82' },
+      bank_fee: { icon: 'landmark', color: '#5A6B82' },
+    },
+  },
+  home: { recentCount: 5 },
+  budgetMonths: { back: 12, ahead: 3 },
   ui: { fontWaitMs: 2500 },
   recurring: { autoCatchUpMax: 31 },
   txn: {
@@ -235,6 +316,10 @@ export function resolveConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     txn: { ...defaultConfig.txn, ...overrides.txn },
     recurring: { ...defaultConfig.recurring, ...overrides.recurring },
     security: { ...defaultConfig.security, ...overrides.security },
+    legal: { ...defaultConfig.legal, ...overrides.legal },
+    home: { ...defaultConfig.home, ...overrides.home },
+    budgetMonths: { ...defaultConfig.budgetMonths, ...overrides.budgetMonths },
+    categoryStyle: { ...defaultConfig.categoryStyle, ...overrides.categoryStyle },
     login: { ...defaultConfig.login, ...overrides.login },
     passwordReset: {
       ...defaultConfig.passwordReset,

@@ -68,16 +68,24 @@ export function parseAmountText(
 }
 
 /** Như `parseAmountText` nhưng chỉ trả số (hoặc null) — cho nơi không cần phân biệt lý do. */
-export function parseAmountInput(text: string, exponent: number): number | null {
-  const r = parseAmountText(text, exponent);
+export function parseAmountInput(
+  text: string,
+  exponent: number,
+  suffixes: Record<string, number> = amountSuffixes,
+): number | null {
+  const r = parseAmountText(text, exponent, suffixes);
   return r.ok ? r.minor : null;
 }
 
 /** Như `parseAmountInput` nhưng chấp nhận dấu âm đứng đầu ("-5.000.000" hoặc "−5.000.000") — cho số dư của tài khoản cho phép âm. */
-export function parseSignedAmountInput(text: string, exponent: number): number | null {
+export function parseSignedAmountInput(
+  text: string,
+  exponent: number,
+  suffixes: Record<string, number> = amountSuffixes,
+): number | null {
   const s = text.trim();
   const neg = /^[-−]/.test(s);
-  const v = parseAmountInput(neg ? s.slice(1) : s, exponent);
+  const v = parseAmountInput(neg ? s.slice(1) : s, exponent, suffixes);
   return v === null ? null : neg && v !== 0 ? -v : v;
 }
 
@@ -125,6 +133,12 @@ export function localToday(now: Date): string {
   }
   const p = (n: number) => String(n).padStart(2, '0');
   return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
+}
+
+let amountSuffixes: Record<string, number> = {};
+/** Đặt các hậu tố số tiền (k, tr, tỷ…) từ cấu hình để MỌI ô nhập tiền hiểu giống nhau, không chỉ màn Thêm giao dịch. */
+export function configureAmountSuffixes(sfx: Record<string, number> | undefined): void {
+  amountSuffixes = sfx ?? {};
 }
 
 let appTimeZone: string | undefined;

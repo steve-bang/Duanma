@@ -35,9 +35,9 @@ function seed() {
 describe('migration', () => {
   it('chạy lại an toàn và ghi phiên bản', () => {
     const db = memoryDriver();
-    expect(migrate(db)).toBe(9);
-    expect(migrate(db)).toBe(9);
-    expect(db.all('SELECT * FROM schema_version').length).toBe(9);
+    expect(migrate(db)).toBe(11);
+    expect(migrate(db)).toBe(11);
+    expect(db.all('SELECT * FROM schema_version').length).toBe(11);
   });
 });
 

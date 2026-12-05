@@ -233,15 +233,27 @@ export class LedgerService {
   }
 
   /** Sửa tên hoặc lưu trữ/khôi phục danh mục; lịch sử giao dịch giữ nguyên tham chiếu (CAT-BR). */
-  editCategory(id: ID, patch: { name?: string; archived?: boolean }): void {
+  editCategory(
+    id: ID,
+    patch: { name?: string; archived?: boolean; icon?: string; color?: string },
+  ): void {
     const c = this.repos.listCategories().find((x) => x.id === id);
     if (!c) throw new DomainError('invalid_input', 'category');
     // Danh mục mặc định không đổi tên (CAT-BR-006) nhưng ẩn/hiện được (D-68).
-    if (c.isDefault && patch.name !== undefined) throw new DomainError('permission_denied');
+    if (
+      c.isDefault &&
+      (patch.name !== undefined || patch.icon !== undefined || patch.color !== undefined)
+    )
+      throw new DomainError('permission_denied');
+    this.assertCategoryStyle(patch.icon, patch.color);
     const name = patch.name === undefined ? undefined : this.assertName(patch.name);
     const willBeActive = patch.archived === undefined ? !c.archived : !patch.archived;
     if (willBeActive) this.assertUniqueCategoryName(name ?? c.name, c.type, c.id);
-    this.repos.updateCategory(id, { name, archived: patch.archived }, this.nowIso());
+    this.repos.updateCategory(
+      id,
+      { name, archived: patch.archived, icon: patch.icon, color: patch.color },
+      this.nowIso(),
+    );
   }
 
   /** Sửa tên tài khoản hoặc cho phép số dư âm; không tắt "cho phép âm" khi số dư đang âm (ACC-BR). */
@@ -268,12 +280,22 @@ export class LedgerService {
     return next;
   }
 
+  /** Gán biểu tượng/màu cho danh mục mặc định đã có từ bản cũ (chưa có kiểu); chạy lặp lại không đổi gì. */
+  backfillDefaultCategoryStyles(
+    items: Array<Pick<Category, 'name' | 'type'> & { icon: string; color: string }>,
+  ): void {
+    for (const it of items)
+      this.repos.setDefaultCategoryStyle(it.name.trim(), it.type, it.icon, it.color);
+  }
+
   /**
    * Nạp danh mục mặc định (D-10) đúng một lần: chỉ khi người dùng chưa có danh mục nào (kể cả đã lưu trữ).
    * @param items tên đã dịch theo ngôn ngữ hiện tại, lấy từ cấu hình + i18n ở tầng giao diện
    * @returns số danh mục đã tạo
    */
-  seedDefaultCategories(items: Array<Pick<Category, 'name' | 'type'>>): number {
+  seedDefaultCategories(
+    items: Array<Pick<Category, 'name' | 'type'> & { icon?: string; color?: string }>,
+  ): number {
     return this.repos.atomic(() => {
       if (this.repos.listCategories().length > 0) return 0;
       const now = this.nowIso();
@@ -288,6 +310,8 @@ export class LedgerService {
           type: it.type,
           isDefault: true,
           archived: false,
+          ...(it.icon ? { icon: it.icon } : {}),
+          ...(it.color ? { color: it.color } : {}),
           version: 1,
           createdAt: now,
           updatedAt: now,
@@ -298,8 +322,18 @@ export class LedgerService {
     });
   }
 
-  createCategory(input: Pick<Category, 'name' | 'type'>): Category {
+  /** Biểu tượng và màu phải nằm trong danh sách cấu hình (không nhận giá trị tùy ý). */
+  private assertCategoryStyle(icon?: string, color?: string): void {
+    const st = this.cfg.categoryStyle;
+    if (icon !== undefined && !st.icons.includes(icon))
+      throw new DomainError('invalid_input', 'category_icon');
+    if (color !== undefined && !st.colors.includes(color))
+      throw new DomainError('invalid_input', 'category_color');
+  }
+
+  createCategory(input: Pick<Category, 'name' | 'type' | 'icon' | 'color'>): Category {
     this.assertName(input.name);
+    this.assertCategoryStyle(input.icon, input.color);
     this.assertUniqueCategoryName(input.name, input.type);
     const now = this.nowIso();
     const c: Category = {
@@ -309,6 +343,8 @@ export class LedgerService {
       type: input.type,
       isDefault: false,
       archived: false,
+      ...(input.icon ? { icon: input.icon } : {}),
+      ...(input.color ? { color: input.color } : {}),
       version: 1,
       createdAt: now,
       updatedAt: now,

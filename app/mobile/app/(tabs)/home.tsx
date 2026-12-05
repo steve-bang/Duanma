@@ -5,18 +5,32 @@
  */
 import { t, tf } from '@pfm/i18n';
 import { useRouter } from 'expo-router';
-import { Eye, EyeOff, Plus } from 'lucide-react-native';
-import React, { useMemo } from 'react';
+import { CalendarDays, ChevronDown, ChevronRight, Eye, EyeOff, Plus } from 'lucide-react-native';
+import { ArrowDownLeft, ArrowUpRight } from 'lucide-react-native';
+import React, { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { buildHome } from '@/logic/homeVm';
+import { RecentRowsCard } from '@/components/recentRowsCard';
+import { buildHome, homeBudget, recentRows } from '@/logic/homeVm';
+import { buildFilteredReport } from '@/logic/periodReport';
+import { FilterSheet, periodChipLabel } from '@/components/reportFilter';
+import { useReportFilter } from '@/runtime/reportFilterStore';
 import { buildPending } from '@/logic/recurringVm';
 import { budgetAlerts, buildBudgetRows } from '@/logic/planVm';
 import { formatMoney, localToday } from '@/logic/format';
 import { readyOrEmpty } from '@/logic/screenState';
-import { Card, Fab, IconButton, MoneyText, Screen, StateView, T } from '@/components/ui';
+import {
+  Card,
+  Fab,
+  IconButton,
+  MoneyText,
+  ProgressBar,
+  Screen,
+  StateView,
+  T,
+} from '@/components/ui';
 import { useData, useRuntime } from '@/runtime/AppRuntime';
 import { setHideBalances, useHideBalances } from '@/runtime/privacyPref';
-import { useTheme } from '@/theme';
+import { MIN_TOUCH, useTheme } from '@/theme';
 
 export default function HomeScreen() {
   const { cfg } = useRuntime();
@@ -24,6 +38,8 @@ export default function HomeScreen() {
   const th = useTheme();
   const router = useRouter();
   const hide = useHideBalances();
+  const filter = useReportFilter();
+  const [sheet, setSheet] = useState(false);
   const shown = useMemo(
     () =>
       state.kind === 'ready'
@@ -53,19 +69,85 @@ export default function HomeScreen() {
           const pendingCount = buildPending(d.rules, d.occurrences).length;
           const today = localToday(new Date());
           const alerts = budgetAlerts(
-            buildBudgetRows(d.budgets, today.slice(0, 7), d.accounts, d.categories, d.txns, d.rates, today, cfg),
+            buildBudgetRows(
+              d.budgets,
+              today.slice(0, 7),
+              d.accounts,
+              d.categories,
+              d.txns,
+              d.rates,
+              today,
+              cfg,
+            ),
           ).slice(0, 3);
-          const h = buildHome(
-            d.accounts,
+          const h = buildHome(d.accounts, d.txns, d.assets, d.liabilities, d.rates, today, cfg);
+          // Thu/Chi theo kỳ chung với Báo cáo (chỉ lấy kỳ, không lọc tài khoản); ngân sách chỉ hiện khi xem theo một tháng.
+          const pf = { ...filter, accountId: undefined };
+          const rep = buildFilteredReport(d.accounts, d.txns, d.rates, pf, today, cfg);
+          const budget =
+            pf.kind === 'month'
+              ? homeBudget(
+                  buildBudgetRows(
+                    d.budgets,
+                    pf.anchor,
+                    d.accounts,
+                    d.categories,
+                    d.txns,
+                    d.rates,
+                    today,
+                    cfg,
+                  ),
+                )
+              : null;
+          const recent = recentRows(
             d.txns,
-            d.assets,
-            d.liabilities,
-            d.rates,
-            localToday(new Date()),
+            d.accounts,
+            d.categories,
+            today,
+            cfg.home.recentCount,
             cfg,
           );
           return (
             <>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: th.s.ssm,
+                }}
+              >
+                <T v="pageTitle" accessibilityRole="header">
+                  {t('tab.home')}
+                </T>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${t('home.period')}: ${periodChipLabel(pf)}`}
+                  onPress={() => setSheet(true)}
+                  style={{
+                    minHeight: MIN_TOUCH,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: th.s.sxs,
+                    paddingHorizontal: th.s.smd,
+                    borderRadius: th.r.pill,
+                    borderWidth: 1,
+                    borderColor: th.c.borderControl,
+                    backgroundColor: th.c.surface,
+                  }}
+                >
+                  <CalendarDays color={th.c.inkSecondary} size={16} />
+                  <T v="secondary">{periodChipLabel(pf)}</T>
+                  <ChevronDown color={th.c.inkSecondary} size={16} />
+                </Pressable>
+              </View>
+              <FilterSheet
+                visible={sheet}
+                onClose={() => setSheet(false)}
+                accounts={d.accounts}
+                showAccount={false}
+                note={t('home.period_note')}
+              />
               <Card>
                 <View
                   style={{
@@ -94,13 +176,74 @@ export default function HomeScreen() {
                     {t('home.fx_note')}
                   </T>
                 )}
+                <Pressable
+                  accessibilityRole="link"
+                  accessibilityLabel={tf('home.accounts_link', { n: h.accounts.length })}
+                  onPress={() => router.push('/accounts')}
+                  style={{
+                    minHeight: MIN_TOUCH,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: th.s.sxs,
+                  }}
+                >
+                  <T v="secondary" color="primary">
+                    {tf('home.accounts_link', { n: h.accounts.length })}
+                  </T>
+                  <ChevronRight color={th.c.primary} size={16} />
+                </Pressable>
               </Card>
-              <Card style={{ gap: th.s.ssm }}>
-                <T v="cardTitle">{t('home.this_month')}</T>
-                <Row label={t('home.income')} text={m(h.incomeMinor)} kind="income" />
-                <Row label={t('home.expense')} text={m(h.expenseMinor)} kind="expense" />
-                <Row label={t('home.net')} text={m(h.netMinor)} />
-              </Card>
+              <View style={{ flexDirection: 'row', gap: th.s.ssm }}>
+                <FlowCard
+                  kind="income"
+                  label={t('home.income')}
+                  text={m(rep.incomeMinor, rep.currency)}
+                />
+                <FlowCard
+                  kind="expense"
+                  label={t('home.expense')}
+                  text={m(rep.expenseMinor, rep.currency)}
+                />
+              </View>
+              {budget && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('home.budget.title')}
+                  onPress={() => router.push('/(tabs)/budgets')}
+                  style={{ minHeight: MIN_TOUCH }}
+                >
+                  <Card style={{ gap: th.s.ssm }}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                      <T v="cardTitle">{t('home.budget.title')}</T>
+                      <T
+                        v="cardTitle"
+                        color={budget.level === 'over' ? 'error' : 'ink'}
+                      >{`${budget.pct}%`}</T>
+                    </View>
+                    <ProgressBar
+                      pct={Math.min(100, budget.pct)}
+                      color={
+                        budget.level === 'over'
+                          ? 'error'
+                          : budget.level === 'ok'
+                            ? 'primary'
+                            : 'warning'
+                      }
+                    />
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                      <T
+                        v="secondary"
+                        color="inkSecondary"
+                      >{`${t('home.budget.spent')} ${m(budget.spentMinor)}`}</T>
+                      <T v="secondary" color={budget.remainingMinor < 0 ? 'error' : 'inkSecondary'}>
+                        {budget.remainingMinor < 0
+                          ? `${t('home.budget.over')} ${m(-budget.remainingMinor)}`
+                          : `${t('home.budget.remaining')} ${m(budget.remainingMinor)}`}
+                      </T>
+                    </View>
+                  </Card>
+                </Pressable>
+              )}
               {alerts.length > 0 && (
                 <Pressable
                   accessibilityRole="button"
@@ -111,7 +254,11 @@ export default function HomeScreen() {
                   <Card style={{ gap: th.s.ssm }}>
                     <T v="cardTitle">{t('budget.alert.title')}</T>
                     {alerts.map((r) => (
-                      <T key={r.budget.id} v="secondary" color={r.level === 'over' ? 'error' : 'warning'}>
+                      <T
+                        key={r.budget.id}
+                        v="secondary"
+                        color={r.level === 'over' ? 'error' : 'warning'}
+                      >
                         {`${tf('budget.alert.crossed', {
                           name: r.scopeNames ? r.scopeNames.join(', ') : t('budget.alert.total'),
                           pct: Math.round(r.progress.usageRatio * 100),
@@ -144,16 +291,32 @@ export default function HomeScreen() {
                   <MoneyText text={m(h.netWorthMinor)} />
                 </Card>
               </Pressable>
-              <T v="sectionTitle">{t('home.accounts')}</T>
-              {h.accounts.map(({ account, balanceMinor }) => (
-                <Card
-                  key={account.id}
-                  style={{ flexDirection: 'row', justifyContent: 'space-between', minHeight: 44 }}
+              <View
+                style={{
+                  flexDirection: 'row',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                }}
+              >
+                <T v="sectionTitle" accessibilityRole="header">
+                  {t('home.recent')}
+                </T>
+                <Pressable
+                  accessibilityRole="link"
+                  accessibilityLabel={t('home.see_all')}
+                  onPress={() => router.push('/(tabs)/activity')}
+                  style={{ minHeight: MIN_TOUCH, justifyContent: 'center' }}
                 >
-                  <T>{account.name}</T>
-                  <MoneyText text={m(balanceMinor, account.currency)} />
-                </Card>
-              ))}
+                  <T v="secondary" color="primary">
+                    {t('home.see_all')}
+                  </T>
+                </Pressable>
+              </View>
+              {recent.length === 0 ? (
+                <T color="inkSecondary">{t('home.recent.empty')}</T>
+              ) : (
+                <RecentRowsCard rows={recent} hide={hide} onPress={() => router.push('/(tabs)/activity')} />
+              )}
             </>
           );
         }}
@@ -162,11 +325,37 @@ export default function HomeScreen() {
   );
 }
 
-function Row({ label, text, kind }: { label: string; text: string; kind?: 'income' | 'expense' }) {
+function FlowCard({
+  kind,
+  label,
+  text,
+}: {
+  kind: 'income' | 'expense';
+  label: string;
+  text: string;
+}) {
+  const th = useTheme();
+  const Icon = kind === 'income' ? ArrowDownLeft : ArrowUpRight;
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-      <T color="inkSecondary">{label}</T>
-      <MoneyText text={text} kind={kind} />
-    </View>
+    <Card style={{ flex: 1, gap: th.s.ssm }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: th.s.ssm }}>
+        <View
+          style={{
+            width: 28,
+            height: 28,
+            borderRadius: 14,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: kind === 'income' ? th.c.incomeTint : th.c.expenseTint,
+          }}
+        >
+          <Icon color={kind === 'income' ? th.c.income : th.c.expense} size={16} />
+        </View>
+        <T v="secondary" color="inkSecondary">
+          {label}
+        </T>
+      </View>
+      <MoneyText v="cardTitle" text={text} kind={kind} />
+    </Card>
   );
 }

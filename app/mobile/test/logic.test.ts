@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { defaultConfig as cfg } from '@pfm/config';
 import { DomainError, type Account, type Txn } from '@pfm/domain';
-import { formatDate, formatMoney, localToday, parseAmountInput, parseDateInput } from '../src/logic/format';
+import {
+  configureAmountSuffixes,
+  formatDate,
+  formatMoney,
+  localToday,
+  parseAmountInput,
+  parseDateInput,
+  parseSignedAmountInput,
+} from '../src/logic/format';
 import { validateTxnForm, type TxnFormState } from '../src/logic/txnForm';
 import { readyOrEmpty, stateFromError } from '../src/logic/screenState';
 import { buildCategoryBreakdown, buildHome } from '../src/logic/homeVm';
@@ -118,5 +126,21 @@ describe('nhập số dư có dấu âm', () => {
     expect(parseSignedAmountInput('2.000', 0)).toBe(2000);
     expect(parseSignedAmountInput('-0', 0)).toBe(0);
     expect(parseSignedAmountInput('abc', 0)).toBeNull();
+  });
+});
+
+describe('ô nhập tiền dùng chung hậu tố từ cấu hình (D-73)', () => {
+  it('"5tr", "50k", "1,5tr" hợp lệ ở mọi ô nhập khi runtime đã nạp cấu hình; chưa nạp thì chỉ nhận số thuần', () => {
+    expect(parseAmountInput('5tr', 0)).toBeNull();
+    configureAmountSuffixes(cfg.txn.amountSuffixes);
+    try {
+      expect(parseAmountInput('5tr', 0)).toBe(5_000_000);
+      expect(parseAmountInput('50k', 0)).toBe(50_000);
+      expect(parseAmountInput('1,5tr', 0)).toBe(1_500_000);
+      expect(parseSignedAmountInput('-2tr', 0)).toBe(-2_000_000);
+      expect(parseAmountInput('abc', 0)).toBeNull();
+    } finally {
+      configureAmountSuffixes(undefined);
+    }
   });
 });

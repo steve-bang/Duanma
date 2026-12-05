@@ -12,6 +12,7 @@ import { codeLabel } from '@/logic/labels';
 import { validateRuleForm, type RuleFormState } from '@/logic/recurringVm';
 import { Button, Choice, Field, Screen, StateView, T } from '@/components/ui';
 import { useData, useRuntime } from '@/runtime/AppRuntime';
+import { categoryOption } from '@/logic/categoryStyle';
 
 const FREQ = ['day', 'week', 'month', 'year'] as const;
 
@@ -68,7 +69,7 @@ export default function RecurringEdit() {
               {cats.length === 0 ? (
                 <T v="secondary" color="inkSecondary">{t('recurring.no_category')}</T>
               ) : (
-                <Choice value={f.categoryId} onChange={(categoryId) => set({ categoryId })} options={cats.map((c) => ({ value: c.id, label: c.name }))} />
+                <Choice value={f.categoryId} onChange={(categoryId) => set({ categoryId })} options={cats.map((c) => categoryOption(c, cfg))} />
               )}
               {errors.category && <T v="secondary" color="error">{t(errors.category)}</T>}
               <T v="label">{t('recurring.frequency')}</T>

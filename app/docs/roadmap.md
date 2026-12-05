@@ -5,6 +5,8 @@ Nguồn: DEVIATIONS, CHANGELOG, các hạng mục "chưa làm" trong quá trình
 ## Đã xong (đến 04/12/2026)
 Xác thực đầy đủ (khóa tạm, lịch sử mật khẩu, quên mật khẩu), Onboarding, giao dịch (6 loại), tài khoản, danh mục, ngân sách, mục tiêu, tài sản/nợ, định kỳ, dự báo, ngoại tệ, gia đình chỉ đọc, báo cáo (bộ lọc, biểu đồ, xuất CSV/PDF), khôi phục sao lưu, gửi mã cấu hình được, điều hướng theo design.
 
+> Độ khớp giao diện với canvas và các phần chưa làm theo từng màn: xem [canvas-fidelity.md](canvas-fidelity.md).
+
 ## P0 — Trước khi phát hành
 | Việc | Ghi chú |
 |---|---|

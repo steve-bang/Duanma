@@ -232,9 +232,16 @@ export class AuthService {
   }
 
   /** Tạo tài khoản người dùng; email trùng bị từ chối (không lộ thông tin khác). */
-  async register(email: string, password: string): Promise<string> {
+  async register(
+    email: string,
+    password: string,
+    profile: { displayName?: string; termsAccepted?: boolean } = {},
+  ): Promise<string> {
     const e = email.trim().toLowerCase();
     validateCredentials(e, password, this.cfg);
+    const displayName = profile.displayName?.trim() || null;
+    if (displayName && displayName.length > this.cfg.nameMaxLength)
+      throw new DomainError('invalid_input', 'name_too_long');
     if (this.db.all('SELECT 1 FROM users WHERE email=?', [e]).length > 0)
       throw new DomainError('invalid_input', 'email_taken');
     const id = this.newId();
@@ -242,12 +249,32 @@ export class AuthService {
     const hash = await this.hasher.hash(password);
     this.db.transaction(() => {
       this.db.run(
-        'INSERT INTO users (id,email,password_hash,version,created_at,updated_at) VALUES (?,?,?,1,?,?)',
-        [id, e, hash, now, now],
+        'INSERT INTO users (id,email,password_hash,version,created_at,updated_at,display_name,terms_accepted_at,terms_version) VALUES (?,?,?,1,?,?,?,?,?)',
+        [
+          id,
+          e,
+          hash,
+          now,
+          now,
+          displayName,
+          profile.termsAccepted ? now : null,
+          profile.termsAccepted ? this.cfg.legal.termsVersion : null,
+        ],
       );
       this.recordPassword(id, hash, now);
     });
     return id;
+  }
+
+  /** Hồ sơ hiển thị của người dùng: email và tên hiển thị (nếu có). */
+  profile(userId: string): { email: string; displayName?: string } | undefined {
+    const r = this.db.all<{ email: string; display_name: string | null }>(
+      'SELECT email,display_name FROM users WHERE id=? AND deleted_at IS NULL',
+      [userId],
+    )[0];
+    return r
+      ? { email: r.email, ...(r.display_name ? { displayName: r.display_name } : {}) }
+      : undefined;
   }
 
   /**

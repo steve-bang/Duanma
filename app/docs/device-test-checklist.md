@@ -111,6 +111,41 @@ Chạy trên **ít nhất một iPhone và một Android thật** (thêm máy c�
 - [ ] Có một lần định kỳ đang chờ xác nhận: số dư dự báo ngày mai giảm/tăng đúng khoản đó; xác nhận xong thì dự báo không đổi thêm lần nữa.
 - [ ] Quy tắc tạm dừng: không còn xuất hiện trong dự báo.
 
+## Đăng nhập/Đăng ký và Tổng quan (D-73, D-74)
+- [ ] Mở app lần đầu: màn Chào; "Tạo tài khoản" và "Tôi đã có tài khoản" đúng đích; đăng xuất quay về màn Chào.
+- [ ] Đăng ký: nút Tiếp tục chỉ bật khi đủ email, mật khẩu và đã tích Điều khoản; mắt hiện/ẩn mật khẩu hoạt động; tên hiển thị để trống vẫn đăng ký được.
+- [ ] Ô nhập tiền nhận "50k", "5tr"; bấm lại chip "Chi tiêu" khi đã chọn danh mục không làm mất danh mục.
+- [ ] Tổng quan: chip kỳ mở sheet, đổi kỳ thì Thu/Chi đổi và Báo cáo cùng kỳ; thẻ ngân sách chỉ hiện khi xem theo tháng có ngân sách tổng; giao dịch gần đây đúng thứ tự, ẩn số dư thì ẩn cả số tiền từng dòng.
+
+## Danh mục (D-75)
+- [ ] Tab Chi tiêu/Thu nhập đổi đúng danh sách; dòng có biểu tượng + màu; nhãn "Mặc định" ở danh mục mặc định.
+- [ ] Tạo danh mục: chọn biểu tượng và màu, lưu, quay lại danh sách thấy dòng mới; trùng tên hiện lỗi dưới ô tên.
+- [ ] Mở danh mục mặc định: tên và biểu tượng không sửa được, vẫn lưu trữ/khôi phục được; lưu trữ danh mục đang dùng trong định kỳ/ngân sách có cảnh báo.
+- [ ] Chip danh mục ở Thêm giao dịch, Ngân sách (theo danh mục), Định kỳ có biểu tượng đúng màu; chọn/bỏ chọn vẫn rõ (viền + nền).
+- [ ] Nâng cấp từ bản cũ: danh mục mặc định cũ tự có biểu tượng/màu; danh mục tự tạo trước đó có biểu tượng chung, màu cố định mỗi lần mở.
+
+## Tài khoản (D-76)
+- [ ] Danh sách: tổng số dư đúng (không tính tài khoản đã lưu trữ), mỗi dòng có biểu tượng loại; ẩn số dư thì che cả tổng lẫn từng dòng.
+- [ ] Chi tiết: "Chuyển" mở Chuyển khoản với tài khoản nguồn đã chọn; "Điều chỉnh" tới màn Sửa có phần điều chỉnh số dư; giao dịch gần đây gồm cả chuyển khoản vào/ra.
+- [ ] Menu ⋮: Lưu trữ tài khoản còn số dư/định kỳ/chia sẻ có cảnh báo; tài khoản đã lưu trữ mở được từ mục "Tài khoản đã lưu trữ" và khôi phục được.
+- [ ] Tạo: chọn loại bằng thẻ; trùng tên báo lỗi dưới ô tên.
+
+## Ngân sách (D-77)
+- [ ] Chip tháng mở sheet; chọn tháng khác đổi dữ liệu; tháng không chứa hôm nay không hiện "Còn N ngày".
+- [ ] Thẻ tổng và từng dòng: nhãn "Sắp vượt"/"Vượt N%" đúng khi chi gần/quá hạn mức; thanh đổi màu cam/đỏ.
+- [ ] Chạm một ngân sách để sửa; Xóa trong màn sửa có hộp xác nhận (Alert, chỉ thử được trên máy thật) và quay về danh sách.
+
+## Hoạt động (D-78)
+- [ ] Giao dịch nhóm theo ngày, tổng thu−chi từng ngày đúng (ngoại tệ/chuyển khoản không cộng); dòng có biểu tượng danh mục.
+- [ ] Kính lúp: gõ không dấu vẫn tìm được; "N kết quả"; mũi tên thoát và xóa từ khóa.
+- [ ] Bộ lọc: loại, tài khoản, danh mục, khoảng ngày (gồm cả hai đầu); chấm báo hiện khi đang lọc; Đặt lại xóa hết (giữ từ khóa).
+- [ ] Xóa trong màn sửa có hộp xác nhận và ghi chú hệ quả; quay về Hoạt động thấy "Đã xóa giao dịch" + Hoàn tác khôi phục đúng (Alert chỉ thử được trên máy thật).
+
+## Cài đặt (D-79)
+- [ ] Thẻ hồ sơ hiện đúng tên hiển thị (hoặc phần trước "@" của email), email và gói; "Tài khoản" ghi đúng số tài khoản đang hoạt động.
+- [ ] Mọi dòng mở đúng màn; công tắc khóa sinh trắc bật/tắt được, không điều hướng khi gạt; Đăng xuất về màn Chào.
+- [ ] VoiceOver/TalkBack đọc "tiêu đề, dòng phụ" cho từng dòng.
+
 ## Hiệu năng và độ bền
 - [ ] Dữ liệu lớn (ví dụ 10.000 giao dịch): mở Hoạt động, Báo cáo, "Tải thêm" còn mượt.
 - [ ] Tắt mạng/chế độ máy bay: ứng dụng vẫn dùng bình thường (trừ gửi mã).

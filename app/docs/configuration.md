@@ -34,6 +34,11 @@ Nguồn: `config/src/index.ts` (`defaultConfig`). Ghi đè một phần bằng `
 | `security.autoLockSeconds` | 60 | Số giây ở nền trước khi khóa lại app (0 = khóa ngay); chỉ khi đã bật khóa sinh trắc |
 | `nameMaxLength` | 40 | Độ dài tối đa của tên tài khoản và danh mục |
 | `restoreMaxChars` | 20000000 | Cỡ tối đa (ký tự) của tệp sao lưu khi khôi phục; lớn hơn bị từ chối |
+| `legal.termsUrl` / `legal.privacyUrl` | `null` | Đường dẫn Điều khoản và Chính sách quyền riêng tư (**[CẦN ĐIỀN]**); `null` = chưa là liên kết |
+| `legal.termsVersion` | `1` | Phiên bản điều khoản ghi cùng thời điểm người dùng đồng ý khi đăng ký |
+| `categoryStyle` | 27 biểu tượng, 8 màu, dự phòng `tag`, kiểu theo mã mặc định | Biểu tượng/màu được chọn cho danh mục (khóa biểu tượng ánh xạ ở giao diện); mã mặc định thiếu kiểu thì dùng dự phòng |
+| `home.recentCount` | 5 | Số giao dịch gần đây hiển thị ở Tổng quan |
+| `budgetMonths.back` / `.ahead` | 12 / 3 | Số tháng quá khứ / tương lai trong sheet chọn tháng của Ngân sách |
 | `txn.amountSuffixes` | `k`=1.000, `tr`=1.000.000, `tỷ`/`ty`=1.000.000.000 | Hậu tố khi nhập số tiền ("50k", "1,5tr") |
 | `txn.transferFeeCategoryCode` | `bank_fee` | Danh mục phí chuyển tiền mặc định (nhãn `category.default.<mã>`, tự tạo nếu chưa có) |
 | `txn.addAfterSave` | `stay` | `stay`: ở lại màn nhập để ghi liên tiếp; `activity`: chuyển sang danh sách |

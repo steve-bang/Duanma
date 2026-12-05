@@ -1,18 +1,20 @@
 /**
- * Mục đích: Ngân sách theo tháng (tab Ngân sách) — tiến độ, mức cảnh báo (chữ + màu), sửa, xóa mềm.
+ * Mục đích: Ngân sách theo tháng (tab Ngân sách) — thẻ ngân sách tổng, danh sách theo danh mục, nhãn mức (chữ + màu); chạm một ngân sách để sửa/xóa mềm (màn sửa).
  * Quy tắc: BUD-BR-011 (vượt vẫn hiển thị > 100%), BUD-BR-013 (cảnh báo trùng danh mục), BUD-BR-016 (ngưỡng từ cấu hình).
- * Phụ thuộc: logic/planVm, useData, PlanService, ui.
+ * Phụ thuộc: logic/planVm, logic/budgetVm, components/budgetCards, useData, PlanService, ui.
  */
 import { t, tf } from '@pfm/i18n';
 import { categoryOverlaps } from '@pfm/domain';
-import { ChevronLeft, ChevronRight } from 'lucide-react-native';
+import { Plus } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { formatMoney, localToday } from '@/logic/format';
+import { budgetOverview, daysLeftInMonth, monthSpanLabel } from '@/logic/budgetVm';
 import { buildBudgetRows } from '@/logic/planVm';
 import { monthLabel, shiftMonth } from '@/logic/reportVm';
-import { Button, Card, IconButton, ProgressBar, Screen, StateView, T } from '@/components/ui';
+import { BudgetItemsCard, BudgetTotalCard, MonthChip, MonthSheet } from '@/components/budgetCards';
+import { IconButton, Screen, StateView, T } from '@/components/ui';
 import { ErrorNote, useActionError } from '@/components/actionError';
 import { useData, useRuntime } from '@/runtime/AppRuntime';
 import { useTheme } from '@/theme';
@@ -25,6 +27,10 @@ export default function Budgets() {
   const guard = useActionError();
   const today = localToday(new Date());
   const [month, setMonth] = useState(today.slice(0, 7));
+  const [pick, setPick] = useState(false);
+  const months = Array.from({ length: cfg.budgetMonths.back + cfg.budgetMonths.ahead + 1 }, (_, i) =>
+    shiftMonth(today.slice(0, 7), cfg.budgetMonths.ahead - i),
+  );
   const m = (v: number) => formatMoney(v, cfg.baseCurrency, cfg);
   const shown =
     state.kind === 'ready' && !state.data.budgets.some((b) => b.month === month)
@@ -43,35 +49,27 @@ export default function Budgets() {
       Alert.alert(n > 0 ? tf('budget.copied', { n }) : t('budget.copy_none'));
     }
   };
-  const del = (id: string) =>
-    Alert.alert(t('budget.delete_confirm'), undefined, [
-      { text: t('common.cancel'), style: 'cancel' },
-      {
-        text: t('common.delete'),
-        style: 'destructive',
-        onPress: () => {
-          if (guard.run(() => plan?.deleteBudget(id))) bump();
-        },
-      },
-    ]);
   return (
     <Screen>
       <ErrorNote error={guard.error} />
-      <T v="pageTitle" accessibilityRole="header">
-        {t('budget.title')}
-      </T>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <IconButton label={t('reports.prev_month')} onPress={() => setMonth(shiftMonth(month, -1))}>
-          <ChevronLeft color={th.c.ink} size={24} />
-        </IconButton>
-        <T v="sectionTitle" accessibilityLiveRegion="polite">{`${t('reports.month')}: ${monthLabel(month)}`}</T>
-        <IconButton label={t('reports.next_month')} onPress={() => setMonth(shiftMonth(month, 1))}>
-          <ChevronRight color={th.c.ink} size={24} />
+        <T v="pageTitle" accessibilityRole="header">
+          {t('budget.title')}
+        </T>
+        <IconButton label={t('budget.new')} onPress={() => router.push({ pathname: '/budgets/edit', params: { month } })}>
+          <Plus color={th.c.ink} size={24} />
         </IconButton>
       </View>
-      <Button
-        label={t('budget.new')}
-        onPress={() => router.push({ pathname: '/budgets/edit', params: { month } })}
+      <MonthChip month={month} span={monthSpanLabel(month)} onPress={() => setPick(true)} />
+      <MonthSheet
+        visible={pick}
+        months={months}
+        value={month}
+        onClose={() => setPick(false)}
+        onPick={(m) => {
+          setMonth(m);
+          setPick(false);
+        }}
       />
       <StateView
         state={shown}
@@ -87,7 +85,8 @@ export default function Budgets() {
         {(d) => {
           const rows = buildBudgetRows(d.budgets, month, d.accounts, d.categories, d.txns, d.rates, today, cfg);
           const overlap = categoryOverlaps(rows.map((r) => r.budget)).size > 0;
-          const levelColor = { ok: 'primary', warn: 'warning', reached: 'warning', over: 'error' } as const;
+          const ov = budgetOverview(rows, d.categories, cfg);
+          const edit = (id: string) => router.push({ pathname: '/budgets/edit', params: { id, month } });
           return (
             <>
               {overlap && (
@@ -95,42 +94,18 @@ export default function Budgets() {
                   {t('budget.overlap_warn')}
                 </T>
               )}
-              {rows.map((r) => (
-                <Card key={r.budget.id} style={{ gap: th.s.ssm }}>
-                  <T v="cardTitle">
-                    {r.scopeNames ? r.scopeNames.join(', ') : t('budget.scope.total')}
-                  </T>
-                  <ProgressBar pct={r.progress.usageRatio * 100} color={levelColor[r.level]} />
-                  <T v="secondary" color={levelColor[r.level]}>
-                    {`${t(`budget.level.${r.level}`)} · ${Math.round(r.progress.usageRatio * 100)}%`}
-                  </T>
-                  <T v="secondary" color="inkSecondary">
-                    {`${t('budget.spent')}: ${m(r.progress.actualMinor)} / ${m(r.budget.amountMinor)}`}
-                  </T>
-                  <T v="secondary" color="inkSecondary">
-                    {r.progress.overMinor > 0
-                      ? `${t('budget.over')}: ${m(r.progress.overMinor)}`
-                      : `${t('budget.remaining')}: ${m(r.progress.remainingMinor)}`}
-                  </T>
-                  {r.progress.fxNotes.length > 0 && (
-                    <T v="caption" color="inkTertiary">
-                      {t('budget.fx_note')}
-                    </T>
-                  )}
-                  <View style={{ flexDirection: 'row', gap: th.s.ssm }}>
-                    <View style={{ flex: 1 }}>
-                      <Button
-                        kind="secondary"
-                        label={t('common.edit')}
-                        onPress={() => router.push({ pathname: '/budgets/edit', params: { id: r.budget.id, month } })}
-                      />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Button kind="danger" label={t('common.delete')} onPress={() => del(r.budget.id)} />
-                    </View>
+              {ov.total && (
+                <BudgetTotalCard item={ov.total} money={m} daysLeft={daysLeftInMonth(month, today)} onPress={() => edit(ov.total!.id)} />
+              )}
+              {ov.items.length > 0 && (
+                <>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                    <T v="secondary" color="inkSecondary">{t('budget.by_category')}</T>
+                    <T v="secondary" color="inkSecondary">{tf('budget.count', { n: ov.items.length })}</T>
                   </View>
-                </Card>
-              ))}
+                  <BudgetItemsCard items={ov.items} money={m} onPress={edit} />
+                </>
+              )}
             </>
           );
         }}

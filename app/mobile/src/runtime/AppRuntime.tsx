@@ -46,7 +46,7 @@ import { AppState } from 'react-native';
 import { shouldAutoLock } from '@/logic/session';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { t } from '@pfm/i18n';
-import { configureTimeZone, localToday } from '@/logic/format';
+import { configureAmountSuffixes, configureTimeZone, localToday } from '@/logic/format';
 import { stateFromError, type ScreenState } from '@/logic/screenState';
 import { loadInter } from '@/theme/fontState';
 import { loadThemePref } from '@/theme/preference';
@@ -133,6 +133,7 @@ export function AppRuntimeProvider({ children }: { children: React.ReactNode }) 
     [],
   );
   configureTimeZone(cfg.timezone); // ranh giới ngày/tháng theo múi giờ cấu hình, không theo máy
+  configureAmountSuffixes(cfg.txn.amountSuffixes); // ô nhập tiền ở mọi màn hiểu 5tr, 50k...
   const db = useMemo(() => getDriver(), []);
   const auth = useMemo(
     () =>
@@ -190,11 +191,20 @@ export function AppRuntimeProvider({ children }: { children: React.ReactNode }) 
   // D-10: nạp danh mục mặc định một lần cho người dùng mới (tên theo i18n, mã theo cấu hình).
   useEffect(() => {
     if (!ledger) return;
+    const item = (code: string, type: 'expense' | 'income') => ({
+      name: codeLabel('category.default', code),
+      type,
+      ...cfg.categoryStyle.defaults[code],
+    });
     const items = [
-      ...cfg.defaultCategories.expense.map((c) => ({ name: codeLabel('category.default', c), type: 'expense' as const })),
-      ...cfg.defaultCategories.income.map((c) => ({ name: codeLabel('category.default', c), type: 'income' as const })),
+      ...cfg.defaultCategories.expense.map((c) => item(c, 'expense')),
+      ...cfg.defaultCategories.income.map((c) => item(c, 'income')),
     ];
     if (ledger.seedDefaultCategories(items) > 0) setVersion((v) => v + 1);
+    // Người dùng cũ: gán biểu tượng/màu cho danh mục mặc định đã có (chỉ khi chưa có kiểu).
+    ledger.backfillDefaultCategoryStyles(
+      items.flatMap((i) => (i.icon && i.color ? [{ ...i, icon: i.icon, color: i.color }] : [])),
+    );
   }, [ledger, cfg]);
   const recurring = useMemo(
     () => (repos && ledger ? new RecurringService(repos, ledger, cfg, clock, newId) : null),
@@ -258,6 +268,8 @@ export function AppRuntimeProvider({ children }: { children: React.ReactNode }) 
         {
           currencies: cfg.currencies.map((c) => c.code),
           nameMaxLength: cfg.nameMaxLength,
+          categoryIcons: cfg.categoryStyle.icons,
+          categoryColors: cfg.categoryStyle.colors,
         },
       );
       if (!dryRun) setVersion((v) => v + 1);

@@ -137,6 +137,23 @@ ALTER TABLE transactions ADD COLUMN fee_of_id TEXT;
 CREATE INDEX ix_txn_fee_of ON transactions(user_id, fee_of_id) WHERE fee_of_id IS NOT NULL;
 `,
   },
+  {
+    // Hồ sơ đăng ký: tên hiển thị (tùy chọn) và bằng chứng đồng ý Điều khoản (thời điểm + phiên bản). Chỉ thêm cột, dữ liệu cũ không đổi.
+    version: 10,
+    sql: `
+ALTER TABLE users ADD COLUMN display_name TEXT;
+ALTER TABLE users ADD COLUMN terms_accepted_at TEXT;
+ALTER TABLE users ADD COLUMN terms_version TEXT;
+`,
+  },
+  {
+    // Danh mục: biểu tượng và màu (CAT-02). Chỉ thêm cột tùy chọn; danh mục cũ để trống và giao diện dùng kiểu mặc định.
+    version: 11,
+    sql: `
+ALTER TABLE categories ADD COLUMN icon TEXT;
+ALTER TABLE categories ADD COLUMN color TEXT;
+`,
+  },
 ];
 
 /** Áp dụng các migration còn thiếu theo thứ tự; an toàn khi chạy lại. */

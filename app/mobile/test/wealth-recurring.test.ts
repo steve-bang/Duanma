@@ -10,7 +10,7 @@ import { buildPending, buildRuleRows, nextDue, validateRuleForm, type RuleFormSt
 describe('biểu mẫu tài sản/nợ', () => {
   it('tài sản: tên, giá trị, ngày tùy chọn', () => {
     expect(validateAssetForm({ name: ' Căn hộ ', type: 'real_estate', valueText: '2.000.000.000', currency: 'VND', dateText: '' }, cfg)).toEqual({ ok: true, input: { name: 'Căn hộ', type: 'real_estate', valueMinor: 2_000_000_000, currency: 'VND', acquiredOn: undefined } });
-    expect(validateAssetForm({ name: '', type: 'gold', valueText: 'x', currency: 'VND', dateText: '31/02/2026' }, cfg)).toEqual({ ok: false, errors: { name: 'error.name_required', value: 'error.amount_negative', date: 'error.date_invalid' } });
+    expect(validateAssetForm({ name: '', type: 'gold', valueText: 'x', currency: 'VND', dateText: '31/02/2026' }, cfg)).toEqual({ ok: false, errors: { name: 'error.name_required', value: 'error.amount_format', date: 'error.date_invalid' } });
     expect(validateRevalueForm({ valueText: '5', dateText: '04/12/2026', note: ' ', currency: 'VND' }, cfg)).toEqual({ ok: true, valueMinor: 5, asOf: '2026-12-04', note: undefined });
   });
   it('nợ: dư nợ > 0, lãi suất kiểu Việt, trả gốc không vượt dư nợ, cập nhật cần lý do', () => {

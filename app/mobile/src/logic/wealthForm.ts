@@ -10,7 +10,7 @@ import { parseAmountInput, parseDateInput } from './format';
 type Errs<K extends string> = Partial<Record<K, MessageKey>>;
 const exp = (cfg: AppConfig, currency: string) => cfg.currencies.find((c) => c.code === currency)?.exponent ?? 0;
 const checkAmount = (v: number | null, cfg: AppConfig, allowZero: boolean): MessageKey | undefined => {
-  if (v === null) return allowZero ? 'error.amount_negative' : 'error.amount_zero';
+  if (v === null) return 'error.amount_format';
   if (v === 0 && !allowZero) return 'error.amount_zero';
   if (v > cfg.maxAmountMinor) return 'error.amount_too_large';
   return undefined;
@@ -91,7 +91,7 @@ export function validateRepayForm(f: RepayFormState, outstandingMinor: number, c
   if (pe) errors.principal = pe;
   else if (p !== null && p > outstandingMinor) errors.principal = 'error.repay_exceeds';
   const i = f.interestText.trim() ? parseAmountInput(f.interestText, e) : 0;
-  if (i === null) errors.interest = 'error.amount_negative';
+  if (i === null) errors.interest = 'error.amount_format';
   else if (i > cfg.maxAmountMinor) errors.interest = 'error.amount_too_large';
   if (Object.keys(errors).length > 0 || p === null || i === null) return { ok: false, errors };
   return { ok: true, principalMinor: p, interestMinor: i };

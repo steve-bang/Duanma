@@ -51,7 +51,21 @@ Mỗi file một dòng: mục đích, hàm/thành phần chính, phụ thuộc.
 - mobile/src/logic/format.ts — formatMoney, parseAmountInput, formatDate, localToday (thuần).
 - mobile/src/logic/txnForm.ts — validateTxnForm: kiểm tra biểu mẫu thêm giao dịch → đầu vào dịch vụ hoặc khóa lỗi i18n; amountError, resolveNamedCategory, suggestDefaults, quickDateText, duplicateForm (D-62). logic/format.ts: parseAmountText (hậu tố k/tr, lỗi định dạng), amountToText.
 - mobile/src/logic/txnRow.ts — describeTxn: dòng hiển thị giao dịch (số tiền có dấu, loại màu, mô tả).
-- mobile/src/logic/homeVm.ts — buildHome, buildCategoryBreakdown: số liệu Trang chủ/Báo cáo từ công thức domain.
+- mobile/src/logic/homeVm.ts — buildHome, buildCategoryBreakdown, recentRows, homeBudget, relativeDateLabel: số liệu Trang chủ/Báo cáo từ công thức domain.
+- mobile/src/logic/categoryStyle.ts — categoryLook: biểu tượng/màu của danh mục (kiểu đã lưu hoặc dự phòng ổn định).
+- mobile/src/components/categoryIcon.tsx — CategoryTile: ô biểu tượng màu (khóa cấu hình → lucide).
+- mobile/app/categories/edit.tsx — tạo/sửa danh mục (CAT-02).
+- mobile/src/logic/activityVm.ts — lọc (từ khóa, loại, tài khoản, danh mục, khoảng ngày) và groupByDay: nhóm theo ngày, dòng hiển thị, tổng thu−chi của ngày.
+- mobile/src/components/activityList.tsx, activityFilterSheet.tsx — ActivityGroups, TxnTile; sheet Bộ lọc. mobile/src/runtime/undoStore.ts, useTxnDelete.ts — ngăn xếp hoàn tác và xóa mềm có xác nhận dùng chung.
+- mobile/src/logic/profileVm.ts — profileCard: chữ cái đầu, tên, email cho thẻ hồ sơ. mobile/src/components/settingsRows.tsx — SettingsGroup, SettingsRow.
+- mobile/src/logic/budgetVm.ts — budgetOverview, daysLeftInMonth, monthSpanLabel, levelBadgeText: dữ liệu màn Ngân sách (thẻ tổng, dòng danh mục, nhãn mức).
+- mobile/src/components/budgetCards.tsx — MonthChip, MonthSheet, BudgetTotalCard, BudgetItemsCard.
+- mobile/src/logic/accountsVm.ts — accountList, accountTxns: tổng số dư, dòng tài khoản, giao dịch của một tài khoản.
+- mobile/src/components/accountIcon.tsx, recentRowsCard.tsx — AccountTile; RecentRowsCard (dùng chung Tổng quan/Chi tiết tài khoản).
+- mobile/app/accounts/{index,[id],edit,new}.tsx — danh sách, chi tiết, sửa (+điều chỉnh số dư), tạo tài khoản.
+- mobile/src/logic/authForm.ts — registerFormError, canSubmitRegister: kiểm biểu mẫu đăng ký (Điều khoản).
+- mobile/src/components/termsText.tsx — TermsText: câu Điều khoản/Chính sách, liên kết theo `legal.*`.
+- mobile/app/(auth)/welcome.tsx — màn Chào AUTH-01.
 - mobile/src/logic/screenState.ts — ScreenState (loading/empty/error/offline/forbidden/ready), stateFromError, readyOrEmpty.
 - mobile/src/logic/authErrors.ts — ánh xạ lỗi domain → khóa chuỗi (đăng nhập, lưu giao dịch).
 - mobile/src/runtime/db.ts — bộ điều hợp SqlDriver trên expo-sqlite + migrate.

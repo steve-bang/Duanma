@@ -43,6 +43,7 @@ import {
 import { useRuntime } from '@/runtime/AppRuntime';
 import { loadOnboardingRefs, saveOnboardingRefs } from '@/runtime/onboardingPref';
 import { MIN_TOUCH } from '@/theme';
+import { categoryOption } from '@/logic/categoryStyle';
 
 /** Lỗi theo từng ô nhập (hiện đúng dưới ô gây lỗi). */
 type Errs = Partial<Record<'name' | 'balance' | 'budget' | 'amount' | 'category', MessageKey>>;
@@ -131,7 +132,7 @@ export default function Onboarding() {
     const v = parseAmountInput(opening, exp);
     const e: Errs = {};
     if (!name.trim()) e.name = 'account.error.name';
-    if (v === null) e.balance = 'error.amount_negative';
+    if (v === null) e.balance = 'error.amount_format';
     if (e.name || e.balance || v === null) return setErrs(e);
     setErrs({});
     if (guard.run(() => ledger?.createAccount({ name, kind, currency: cfg.baseCurrency, openingMinor: v }))) {
@@ -312,7 +313,7 @@ export default function Onboarding() {
           <T color="inkSecondary">{t('onboarding.categories.body')}</T>
           <MultiChoice
             label={t('onboarding.categories.title')}
-            options={chips.map((c) => ({ value: c.id, label: c.name }))}
+            options={chips.map((c) => categoryOption(c, cfg))}
             values={selectedChips.map((c) => c.id)}
             onChange={(vals) => setSkip(chips.filter((c) => !vals.includes(c.id)).map((c) => c.id))}
           />
@@ -391,7 +392,7 @@ export default function Onboarding() {
               setCatId(v);
               clearErr('category');
             }}
-            options={txnCats.map((c) => ({ value: c.id, label: c.name }))}
+            options={txnCats.map((c) => categoryOption(c, cfg))}
           />
           {errs.category && (
             <T v="secondary" color="error" accessibilityLiveRegion="polite">

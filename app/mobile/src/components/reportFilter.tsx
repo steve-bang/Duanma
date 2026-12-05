@@ -73,7 +73,7 @@ export function ReportFilterBar({ accounts, open, onOpenChange }: { accounts: Ac
 }
 
 /** Sheet đáy "Kỳ và bộ lọc": chọn nhanh hoặc khoảng ngày, tài khoản; Đặt lại / Áp dụng. */
-export function FilterSheet({ visible, onClose, accounts }: { visible: boolean; onClose: () => void; accounts: Account[] }) {
+export function FilterSheet({ visible, onClose, accounts, showAccount = true, note }: { visible: boolean; onClose: () => void; accounts: Account[]; /** false: ẩn lựa chọn tài khoản (màn chỉ cần kỳ, ví dụ Tổng quan). */ showAccount?: boolean; note?: string }) {
   const th = useTheme();
   const applied = useReportFilter();
   const today = localToday(new Date());
@@ -134,8 +134,8 @@ export function FilterSheet({ visible, onClose, accounts }: { visible: boolean; 
               <Field label={t('reports.filter.to')} value={to} onChangeText={setTo} help={t('txn.date.help')} keyboardType="numbers-and-punctuation" error={err} />
             </>
           )}
-          <T v="label">{t('reports.filter.account')}</T>
-          <Choice
+          {showAccount && <T v="label">{t('reports.filter.account')}</T>}
+          {showAccount && <Choice
             label={t('reports.filter.account')}
             value={draft.accountId ?? 'all'}
             onChange={(v) => setDraft({ ...draft, accountId: v === 'all' ? undefined : v })}
@@ -143,7 +143,8 @@ export function FilterSheet({ visible, onClose, accounts }: { visible: boolean; 
               { value: 'all', label: t('reports.filter.all_accounts') },
               ...accounts.filter((a) => !a.archived).map((a) => ({ value: a.id, label: a.name })),
             ]}
-          />
+          />}
+          {note ? <T v="secondary" color="inkTertiary">{note}</T> : null}
           {err && draft.kind !== 'custom' ? <T v="secondary" color="error">{t(err)}</T> : null}
           <View style={{ flexDirection: 'row', gap: th.s.ssm }}>
             <View style={{ flex: 1 }}><Button kind="secondary" label={t('reports.filter.reset')} onPress={reset} /></View>

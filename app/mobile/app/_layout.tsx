@@ -22,7 +22,7 @@ function Gate() {
   useEffect(() => {
     if (status === 'booting' || !fontsSettled) return;
     const inAuth = seg[0] === '(auth)';
-    if (status === 'signedOut' && !(inAuth && seg[1] !== 'unlock')) router.replace('/(auth)/login');
+    if (status === 'signedOut' && !(inAuth && seg[1] !== 'unlock')) router.replace('/(auth)/welcome');
     else if (status === 'locked' && seg[1] !== 'unlock') router.replace('/(auth)/unlock');
     else if (status === 'ready' && onboarding !== null) {
       const inOnboarding = seg[0] === 'onboarding';

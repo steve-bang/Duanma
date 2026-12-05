@@ -29,6 +29,7 @@ import {
 } from '@/logic/txnForm';
 import { Button, Card, Choice, Field, Screen, StateView, T } from '@/components/ui';
 import { useData, useRuntime } from '@/runtime/AppRuntime';
+import { categoryOption } from '@/logic/categoryStyle';
 
 /** Id tạm cho danh mục sẽ được tạo/chọn khi lưu; chỉ để qua bước kiểm tra form trước khi ghi. */
 const PENDING_NEW = 'pending:new-category';
@@ -47,7 +48,7 @@ export default function AddTxn() {
   const { cfg, ledger, repos, bump } = useRuntime();
   const { state, reload } = useData();
   const router = useRouter();
-  const { from } = useLocalSearchParams<{ from?: string }>();
+  const { from, transferFrom } = useLocalSearchParams<{ from?: string; transferFrom?: string }>();
   const applied = useRef<string>('');
   const [f, setF] = useState<TxnFormState>(fresh);
   const [errors, setErrors] = useState<FormErrors>({});
@@ -74,6 +75,14 @@ export default function AddTxn() {
         return;
       }
     }
+    // Từ chi tiết tài khoản: mở sẵn Chuyển khoản với tài khoản nguồn đã chọn.
+    if (transferFrom && applied.current !== `tf:${transferFrom}`) {
+      applied.current = `tf:${transferFrom}`;
+      if (d.accounts.some((a) => a.id === transferFrom && !a.archived)) {
+        setF((x) => ({ ...fresh(), idempotencyKey: x.idempotencyKey, kind: 'transfer', accountId: transferFrom }));
+        return;
+      }
+    }
     if (f.accountId) return;
     const sug = suggestDefaults(
       d.txns,
@@ -82,7 +91,7 @@ export default function AddTxn() {
       f.kind,
     );
     if (sug.accountId) setF((x) => ({ ...x, ...sug }));
-  }, [state.kind, f.kind, from]);
+  }, [state.kind, f.kind, from, transferFrom]);
 
   /** Dùng lại danh mục cùng tên (khôi phục nếu đang lưu trữ) hoặc tạo mới; gọi trong transaction của lần lưu. */
   const ensureCategory = (name: string, type: 'expense' | 'income'): string => {
@@ -194,9 +203,11 @@ export default function AddTxn() {
             <>
               <Choice<TxnKind>
                 value={f.kind}
-                onChange={(kind) =>
-                  set({ kind, accountId: undefined, toAccountId: undefined, categoryId: undefined, refundOfId: undefined })
-                }
+                onChange={(kind) => {
+                  // Chạm lại loại đang chọn thì giữ nguyên: đặt lại sẽ xóa tài khoản/danh mục mà không có gợi ý nào chạy lại.
+                  if (kind === f.kind) return;
+                  set({ kind, accountId: undefined, toAccountId: undefined, categoryId: undefined, refundOfId: undefined });
+                }}
                 options={[
                   { value: 'expense', label: t('txn.type.expense') },
                   { value: 'income', label: t('txn.type.income') },
@@ -309,7 +320,7 @@ export default function AddTxn() {
                             value: FEE_AUTO,
                             label: t(`category.default.${cfg.txn.transferFeeCategoryCode}` as MessageKey),
                           },
-                          ...feeCats.map((c) => ({ value: c.id, label: c.name })),
+                          ...feeCats.map((c) => categoryOption(c, cfg)),
                         ]}
                       />
                     </>
@@ -322,7 +333,7 @@ export default function AddTxn() {
                     <Choice
                       value={f.categoryId}
                       onChange={(categoryId) => set({ categoryId })}
-                      options={cats.map((c) => ({ value: c.id, label: c.name }))}
+                      options={cats.map((c) => categoryOption(c, cfg))}
                       label={t('txn.pick_category')}
                     />
                   )}

@@ -37,6 +37,9 @@ export interface Category extends Audit {
   type: CategoryType;
   isDefault: boolean;
   archived: boolean;
+  /** Khóa biểu tượng và màu nền (trong `categoryStyle` cấu hình); trống = dùng kiểu mặc định theo giao diện. */
+  icon?: string;
+  color?: string;
 }
 
 interface TxnBase extends Audit {

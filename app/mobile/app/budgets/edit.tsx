@@ -11,8 +11,9 @@ import { domainErrorKey } from '@/logic/authErrors';
 import { amountToText, localToday } from '@/logic/format';
 import { validateBudgetForm, type BudgetFormState } from '@/logic/planForm';
 import { monthLabel } from '@/logic/reportVm';
-import { Button, Choice, Field, MultiChoice, Screen, StateView, T } from '@/components/ui';
+import { Button, Choice, Field, MultiChoice, PageHeader, Screen, StateView, T } from '@/components/ui';
 import { useData, useRuntime } from '@/runtime/AppRuntime';
+import { categoryOption } from '@/logic/categoryStyle';
 
 export default function BudgetEdit() {
   const { id, month: qMonth } = useLocalSearchParams<{ id?: string; month?: string }>();
@@ -25,9 +26,7 @@ export default function BudgetEdit() {
   const month = qMonth ?? localToday(new Date()).slice(0, 7);
   return (
     <Screen>
-      <T v="pageTitle" accessibilityRole="header">
-        {id ? t('budget.edit') : t('budget.new')}
-      </T>
+      <PageHeader title={id ? t('budget.edit') : t('budget.new')} onBack={() => router.back()} />
       <T v="secondary" color="inkSecondary">{`${t('reports.month')}: ${monthLabel(month)}`}</T>
       <StateView state={state} onRetry={reload}>
         {(d) => {
@@ -57,6 +56,23 @@ export default function BudgetEdit() {
               setFail(domainErrorKey(e, hasKey));
             }
           };
+          const del = () =>
+            Alert.alert(t('budget.delete_confirm'), undefined, [
+              { text: t('common.cancel'), style: 'cancel' },
+              {
+                text: t('common.delete'),
+                style: 'destructive',
+                onPress: () => {
+                  try {
+                    plan?.deleteBudget(id!);
+                    bump();
+                    router.back();
+                  } catch (e) {
+                    setFail(domainErrorKey(e, hasKey));
+                  }
+                },
+              },
+            ]);
           return (
             <>
               <Field
@@ -83,10 +99,13 @@ export default function BudgetEdit() {
                     label={t('budget.scope.category')}
                     values={f.categoryIds}
                     onChange={(categoryIds) => set({ categoryIds })}
-                    options={cats.map((c) => ({
-                      value: c.id,
-                      label: c.archived ? tf('budget.category_archived', { name: c.name }) : c.name,
-                    }))}
+                    options={cats.map((c) =>
+                      categoryOption(
+                        c,
+                        cfg,
+                        c.archived ? tf('budget.category_archived', { name: c.name }) : c.name,
+                      ),
+                    )}
                   />
                 ))}
               {err.category && <T v="secondary" color="error">{t(err.category)}</T>}
@@ -95,6 +114,7 @@ export default function BudgetEdit() {
               )}
               <Button label={t('common.save')} onPress={save} />
               <Button kind="secondary" label={t('common.cancel')} onPress={() => router.back()} />
+              {id && <Button kind="danger" label={t('common.delete')} onPress={del} />}
             </>
           );
         }}

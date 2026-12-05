@@ -10,7 +10,7 @@ import { Link, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { authErrorKey } from '@/logic/authErrors';
 import { formatHhMm } from '@/logic/resetFlow';
-import { Button, Field, Screen, T } from '@/components/ui';
+import { Button, Field, PasswordField, Screen, T } from '@/components/ui';
 import { useRuntime } from '@/runtime/AppRuntime';
 import { useCountdown } from '@/runtime/useCountdown';
 
@@ -63,18 +63,17 @@ export default function Login() {
         autoComplete="email"
         textContentType="emailAddress"
       />
-      <Field
+      <PasswordField
         label={t('auth.password')}
         value={pw}
         onChangeText={setPw}
-        secureTextEntry
         autoComplete="password"
         textContentType="password"
       />
       <Link
         href="/(auth)/forgot"
         accessibilityRole="link"
-        style={{ minHeight: 44, textAlignVertical: 'center' }}
+        style={{ minHeight: 44, textAlignVertical: 'center', alignSelf: 'flex-end' }}
       >
         <T v="secondary" color="primary">
           {t('auth.forgot')}
@@ -104,7 +103,7 @@ export default function Login() {
         style={{ minHeight: 44, textAlignVertical: 'center' }}
       >
         <T v="secondary" color="primary">
-          {t('auth.to_register')}
+          {t('auth.to_register_short')}
         </T>
       </Link>
     </Screen>

@@ -1,140 +1,150 @@
 /**
- * Mục đích: quản lý danh mục thu/chi — tạo, đổi tên, lưu trữ/khôi phục (không xóa cứng; lịch sử giữ nguyên).
- * Quy tắc: CAT-BR-006 (danh mục mặc định không sửa), tên không trùng trong cùng loại.
- * Phụ thuộc: useData, LedgerService, ui.
+ * Mục đích: danh sách danh mục thu/chi theo canvas CAT-01 — hai tab, biểu tượng và màu, nhãn Mặc định, mục đã lưu trữ.
+ * Quy tắc: CAT-BR-006 (danh mục mặc định không sửa tên, chỉ lưu trữ), không xóa cứng; tạo/sửa ở màn `categories/edit`.
+ * Phụ thuộc: useData, categoryLook, ui.
  */
-import { hasKey, t, tf } from '@pfm/i18n';
+import { t, tf } from '@pfm/i18n';
+import type { Category } from '@pfm/domain';
 import { useRouter } from 'expo-router';
+import { Archive, ChevronRight, Plus } from 'lucide-react-native';
 import React, { useState } from 'react';
-import { Alert, View } from 'react-native';
-import { domainErrorKey } from '@/logic/authErrors';
+import { Pressable, View } from 'react-native';
+import { CategoryTile } from '@/components/categoryIcon';
 import { readyOrEmpty } from '@/logic/screenState';
-import { Button, Card, Choice, Field, Screen, StateView, T } from '@/components/ui';
+import { categoryLook } from '@/logic/categoryStyle';
+import { Button, Card, IconButton, PageHeader, Screen, StateView, T, UnderlineTabs } from '@/components/ui';
 import { useData, useRuntime } from '@/runtime/AppRuntime';
+import { MIN_TOUCH, useTheme } from '@/theme';
 
 export default function Categories() {
+  const th = useTheme();
   const router = useRouter();
-  const { cfg, ledger, bump } = useRuntime();
+  const { cfg } = useRuntime();
   const { state, reload } = useData();
   const [type, setType] = useState<'expense' | 'income'>('expense');
-  const [name, setName] = useState('');
-  const [editing, setEditing] = useState<string | null>(null);
-  const [err, setErr] = useState<string>();
-  /** Chạy một thao tác dịch vụ và hiện lỗi nghiệp vụ nếu có. */
-  const run = (f: () => void) => {
-    try {
-      f();
-      setErr(undefined);
-      bump();
-      return true;
-    } catch (e) {
-      setErr(domainErrorKey(e, hasKey));
-      return false;
-    }
-  };
+  const [showArchived, setShowArchived] = useState(false);
+  const add = () => router.push({ pathname: '/categories/edit', params: { type } });
   const shown =
     state.kind === 'ready'
       ? readyOrEmpty(state.data, state.data.categories.filter((c) => c.type === type).length === 0)
       : state;
+
+  const row = (c: Category, i: number) => {
+    const look = categoryLook(c, cfg);
+    return (
+      <Pressable
+        key={c.id}
+        accessibilityRole="button"
+        accessibilityLabel={c.isDefault ? `${c.name}, ${t('category.default_badge')}` : c.name}
+        onPress={() => router.push({ pathname: '/categories/edit', params: { id: c.id } })}
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: th.s.s12,
+          minHeight: 60,
+          paddingHorizontal: th.s.smd,
+          borderTopWidth: i === 0 ? 0 : 1,
+          borderTopColor: th.c.hairline,
+          opacity: c.archived ? 0.7 : 1,
+        }}
+      >
+        <CategoryTile icon={look.icon} color={look.color} />
+        <View style={{ flex: 1 }}>
+          <T numberOfLines={1}>{c.name}</T>
+        </View>
+        {c.isDefault && (
+          <View
+            style={{
+              paddingHorizontal: th.s.ssm,
+              paddingVertical: 2,
+              borderRadius: th.r.sm,
+              backgroundColor: th.c.muted,
+            }}
+          >
+            <T v="caption" color="inkSecondary">
+              {t('category.default_badge')}
+            </T>
+          </View>
+        )}
+        <ChevronRight color={th.c.inkTertiary} size={20} />
+      </Pressable>
+    );
+  };
+
   return (
-    <Screen>
-      <T v="pageTitle" accessibilityRole="header">
-        {t('category.list')}
-      </T>
-      <Choice
+    <Screen
+      scroll
+    >
+      <PageHeader
+        title={t('category.list')}
+        onBack={() => router.back()}
+        right={
+          <IconButton label={t(type === 'expense' ? 'category.add_expense' : 'category.add_income')} onPress={add}>
+            <Plus color={th.c.ink} size={24} />
+          </IconButton>
+        }
+      />
+      <UnderlineTabs
         value={type}
         onChange={(v) => {
           setType(v);
-          setEditing(null);
-          setName('');
+          setShowArchived(false);
         }}
         options={[
-          { value: 'expense', label: t('category.type.expense') },
-          { value: 'income', label: t('category.type.income') },
+          { value: 'expense', label: t('txn.type.expense') },
+          { value: 'income', label: t('txn.type.income') },
         ]}
       />
-      <Field
-        label={t('category.name')}
-        value={name}
-        onChangeText={setName}
-        maxLength={cfg.nameMaxLength}
-        error={err}
-      />
-      <Button
-        label={editing ? t('category.rename') : t('category.new')}
-        onPress={() => {
-          const ok = run(() =>
-            editing
-              ? ledger?.editCategory(editing, { name })
-              : ledger?.createCategory({ name, type }),
-          );
-          if (ok) {
-            setName('');
-            setEditing(null);
-          }
-        }}
-      />
-      {editing && (
-        <Button
-          kind="secondary"
-          label={t('category.cancel_edit')}
-          onPress={() => {
-            setEditing(null);
-            setName('');
-            setErr(undefined);
-          }}
-        />
-      )}
       <StateView state={shown} onRetry={reload} empty={{ title: t('category.empty'), body: '' }}>
-        {(d) => (
-          <>
-            {d.categories
-              .filter((c) => c.type === type)
-              .map((c) => (
-                <Card key={c.id} style={{ gap: 8, opacity: c.archived ? 0.6 : 1 }}>
-                  <T>{c.name}</T>
-                  {c.isDefault && (
-                    <T v="caption" color="inkTertiary">
-                      {t('category.default_hint')}
-                    </T>
-                  )}
-                  <View style={{ flexDirection: 'row', gap: 8 }}>
-                    {!c.isDefault && (
-                      <Button
-                        kind="secondary"
-                        label={t('common.edit')}
-                        onPress={() => {
-                          setEditing(c.id);
-                          setName(c.name);
-                        }}
-                      />
-                    )}
-                    <Button
-                      kind="secondary"
-                      label={c.archived ? t('common.restore') : t('common.archive')}
-                      onPress={() => {
-                        const doIt = () => run(() => ledger?.editCategory(c.id, { archived: !c.archived }));
-                        if (c.archived || !ledger) return void doIt();
-                        // Cảnh báo hệ quả trước khi lưu trữ: định kỳ và ngân sách đang dùng danh mục.
-                        const im = ledger.categoryImpact(c.id);
-                        const lines = [
-                          im.activeRules > 0 ? tf('category.archive.rules', { n: im.activeRules }) : '',
-                          im.budgets > 0 ? tf('category.archive.budgets', { n: im.budgets }) : '',
-                        ].filter(Boolean);
-                        if (lines.length === 0) return void doIt();
-                        Alert.alert(t('category.archive.confirm'), lines.join('\n\n'), [
-                          { text: t('common.cancel'), style: 'cancel' },
-                          { text: t('common.archive'), onPress: doIt },
-                        ]);
-                      }}
+        {(d) => {
+          const all = d.categories.filter((c) => c.type === type);
+          const active = all.filter((c) => !c.archived);
+          const archived = all.filter((c) => c.archived);
+          return (
+            <>
+              {active.length > 0 && <Card style={{ padding: 0, overflow: 'hidden' }}>{active.map(row)}</Card>}
+              <T v="caption" color="inkTertiary">
+                {t('category.list_note')}
+              </T>
+              {archived.length > 0 && (
+                <Card style={{ padding: 0, overflow: 'hidden' }}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: showArchived }}
+                    onPress={() => setShowArchived((v) => !v)}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: th.s.s12,
+                      minHeight: MIN_TOUCH + 12,
+                      paddingHorizontal: th.s.smd,
+                    }}
+                  >
+                    <Archive color={th.c.inkSecondary} size={22} />
+                    <View style={{ flex: 1 }}>
+                      <T>{t('category.archived_row')}</T>
+                      <T v="caption" color="inkTertiary">
+                        {tf('category.archived_count', { n: archived.length })}
+                      </T>
+                    </View>
+                    <ChevronRight
+                      color={th.c.inkTertiary}
+                      size={20}
+                      style={{ transform: [{ rotate: showArchived ? '90deg' : '0deg' }] }}
                     />
-                  </View>
+                  </Pressable>
+                  {showArchived && archived.map((c, i) => row(c, i + 1))}
                 </Card>
-              ))}
-          </>
-        )}
+              )}
+            </>
+          );
+        }}
       </StateView>
-      <Button kind="secondary" label={t('common.back')} onPress={() => router.back()} />
+      <Button
+        kind="secondary"
+        label={t(type === 'expense' ? 'category.add_expense' : 'category.add_income')}
+        onPress={add}
+      />
     </Screen>
   );
 }

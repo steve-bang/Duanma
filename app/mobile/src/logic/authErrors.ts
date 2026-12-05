@@ -16,6 +16,7 @@ export function authErrorKey(e: unknown): MessageKey {
     if (e.message.includes('too_many')) return 'auth.error.too_many';
     if (e.message.includes('too_soon')) return 'auth.error.too_soon';
     if (e.message.includes('code_invalid')) return 'auth.error.code_invalid';
+    if (e.message.includes('name_too_long')) return 'auth.error.name';
     if (e.message.includes('email_taken')) return 'auth.error.taken';
     if (e.message.includes('email')) return 'auth.error.email';
     return 'auth.error.invalid';

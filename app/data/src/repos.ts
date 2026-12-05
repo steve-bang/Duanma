@@ -125,7 +125,7 @@ export class Repos {
   // ---------- Danh mục ----------
   insertCategory(c: Category): void {
     this.db.run(
-      `INSERT INTO categories (id,user_id,name,type,is_default,archived,version,created_at,updated_at,deleted_at) VALUES (?,?,?,?,?,?,?,?,?,?)`,
+      `INSERT INTO categories (id,user_id,name,type,is_default,archived,version,created_at,updated_at,deleted_at,icon,color) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
       [
         c.id,
         c.userId,
@@ -137,6 +137,8 @@ export class Repos {
         c.createdAt,
         c.updatedAt,
         c.deletedAt ?? null,
+        c.icon ?? null,
+        c.color ?? null,
       ],
     );
   }
@@ -154,8 +156,17 @@ export class Repos {
         type: s(r.type) as Category['type'],
         isDefault: n(r.is_default) === 1,
         archived: n(r.archived) === 1,
+        ...(so(r.icon) ? { icon: s(r.icon) } : {}),
+        ...(so(r.color) ? { color: s(r.color) } : {}),
         ...audit(r),
       }));
+  }
+  /** Gán kiểu cho danh mục mặc định chưa có (cùng tên và loại); không đổi phiên bản vì chỉ là hiển thị. */
+  setDefaultCategoryStyle(name: string, type: string, icon: string, color: string): void {
+    this.db.run(
+      'UPDATE categories SET icon=?,color=? WHERE user_id=? AND is_default=1 AND icon IS NULL AND color IS NULL AND name=? AND type=? AND deleted_at IS NULL',
+      [icon, color, this.userId, name, type],
+    );
   }
   /** Đổi tên và/hoặc lưu trữ-khôi phục danh mục của người dùng; danh mục mặc định không đổi trực tiếp (CAT-BR-006). */
   /** Xóa mềm một danh mục mặc định chưa dùng (chỉ dùng khi khôi phục sao lưu để tránh trùng tên). */
@@ -166,12 +177,18 @@ export class Repos {
     );
   }
 
-  updateCategory(id: string, patch: { name?: string; archived?: boolean }, nowIso: string): void {
+  updateCategory(
+    id: string,
+    patch: { name?: string; archived?: boolean; icon?: string; color?: string },
+    nowIso: string,
+  ): void {
     const r = this.db.run(
-      'UPDATE categories SET name=COALESCE(?,name),archived=COALESCE(?,archived),version=version+1,updated_at=? WHERE id=? AND user_id=? AND deleted_at IS NULL',
+      'UPDATE categories SET name=COALESCE(?,name),archived=COALESCE(?,archived),icon=COALESCE(?,icon),color=COALESCE(?,color),version=version+1,updated_at=? WHERE id=? AND user_id=? AND deleted_at IS NULL',
       [
         patch.name ?? null,
         patch.archived === undefined ? null : patch.archived ? 1 : 0,
+        patch.icon ?? null,
+        patch.color ?? null,
         nowIso,
         id,
         this.userId,

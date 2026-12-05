@@ -58,6 +58,9 @@ export interface RestoreRules {
   currencies?: string[];
   /** Độ dài tối đa tên tài khoản/danh mục; bỏ trống = không kiểm tra. */
   nameMaxLength?: number;
+  /** Biểu tượng/màu danh mục được phép; giá trị ngoài danh sách bị bỏ (chỉ là hiển thị, không làm hỏng tệp). Bỏ trống = nhận mọi chuỗi. */
+  categoryIcons?: string[];
+  categoryColors?: string[];
 }
 
 type Rec = Record<string, unknown>;
@@ -293,6 +296,12 @@ export function restoreUserData(
         type: oneOf(r.type, CATEGORY_TYPES),
         isDefault: r.isDefault === true,
         archived: r.archived === true,
+        ...(typeof r.icon === 'string' && (rules.categoryIcons?.includes(r.icon) ?? true)
+          ? { icon: r.icon }
+          : {}),
+        ...(typeof r.color === 'string' && (rules.categoryColors?.includes(r.color) ?? true)
+          ? { color: r.color }
+          : {}),
         ...audit(r),
       }),
       (c) => repos.insertCategory(c),
